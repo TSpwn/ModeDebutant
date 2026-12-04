@@ -60,9 +60,9 @@ namespace ModeDebutant.Sequenceur {
     ///    dernière photo et qualité de mise au point (nombre d'étoiles + HFR).
     /// </summary>
     [Export(typeof(IDockableVM))]
-    public class SequenceurDockableVM : DockableVM {
+    public partial class SequenceurDockableVM : DockableVM {
 
-        private readonly IProfileService profileService;
+        // (profileService : hérité de la classe de base de N.I.N.A.)
         private readonly ISequenceMediator sequenceMediator;
         private readonly ICameraMediator cameraMediator;
         private readonly ITelescopeMediator telescopeMediator;
@@ -110,6 +110,11 @@ namespace ModeDebutant.Sequenceur {
         private int nbLightsFaits; // photos "utiles" prises avant les darks
         private DateTime serieDebut; // pour la durée totale au bilan
 
+        // Les titres de nos deux séquences : N.I.N.A. les recopie dans chaque
+        // fichier enregistré, ce qui permet de reconnaître NOS photos
+        private const string TitreSequencePhotos = "Série simplifiée (Mode Débutant)";
+        private const string TitreSequenceDarks = "Darks (Mode Débutant)";
+
         // Le centrage de la série : gardé pour savoir, à la fin, si c'est
         // LUI qui a arrêté la série (null = pas de centrage dans la série)
         private Center centrageSerie;
@@ -129,6 +134,10 @@ namespace ModeDebutant.Sequenceur {
             public int Niveau; // 0 = validée, 1 = à surveiller, 2 = problème
         }
         private readonly List<NotePhoto> carnetNuit = new List<NotePhoto>();
+
+        // Le carnet est écrit depuis le fil d'analyse des images et lu depuis
+        // l'interface (bilan) : ce verrou évite qu'ils se marchent dessus
+        private readonly object verrouCarnet = new object();
 
         // Marge par photo pour estimer la durée (téléchargement, dithering...)
         private const double MargeParPhotoSecondes = 5.0;
@@ -155,7 +164,6 @@ namespace ModeDebutant.Sequenceur {
             IDomeFollower domeFollower,
             IPlateSolverFactory plateSolverFactory,
             IWindowServiceFactory windowServiceFactory) : base(profileService) {
-            this.profileService = profileService;
             this.sequenceMediator = sequenceMediator;
             this.cameraMediator = cameraMediator;
             this.telescopeMediator = telescopeMediator;
@@ -182,6 +190,10 @@ namespace ModeDebutant.Sequenceur {
             // version affichable : vignette + qualité de mise au point
             imagingMediator.ImagePrepared += QuandImagePrete;
 
+            // Et à chaque fichier réellement ÉCRIT sur le disque : le vrai
+            // dossier des photos, et un signe de vie pour la surveillance
+            imageSaveMediator.ImageSaved += QuandImageEnregistree;
+
             Title = "Séquenceur simplifié";
 
             // Icône de l'en-tête : un appareil photo stylisé (boîtier +
@@ -196,19 +208,21 @@ namespace ModeDebutant.Sequenceur {
             RechercherCommand = new CommandeAsync(Rechercher);
             PointerCommand = new CommandeAsync(Pointer);
             DemarrerCommand = new CommandeAsync(Demarrer);
-            ArreterCommand = new CommandeSimple2(Arreter);
-            NouvelleSerieCommand = new CommandeSimple2(NouvelleSerie);
-            MoinsDixCommand = new CommandeSimple2(() => AjusterPhotos(-10));
-            MoinsUnCommand = new CommandeSimple2(() => AjusterPhotos(-1));
-            PlusUnCommand = new CommandeSimple2(() => AjusterPhotos(+1));
-            PlusDixCommand = new CommandeSimple2(() => AjusterPhotos(+10));
-            FinirApresCommand = new CommandeSimple2(() => AjusterPhotos(0, finirApres: true));
-            VoirSequenceurCommand = new CommandeSimple2(VoirSequenceur);
+            AnnulerPointageCommand = new CommandeSimple(AnnulerPointage);
+            OuvrirDossierCommand = new CommandeSimple(OuvrirDossier);
+            ArreterCommand = new CommandeSimple(Arreter);
+            NouvelleSerieCommand = new CommandeSimple(NouvelleSerie);
+            MoinsDixCommand = new CommandeSimple(() => AjusterPhotos(-10));
+            MoinsUnCommand = new CommandeSimple(() => AjusterPhotos(-1));
+            PlusUnCommand = new CommandeSimple(() => AjusterPhotos(+1));
+            PlusDixCommand = new CommandeSimple(() => AjusterPhotos(+10));
+            FinirApresCommand = new CommandeSimple(() => AjusterPhotos(0, finirApres: true));
+            VoirSequenceurCommand = new CommandeSimple(VoirSequenceur);
             LancerDarksCommand = new CommandeAsync(LancerDarks);
-            PasserDarksCommand = new CommandeSimple2(PasserDarks);
-            OuvrirBilanCommand = new CommandeSimple2(OuvrirBilan);
-            GenererBilanCommand = new CommandeSimple2(GenererBilanMaintenant);
-            NouvelleSessionCommand = new CommandeSimple2(NouvelleSession);
+            PasserDarksCommand = new CommandeSimple(PasserDarks);
+            OuvrirBilanCommand = new CommandeSimple(OuvrirBilan);
+            GenererBilanCommand = new CommandeSimple(GenererBilanMaintenant);
+            NouvelleSessionCommand = new CommandeSimple(NouvelleSession);
             TesterAlerteCommand = new CommandeAsync(TesterAlerte);
             ProposerCiblesCommand = new CommandeAsync(ProposerCibles);
             ActualiserMeteoCommand = new CommandeAsync(ChargerMeteo);
@@ -244,10 +258,49 @@ namespace ModeDebutant.Sequenceur {
             tableauBordMinuteur = new System.Windows.Threading.DispatcherTimer {
                 Interval = TimeSpan.FromSeconds(2)
             };
-            tableauBordMinuteur.Tick += (s, e) => { if (phase == Phase.Preparation) { RafraichirTableauBord(); } };
+            tableauBordMinuteur.Tick += (s, e) => TicMinuteur();
             tableauBordMinuteur.Start();
             RafraichirTableauBord();
         }
+
+        /// <summary>
+        /// Le « tic » de 2 secondes. En préparation : tableau de bord, heure
+        /// de fin estimée, météo rafraîchie de temps en temps. Pendant la
+        /// série : surveillance (voir SequenceurSurveillance.cs).
+        /// </summary>
+        private void TicMinuteur() {
+            // Une exception dans un minuteur d'interface ferait tomber
+            // N.I.N.A. : on ne laisse rien remonter
+            try {
+                if (phase == Phase.Preparation) {
+                    RafraichirTableauBord();
+                    RafraichirSiChange(nameof(DureeEstimeeTexte), DureeEstimeeTexte);
+                    // La météo vieillit : nouvelle lecture toutes les 30 minutes
+                    if (meteoChargeeLe != default && (DateTime.Now - meteoChargeeLe).TotalMinutes >= 30) {
+                        meteoChargeeLe = DateTime.Now; // pas de rafale si le service est en panne
+                        _ = ChargerMeteo();
+                    }
+                } else if (phase == Phase.EnCours) {
+                    SurveillerBlocage();
+                    RafraichirSiChange(nameof(TempsRestantTexte), TempsRestantTexte);
+                }
+            } catch (Exception ex) {
+                Logger.Error(ex);
+            }
+        }
+
+        // Dernière valeur affichée de chaque texte « vivant » : on ne
+        // réveille l'écran que si le texte a réellement changé
+        private readonly Dictionary<string, string> derniersTextes = new Dictionary<string, string>();
+
+        private void RafraichirSiChange(string nom, string valeur) {
+            if (derniersTextes.TryGetValue(nom, out var avant) && avant == valeur) { return; }
+            derniersTextes[nom] = valeur;
+            RaisePropertyChanged(nom);
+        }
+
+        // Empreinte du dernier tableau de bord affiché (voir RafraichirTableauBord)
+        private string empreinteTableauBord = "";
 
         private void RafraichirTableauBord() {
             var lignes = new List<LigneEtat>();
@@ -265,8 +318,10 @@ namespace ModeDebutant.Sequenceur {
             // 2. La monture — GoTo, centrage et méridien en dépendent
             var monture = telescopeMediator.GetInfo();
             if (monture.Connected && monture.AtPark) {
-                lignes.Add(new LigneEtat("⚠ Monture connectée mais PARQUÉE — bouton « Unpark » (Équipement > Monture)", BrosseOrangeClair));
-                remarque = true;
+                // Plus bloquant : la série (et le bouton « Pointer ») la
+                // déparquent eux-mêmes. On le dit, pour que personne ne soit
+                // surpris de la voir bouger.
+                lignes.Add(new LigneEtat("✅ Monture connectée — parquée : elle sera déparquée toute seule au lancement", BrosseVertClair));
             } else if (monture.Connected) {
                 lignes.Add(new LigneEtat("✅ Monture connectée", BrosseVertClair));
             } else {
@@ -333,6 +388,13 @@ namespace ModeDebutant.Sequenceur {
                 CouleurTableauBord = BrosseVert;
             }
 
+            // On ne touche à l'écran que si quelque chose a changé : reconstruire
+            // la liste toutes les 2 secondes la faisait clignoter et empêchait
+            // de sélectionner son texte
+            string empreinte = TableauBordTitre + "\n" + string.Join("\n", lignes.Select(l => l.Texte));
+            if (empreinte == empreinteTableauBord) { return; }
+            empreinteTableauBord = empreinte;
+
             EtatsMateriel.Clear();
             foreach (var ligne in lignes) { EtatsMateriel.Add(ligne); }
             RaisePropertyChanged(nameof(TableauBordTitre));
@@ -346,15 +408,41 @@ namespace ModeDebutant.Sequenceur {
         // Les prévisions heure par heure : (heure locale, % de nuages)
         private List<Tuple<DateTime, int>> previsionsNuages;
 
+        // Heure de la dernière lecture réussie (ou tentée) de la météo
+        private DateTime meteoChargeeLe;
+
         // Premier clic sur GO avec un souci (météo, aube, cible basse,
         // disque plein) = avertissements ; second clic = on y va quand
-        // même (c'est vous le chef)
-        private bool goConfirme;
+        // même (c'est vous le chef).
+        //
+        // On retient QUELS soucis ont été montrés (et quand) : le second clic
+        // ne lance que si la liste est la même et qu'on a eu le temps de la
+        // lire. Avant, un simple booléen : un double-clic sur GO passait
+        // outre sans rien montrer, et un souci apparu entre les deux clics
+        // (réglage changé, cible changée) n'était jamais affiché.
+        private string soucisAffiches = "";
+        private DateTime soucisAffichesLe;
+
+        /// <summary>Le libellé du gros bouton : il change quand des
+        /// avertissements attendent une confirmation.</summary>
+        public string TexteBoutonGo => string.IsNullOrEmpty(soucisAffiches)
+            ? "▶  LANCER LA SÉRIE"
+            : "▶  LANCER QUAND MÊME";
+
+        /// <summary>Un réglage a changé : les avertissements affichés ne
+        /// valent plus rien, le prochain clic re-vérifiera tout.</summary>
+        private void OublierConfirmation() {
+            if (string.IsNullOrEmpty(soucisAffiches)) { return; }
+            soucisAffiches = "";
+            Avertissement = "";
+            RaisePropertyChanged(nameof(Avertissement));
+            RaisePropertyChanged(nameof(TexteBoutonGo));
+        }
 
         /// <summary>Résumé : « Ciel dégagé de 22 h à 2 h, nuages ensuite ».</summary>
         public string MeteoTexte { get; private set; } = "";
 
-        /// <summary>La frise : « 21h☀ 22h☀ 23h⛅ 0h☁ … »</summary>
+        /// <summary>La frise : « 21h★ 22h★ 23h☆ 0h☁ … »</summary>
         public string MeteoFrise { get; private set; } = "";
 
         public ICommand ActualiserMeteoCommand { get; }
@@ -364,6 +452,7 @@ namespace ModeDebutant.Sequenceur {
             double lon = profileService.ActiveProfile.AstrometrySettings.Longitude;
             if (Math.Abs(lat) < 0.001 && Math.Abs(lon) < 0.001) { return; } // position non réglée
 
+            meteoChargeeLe = DateTime.Now;
             try {
                 var url = "https://api.open-meteo.com/v1/forecast?latitude="
                     + lat.ToString(CultureInfo.InvariantCulture)
@@ -408,13 +497,15 @@ namespace ModeDebutant.Sequenceur {
             var nuit = previsionsNuages.Where(p => p.Item1 >= debutNuit && p.Item1 <= finNuit).ToList();
             if (nuit.Count == 0) { return; }
 
-            // La frise emoji, toutes les heures
+            // La frise, toutes les heures. Des étoiles et des nuages — plus
+            // de soleil : un « ☀ » à minuit pour dire « ciel dégagé », ça
+            // faisait hésiter.
             var frise = "";
             foreach (var p in nuit) {
-                string emoji = p.Item2 < 25 ? "☀" : p.Item2 < 50 ? "🌤" : p.Item2 < 75 ? "⛅" : "☁";
-                frise += p.Item1.Hour + "h" + emoji + "  ";
+                string symbole = p.Item2 < 25 ? "★" : p.Item2 < 50 ? "☆" : p.Item2 < 75 ? "☁" : "☁☁";
+                frise += p.Item1.Hour + "h" + symbole + "  ";
             }
-            MeteoFrise = frise.TrimEnd();
+            MeteoFrise = frise.TrimEnd() + "\n★ dégagé · ☆ voilé · ☁ nuageux · ☁☁ couvert";
 
             // La phrase : on cherche la plus longue période dégagée (≤ 35 %)
             int debutMeilleur = -1, longueurMeilleure = 0, debutCourant = -1, longueurCourante = 0;
@@ -455,7 +546,7 @@ namespace ModeDebutant.Sequenceur {
 
         private static HttpClient CreerClientWeb() {
             var client = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("ModeDebutant-NINA-Plugin/0.2");
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("ModeDebutant-NINA-Plugin/0.6");
             return client;
         }
 
@@ -563,6 +654,7 @@ namespace ModeDebutant.Sequenceur {
                 RaisePropertyChanged();
                 RaisePropertyChanged(nameof(CibleEstChoisie));
                 RaisePropertyChanged(nameof(PeutPointer));
+                OublierConfirmation();
             }
         }
 
@@ -612,9 +704,24 @@ namespace ModeDebutant.Sequenceur {
                 var altitudeLieu = profileService.ActiveProfile.AstrometrySettings.Elevation;
                 var champ = CalculerChampArcmin(); // pour annoter le cadrage
 
+                // Fenêtre de ciel active : on dit pour chaque objet quand il
+                // y passe cette nuit (calcul de fond : il cherche l'heure de
+                // la nuit noire)
+                var fenetre = LireFenetre();
+                NuitEtudiee nuit = null;
+                if (fenetre.Active && fenetre.HauteurMax > fenetre.HauteurMin) {
+                    double latDeg = latitude.Degree, lonDeg = longitude.Degree;
+                    nuit = await Task.Run(() => PreparerNuit(DateTime.Now, latDeg, lonDeg, altitudeLieu, 16));
+                }
+
                 foreach (var objet in objets) {
-                    Resultats.Add(new CibleTrouvee(objet, latitude, longitude, altitudeLieu,
-                        AnnoterCadre(objet.Size, champ)));
+                    string complement = AnnoterCadre(objet.Size, champ);
+                    if (nuit != null) {
+                        string passage = DecrirePassage(
+                            ChercherPassage(nuit, objet.Coordinates.RADegrees, objet.Coordinates.Dec, fenetre), nuit);
+                        complement = string.IsNullOrEmpty(complement) ? passage : passage + "  ·  " + complement;
+                    }
+                    Resultats.Add(new CibleTrouvee(objet, latitude, longitude, altitudeLieu, complement));
                 }
 
                 if (Resultats.Count == 0) {
@@ -638,8 +745,10 @@ namespace ModeDebutant.Sequenceur {
         //
         // Tout se calcule en local (base d'objets + position du profil) :
         //  1. candidats brillants (magnitude <= 9) et étendus (>= 5')
-        //  2. altitude simulée sur la soirée (4 instants espacés d'1 h 30) :
-        //     il faut être déjà bien placé ET rester haut plusieurs heures
+        //  2. altitude simulée sur la nuit, un instant tous les quarts d'heure
+        //     à partir de la nuit noire : il faut être déjà bien placé ET
+        //     rester haut un bon moment — ou, si « Ma fenêtre de ciel » est
+        //     active, passer au moins 45 minutes d'affilée dans la fenêtre
         //  3. la Lune : si elle est éclairée à plus de 40 %, on écarte tout
         //     ce qui est à moins de 30° d'elle (son halo noie les nébuleuses)
         //  4. note finale = hauteur + brillance + distance à la Lune
@@ -669,15 +778,24 @@ namespace ModeDebutant.Sequenceur {
                                                    // utilisé dans le calcul de fond
                 // Le calcul (400 objets × 4 positions) part en tâche de fond
                 // pour ne pas figer l'interface
-                var suggestions = await Task.Run(() => CalculerSuggestions(lat, lon, elevation, horizon, champ));
+                var fenetre = LireFenetre(); // lue ici aussi (thread d'interface)
+                bool avecFenetre = fenetre.Active && fenetre.HauteurMax > fenetre.HauteurMin;
+                var suggestions = await Task.Run(() => CalculerSuggestions(lat, lon, elevation, horizon, champ, fenetre));
 
                 foreach (var suggestion in suggestions) { Resultats.Add(suggestion); }
 
-                double illumination = AstroUtil.GetMoonIllumination(DateTime.Now);
+                double illumination = AstroUtil.GetMoonIllumination(DateTime.Now,
+                    new ObserverInfo { Latitude = lat, Longitude = lon, Elevation = elevation });
                 string lune = " (Lune éclairée à " + (illumination * 100).ToString("0") + " %)";
-                MessageCible = suggestions.Count == 0
-                    ? "Rien d'idéal en ce moment" + lune + " : objets trop bas ou trop près de la Lune. Réessayez à une autre heure."
-                    : "Les " + suggestions.Count + " meilleures cibles de ce soir" + lune + ". Cliquez-en une, puis « Pointer le télescope ».";
+                if (suggestions.Count == 0) {
+                    MessageCible = avecFenetre
+                        ? "Rien ne passe assez longtemps dans votre fenêtre de ciel cette nuit" + lune + ". Vérifiez ses réglages (« 🪟 Ma fenêtre de ciel »), ou réessayez à une autre saison : le ciel tourne !"
+                        : "Rien d'idéal en ce moment" + lune + " : objets trop bas ou trop près de la Lune. Réessayez à une autre heure.";
+                } else {
+                    MessageCible = "Les " + suggestions.Count + " meilleures cibles de ce soir"
+                        + (avecFenetre ? ", dans votre fenêtre de ciel" : "") + lune
+                        + ". Cliquez-en une, puis « Pointer le télescope ».";
+                }
                 if (suggestions.Count > 0) {
                     MessageCible += champ != null
                         ? "  (Classées aussi selon votre champ : " + champ.Item1.ToString("0") + "′ × " + champ.Item2.ToString("0") + "′.)"
@@ -689,16 +807,21 @@ namespace ModeDebutant.Sequenceur {
             RaisePropertyChanged(nameof(MessageCible));
         }
 
-        private List<CibleTrouvee> CalculerSuggestions(double lat, double lon, double elevation, NINA.Core.Model.CustomHorizon horizon, Tuple<double, double> champ) {
-            // La fenêtre étudiée : dès maintenant si c'est la nuit, sinon à
-            // partir de 21 h ce soir — puis 4 instants espacés d'1 h 30
-            var maintenant = DateTime.Now;
-            var debut = maintenant.Hour >= 6 && maintenant.Hour < 17 ? maintenant.Date.AddHours(21) : maintenant;
-            var instants = new[] { debut, debut.AddHours(1.5), debut.AddHours(3.0), debut.AddHours(4.5) };
+        private List<CibleTrouvee> CalculerSuggestions(double lat, double lon, double elevation,
+            NINA.Core.Model.CustomHorizon horizon, Tuple<double, double> champ, FenetreCiel fenetre) {
+            bool avecFenetre = fenetre != null && fenetre.Active && fenetre.HauteurMax > fenetre.HauteurMin;
+
+            // La nuit étudiée, un instant tous les quarts d'heure : dès
+            // maintenant s'il fait nuit, sinon à partir de la nuit noire.
+            //  - ciel dégagé : les 6 heures qui suivent (une belle soirée) ;
+            //  - fenêtre de ciel : toute la nuit (la cible peut n'y entrer
+            //    qu'à 2 h du matin).
+            var nuit = PreparerNuit(DateTime.Now, lat, lon, elevation, avecFenetre ? 16 : 6);
+            var debut = nuit.Instants[0];
 
             // Où est la Lune, et combien éclaire-t-elle ?
-            double illumination = AstroUtil.GetMoonIllumination(debut);
             var observateur = new ObserverInfo { Latitude = lat, Longitude = lon, Elevation = elevation };
+            double illumination = AstroUtil.GetMoonIllumination(debut, observateur);
             var lune = AstroUtil.GetMoonPosition(debut, AstroUtil.GetJulianDate(debut), observateur);
             double raLuneDeg = lune.RA * 15.0; // NOVAS donne l'ascension droite en heures
             double decLuneDeg = lune.Dec;
@@ -718,28 +841,47 @@ namespace ModeDebutant.Sequenceur {
             var notes = new List<Tuple<double, CibleTrouvee>>();
 
             foreach (var objet in objets) {
-                // L'altitude au fil de la soirée
-                double altDebut = objet.Coordinates.Transform(latAngle, lonAngle, instants[0]).Altitude.Degree;
-                if (altDebut < 25) { continue; } // trop bas dès le départ
+                double raDeg = objet.Coordinates.RADegrees, decDeg = objet.Coordinates.Dec;
+                double note;
+                string complement;
 
-                double maxAlt = altDebut;
-                var heureMax = instants[0];
-                int instantsBienHaut = altDebut > 30 ? 1 : 0;
-                for (int i = 1; i < instants.Length; i++) {
-                    double alt = objet.Coordinates.Transform(latAngle, lonAngle, instants[i]).Altitude.Degree;
-                    if (alt > maxAlt) { maxAlt = alt; heureMax = instants[i]; }
-                    if (alt > 30) { instantsBienHaut++; }
+                if (avecFenetre) {
+                    // Il faut passer au moins 45 minutes d'affilée dans la fenêtre
+                    var passage = ChercherPassage(nuit, raDeg, decDeg, fenetre);
+                    if (!passage.Existe || passage.Minutes < 45) { continue; }
+
+                    note = Math.Min(passage.Minutes, 240) / 4.0     // longtemps visible = bien (plafonné à 4 h)
+                        + passage.HauteurMoyenne / 2.0;             // haut dans la fenêtre = moins d'atmosphère
+                    if (passage.DesLeDebut) { note += 10; }         // faisable sans attendre
+                    complement = DecrirePassage(passage, nuit);
+                } else {
+                    // L'altitude au fil de la soirée : il faut être déjà bien
+                    // placé ET rester haut un bon moment
+                    Calculs.HauteurAzimut(raDeg, decDeg, nuit.TempsSideral[0], lat, out double altDebut, out _);
+                    if (altDebut < 25) { continue; } // trop bas dès le départ
+
+                    double maxAlt = altDebut;
+                    var heureMax = nuit.Instants[0];
+                    int instantsBienHaut = 0;
+                    for (int i = 0; i < nuit.Instants.Length; i++) {
+                        Calculs.HauteurAzimut(raDeg, decDeg, nuit.TempsSideral[i], lat, out double alt, out _);
+                        if (alt > maxAlt) { maxAlt = alt; heureMax = nuit.Instants[i]; }
+                        if (alt > 30) { instantsBienHaut++; }
+                    }
+                    // jamais assez haut, ou moins d'1 h 30 au-dessus de 30°
+                    if (maxAlt < 35 || instantsBienHaut * nuit.PasMinutes < 90) { continue; }
+
+                    note = maxAlt; // haut = bien
+                    complement = "🌟 au mieux " + maxAlt.ToString("0") + "° vers " + heureMax.ToString("HH\\h");
                 }
-                if (maxAlt < 35 || instantsBienHaut < 2) { continue; } // jamais assez haut, ou pas assez longtemps
 
                 // La Lune gêne-t-elle ?
-                double distanceLune = SeparationDegres(objet.Coordinates.RADegrees, objet.Coordinates.Dec, raLuneDeg, decLuneDeg);
+                double distanceLune = Calculs.SeparationDegres(raDeg, decDeg, raLuneDeg, decLuneDeg);
                 if (illumination > 0.4 && distanceLune < 30) { continue; }
 
                 double magnitude = objet.Magnitude ?? 9.0;
-                double note = maxAlt                          // haut = bien
-                    + (10.0 - magnitude) * 5.0                // brillant = bien
-                    + Math.Min(distanceLune, 60.0) / 3.0;     // loin de la Lune = bien
+                note += (10.0 - magnitude) * 5.0                // brillant = bien
+                    + Math.Min(distanceLune, 60.0) / 3.0;       // loin de la Lune = bien
 
                 // Le cadrage compte aussi : bonus pour les objets qui font de
                 // belles images dans VOTRE champ, malus pour les timbres-poste
@@ -752,7 +894,6 @@ namespace ModeDebutant.Sequenceur {
                     else if (ratio > 1.1) { note -= 5; }                      // déborde un peu
                 }
 
-                var complement = "🌟 au mieux " + maxAlt.ToString("0") + "° vers " + heureMax.ToString("HH\\h");
                 if (!string.IsNullOrEmpty(conseilCadre)) { complement += "  ·  " + conseilCadre; }
                 notes.Add(Tuple.Create(note, new CibleTrouvee(objet, latAngle, lonAngle, elevation, complement)));
             }
@@ -812,26 +953,84 @@ namespace ModeDebutant.Sequenceur {
             return "⚠ minuscule pour votre champ (timbre-poste)";
         }
 
-        /// <summary>Écart angulaire entre deux points du ciel, en degrés.</summary>
-        private static double SeparationDegres(double ra1Deg, double dec1Deg, double ra2Deg, double dec2Deg) {
-            double versRadians = Math.PI / 180.0;
-            double d1 = dec1Deg * versRadians, d2 = dec2Deg * versRadians;
-            double cosSep = Math.Sin(d1) * Math.Sin(d2) + Math.Cos(d1) * Math.Cos(d2) * Math.Cos((ra1Deg - ra2Deg) * versRadians);
-            return Math.Acos(Math.Max(-1.0, Math.Min(1.0, cosSep))) / versRadians;
-        }
-
         // ------------------------------------------------------------------
         // Pointage du télescope (GoTo)
         // ------------------------------------------------------------------
 
         public ICommand PointerCommand { get; }
+        public ICommand AnnulerPointageCommand { get; }
 
         // Un double-clic lançait deux centrages en parallèle, qui se
         // disputaient la caméra et la monture
         private bool pointageEnCours;
 
+        /// <summary>Vrai pendant un pointage : affiche le bouton « Annuler ».</summary>
+        public bool PointageEnCours => pointageEnCours;
+
+        // De quoi interrompre le pointage en cours : bouton « Annuler », ou
+        // borne de sécurité de 5 minutes
+        private CancellationTokenSource pointageArret;
+        private bool pointageAnnule; // true = c'est l'utilisateur qui a annulé
+
+        // Le dernier centrage RÉUSSI : sur quelle cible, quand, et où la
+        // monture disait être juste après. Permet de ne pas refaire le même
+        // centrage au lancement de la série (voir CentrageEncoreValable).
+        private string dernierCentrageCible = "";
+        private DateTime dernierCentrageLe;
+        private Coordinates dernierCentragePosition;
+
+        private void ChangerPointageEnCours(bool valeur) {
+            pointageEnCours = valeur;
+            RaisePropertyChanged(nameof(PeutPointer));
+            RaisePropertyChanged(nameof(PointageEnCours));
+        }
+
+        /// <summary>Bouton « Annuler le pointage » : mauvaise cible choisie,
+        /// câble qui s'enroule, centrage qui tourne en rond…</summary>
+        private void AnnulerPointage() {
+            if (!pointageEnCours) { return; }
+            pointageAnnule = true;
+            try { pointageArret?.Cancel(); } catch { }
+            // Le télescope est peut-être en plein déplacement : on l'arrête net
+            try { telescopeMediator.StopSlew(); } catch { }
+            MessageCible = "⏹ Annulation du pointage…";
+            RaisePropertyChanged(nameof(MessageCible));
+        }
+
+        /// <summary>
+        /// Le bouton « Pointer » vient-il de vérifier CETTE cible, et la
+        /// monture n'a-t-elle pas bougé depuis ? Si oui, inutile de refaire
+        /// le même centrage au lancement de la série (30 à 60 s gagnées).
+        /// Conditions, toutes requises : même cible, moins de 10 minutes,
+        /// suivi actif, et position annoncée par la monture identique à 3′
+        /// près (un suivi coupé la fait glisser de 3′ en 12 secondes : on
+        /// le verrait).
+        /// </summary>
+        private bool CentrageEncoreValable(CibleTrouvee cible, out int minutes) {
+            minutes = 0;
+            if (cible == null || dernierCentragePosition == null) { return false; }
+            if (!string.Equals(dernierCentrageCible, cible.NomCatalogue, StringComparison.Ordinal)) { return false; }
+            double age = (DateTime.Now - dernierCentrageLe).TotalMinutes;
+            if (age < 0 || age > 10) { return false; }
+            try {
+                var monture = telescopeMediator.GetInfo();
+                if (!monture.Connected || monture.AtPark || !monture.TrackingEnabled) { return false; }
+                var ici = telescopeMediator.GetCurrentPosition();
+                double ecartArcmin = Calculs.SeparationDegres(ici.RADegrees, ici.Dec,
+                    dernierCentragePosition.RADegrees, dernierCentragePosition.Dec) * 60.0;
+                if (ecartArcmin > 3.0) { return false; }
+            } catch {
+                return false; // dans le doute, on recentre
+            }
+            minutes = (int)Math.Round(age);
+            return true;
+        }
+
         private async Task Pointer() {
-            if (CibleChoisie == null || pointageEnCours) { return; }
+            // La cible est figée ICI : pendant le pointage (qui dure), on peut
+            // cliquer ailleurs dans la liste ou relancer une recherche
+            var cible = CibleChoisie;
+            if (cible == null || pointageEnCours || phase != Phase.Preparation) { return; }
 
             var monture = telescopeMediator.GetInfo();
             if (!monture.Connected) {
@@ -839,13 +1038,22 @@ namespace ModeDebutant.Sequenceur {
                 RaisePropertyChanged(nameof(MessageCible));
                 return;
             }
-            if (monture.AtPark) {
-                MessageCible = "⚠ La monture est parquée (position repos). Déparquez-la : onglet Équipement > Monture, bouton « Unpark ».";
+
+            // Où est la cible MAINTENANT ? (Avant : on se fiait à la hauteur
+            // calculée au moment de la recherche — une liste vieille de deux
+            // heures refusait une cible levée depuis, ou acceptait une cible
+            // couchée entre-temps.)
+            PositionMaintenant(cible.Coordonnees, out double hauteur, out double azimut);
+            if (hauteur <= 0) {
+                MessageCible = "⚠ « " + cible.Nom + " » est sous l'horizon en ce moment : le télescope ne peut pas le viser. Choisissez un autre objet (ou réessayez plus tard dans la nuit).";
                 RaisePropertyChanged(nameof(MessageCible));
                 return;
             }
-            if (!CibleChoisie.EstVisible) {
-                MessageCible = "⚠ « " + CibleChoisie.Nom + " » est sous l'horizon en ce moment : le télescope ne peut pas le viser. Choisissez un autre objet (ou réessayez plus tard dans la nuit).";
+            var fenetre = LireFenetre();
+            if (fenetre.Active && fenetre.HauteurMax > fenetre.HauteurMin && !fenetre.Contient(azimut, hauteur)) {
+                MessageCible = "⚠ « " + cible.Nom + " » est hors de votre fenêtre de ciel en ce moment (direction "
+                    + NomDirection(azimut) + " " + azimut.ToString("0") + "°, hauteur " + hauteur.ToString("0")
+                    + "°) : le télescope viserait un mur ou un toit. Choisissez une cible marquée 🪟 — ou décochez « Ma fenêtre de ciel » si elle est mal réglée.";
                 RaisePropertyChanged(nameof(MessageCible));
                 return;
             }
@@ -859,22 +1067,39 @@ namespace ModeDebutant.Sequenceur {
             // tolérance du profil. Même instruction que dans la série.
             bool centrageDispo = cameraMediator.GetInfo().Connected;
 
-            MessageCible = centrageDispo
-                ? "🔭 Pointage et centrage précis vers « " + CibleChoisie.Nom + " »… (photo, reconnaissance du ciel, correction — comptez quelques dizaines de secondes)"
-                : "🔭 Pointage en cours vers « " + CibleChoisie.Nom + " »… (le télescope se déplace)";
-            RaisePropertyChanged(nameof(MessageCible));
-
-            pointageEnCours = true;
-            RaisePropertyChanged(nameof(PeutPointer));
+            // Borne de sécurité : un centrage qui n'aboutit pas ne doit pas
+            // bloquer le panneau indéfiniment. Le même « interrupteur » sert
+            // au bouton Annuler.
+            var arret = new CancellationTokenSource(TimeSpan.FromMinutes(5));
+            pointageArret = arret;
+            pointageAnnule = false;
+            ChangerPointageEnCours(true);
             try {
+                // Monture parquée : on la déparque nous-mêmes (avant, il
+                // fallait aller cliquer « Unpark » dans un autre onglet)
+                if (monture.AtPark) {
+                    MessageCible = "🔓 La monture est parquée : déparquage…";
+                    RaisePropertyChanged(nameof(MessageCible));
+                    bool deparquee = await telescopeMediator.UnparkTelescope(new Progress<NINA.Core.Model.ApplicationStatus>(), arret.Token);
+                    if (!deparquee) {
+                        MessageCible = "⚠ La monture est parquée et n'a pas voulu se déparquer. Essayez à la main : onglet Équipement > Monture, bouton « Unpark ».";
+                        return;
+                    }
+                }
+
+                MessageCible = centrageDispo
+                    ? "🔭 Pointage et centrage précis vers « " + cible.Nom + " »… (photo, reconnaissance du ciel, correction — comptez quelques dizaines de secondes)"
+                    : "🔭 Pointage en cours vers « " + cible.Nom + " »… (le télescope se déplace)";
+                RaisePropertyChanged(nameof(MessageCible));
+
                 if (centrageDispo) {
                     // « Center » lit sa cible dans le conteneur parent :
                     // on lui en fabrique un, identique à celui de la série.
                     var conteneur = new DeepSkyObjectContainer(profileService, nighttimeCalculator, framingAssistantVM,
                         applicationMediator, planetariumFactory, cameraMediator, filterWheelMediator);
-                    conteneur.Name = CibleChoisie.Nom;
-                    conteneur.Target.TargetName = CibleChoisie.NomCatalogue;
-                    conteneur.Target.InputCoordinates.Coordinates = CibleChoisie.Coordonnees;
+                    conteneur.Name = cible.Nom;
+                    conteneur.Target.TargetName = cible.NomCatalogue;
+                    conteneur.Target.InputCoordinates.Coordinates = cible.Coordonnees;
 
                     // Le centrage photographie le ciel : sans suivi les étoiles
                     // filent et la reconnaissance échoue. On force le sidéral.
@@ -885,35 +1110,41 @@ namespace ModeDebutant.Sequenceur {
                         plateSolverFactory, windowServiceFactory);
                     conteneur.Add(centrage); // c'est l'ajout qui rattache le parent
 
-                    // Borne de sécurité : un centrage qui n'aboutit pas ne doit
-                    // pas bloquer le panneau indéfiniment.
-                    using (var arret = new CancellationTokenSource(TimeSpan.FromMinutes(5))) {
-                        await centrage.Run(new Progress<NINA.Core.Model.ApplicationStatus>(), arret.Token);
-                    }
+                    await centrage.Run(new Progress<NINA.Core.Model.ApplicationStatus>(), arret.Token);
+                    if (pointageAnnule) { throw new OperationCanceledException(); }
 
                     // ⚠ Run() ne lève PAS d'exception quand le centrage échoue :
                     // par défaut N.I.N.A. note l'échec dans Status et continue
                     // (ErrorBehavior = ContinueOnError). Sans ce test, on
                     // affichait « VÉRIFIÉ » après un centrage raté.
-                    MessageCible = centrage.Status == SequenceEntityStatus.FINISHED
-                        ? "✅ « " + CibleChoisie.Nom + " » est centré, et c'est VÉRIFIÉ : le ciel a été photographié et reconnu. Vous pouvez lancer la série."
-                        : "❌ Le centrage a ÉCHOUÉ : le télescope n'est PAS vérifié sur « " + CibleChoisie.Nom + " ». Causes habituelles : étoiles filées (suivi arrêté), nuages, buée ou mise au point. Le détail est dans le journal de N.I.N.A.";
+                    if (centrage.Status == SequenceEntityStatus.FINISHED) {
+                        dernierCentrageCible = cible.NomCatalogue;
+                        dernierCentrageLe = DateTime.Now;
+                        try { dernierCentragePosition = telescopeMediator.GetCurrentPosition(); } catch { dernierCentragePosition = null; }
+                        MessageCible = "✅ « " + cible.Nom + " » est centré, et c'est VÉRIFIÉ : le ciel a été photographié et reconnu. Vous pouvez lancer la série.";
+                    } else {
+                        MessageCible = "❌ Le centrage a ÉCHOUÉ : le télescope n'est PAS vérifié sur « " + cible.Nom + " ». Causes habituelles : étoiles filées (suivi arrêté), nuages, buée ou mise au point. Le détail est dans le journal de N.I.N.A.";
+                    }
                 } else {
-                    var reussi = await telescopeMediator.SlewToCoordinatesAsync(CibleChoisie.Coordonnees, CancellationToken.None);
+                    var reussi = await telescopeMediator.SlewToCoordinatesAsync(cible.Coordonnees, arret.Token);
+                    if (pointageAnnule) { throw new OperationCanceledException(); }
                     MessageCible = reussi
-                        ? "⚠ Télescope pointé sur « " + CibleChoisie.Nom + " » — mais SANS vérification : la caméra n'est pas connectée, donc aucun contrôle n'a pu être fait. Si la monture se trompe, rien ne le dira. Connectez la caméra et recommencez."
+                        ? "⚠ Télescope pointé sur « " + cible.Nom + " » — mais SANS vérification : la caméra n'est pas connectée, donc aucun contrôle n'a pu être fait. Si la monture se trompe, rien ne le dira. Connectez la caméra et recommencez."
                         : "⚠ Le pointage a été refusé par la monture. Vérifiez qu'elle est déparquée et que le suivi est actif.";
                 }
             } catch (OperationCanceledException) {
-                MessageCible = "⚠ Le centrage a dépassé 5 minutes et a été interrompu. Causes habituelles : étoiles filées (le suivi ne fonctionne pas), pose de plate-solve trop courte, ou ciel voilé.";
+                MessageCible = pointageAnnule
+                    ? "⏹ Pointage annulé : le télescope s'est arrêté là où il était. Rien n'est vérifié — relancez un pointage avant la série."
+                    : "⚠ Le centrage a dépassé 5 minutes et a été interrompu. Causes habituelles : étoiles filées (le suivi ne fonctionne pas), pose de plate-solve trop courte, ou ciel voilé.";
             } catch (Exception ex) {
                 MessageCible = "⚠ Le pointage a échoué : " + ex.Message
                     + (centrageDispo ? " — si c'est la reconnaissance du ciel qui échoue, vérifiez que les étoiles sont des points et non des traits." : "");
             } finally {
-                pointageEnCours = false;
-                RaisePropertyChanged(nameof(PeutPointer));
+                pointageArret = null;
+                arret.Dispose();
+                ChangerPointageEnCours(false);
+                RaisePropertyChanged(nameof(MessageCible));
             }
-            RaisePropertyChanged(nameof(MessageCible));
         }
 
         // ------------------------------------------------------------------
@@ -927,6 +1158,7 @@ namespace ModeDebutant.Sequenceur {
                 reglages.SetValueString(nameof(NbPhotosTexte), value);
                 RaisePropertyChanged();
                 RaisePropertyChanged(nameof(DureeEstimeeTexte));
+                OublierConfirmation();
             }
         }
 
@@ -937,6 +1169,7 @@ namespace ModeDebutant.Sequenceur {
                 reglages.SetValueString(nameof(PoseSecondesTexte), value);
                 RaisePropertyChanged();
                 RaisePropertyChanged(nameof(DureeEstimeeTexte));
+                OublierConfirmation();
             }
         }
 
@@ -1121,7 +1354,114 @@ namespace ModeDebutant.Sequenceur {
 
         public ICommand DemarrerCommand { get; }
 
+        /// <summary>
+        /// Les garde-fous de la nuit : monture, météo, aube, cible qui se
+        /// couche ou sort de la fenêtre, place sur le disque. Chaque souci
+        /// porte une clé courte (sa « catégorie ») : c'est la liste des clés
+        /// qui dit si l'utilisateur a déjà vu CES avertissements-là.
+        /// </summary>
+        private List<KeyValuePair<string, string>> ListerSoucis(int nbPhotos, double poseSecondes) {
+            var soucis = new List<KeyValuePair<string, string>>();
+            void Ajouter(string cle, string texte) { soucis.Add(new KeyValuePair<string, string>(cle, texte)); }
+
+            double secondesParPhoto = poseSecondes + MargeParPhotoSecondes;
+            var finPrevue = DateTime.Now.AddSeconds(nbPhotos * secondesParPhoto);
+            double latGarde = profileService.ActiveProfile.AstrometrySettings.Latitude;
+            double lonGarde = profileService.ActiveProfile.AstrometrySettings.Longitude;
+            double altitudeLieu = profileService.ActiveProfile.AstrometrySettings.Elevation;
+            bool positionConnue = Math.Abs(latGarde) > 0.001 || Math.Abs(lonGarde) > 0.001;
+            var cible = CibleChoisie;
+
+            // 0. Une cible choisie, mais pas de monture pour y aller : avant,
+            //    la série partait sans un mot, là où regardait le télescope
+            if (cible != null && !telescopeMediator.GetInfo().Connected) {
+                Ajouter("monture", "Monture : elle n'est pas connectée — « " + cible.Nom
+                    + " » ne sera PAS pointé, les photos se prendront là où regarde le télescope en ce moment.");
+            }
+
+            // 1. La météo (>= 70 % de nuages avant la fin)
+            if (previsionsNuages != null) {
+                var mauvaiseHeure = previsionsNuages.FirstOrDefault(
+                    p => p.Item1 >= DateTime.Now.AddMinutes(-30) && p.Item1 <= finPrevue && p.Item2 >= 70);
+                if (mauvaiseHeure != null) {
+                    Ajouter("meteo", "Météo : " + mauvaiseHeure.Item2 + " % de nuages prévus vers "
+                        + mauvaiseHeure.Item1.Hour + " h (fin de série " + finPrevue.ToString("HH\\hmm") + ").");
+                }
+            }
+
+            // 2. L'aube : où sera le Soleil à la fin de la série ?
+            // (au-dessus de -10°, le ciel est déjà trop clair pour le
+            // ciel profond — les dernières photos seraient délavées)
+            if (positionConnue) {
+                try {
+                    if (AltitudeSoleil(finPrevue, latGarde, lonGarde, altitudeLieu) > -10) {
+                        Ajouter("aube", "Aube : à la fin prévue (" + finPrevue.ToString("HH\\hmm")
+                            + "), le ciel sera déjà clair — raccourcissez la série pour finir de nuit.");
+                    }
+                } catch { /* calcul astro raté = pas d'avertissement */ }
+            }
+
+            // 3. La cible : où est-elle maintenant, où sera-t-elle à la fin ?
+            if (positionConnue && cible != null) {
+                bool fenetreActive = false;
+                try {
+                    var fenetre = LireFenetre();
+                    fenetreActive = fenetre.Active && fenetre.HauteurMax > fenetre.HauteurMin;
+                } catch { }
+                try {
+                    PositionMaintenant(cible.Coordonnees, out double hauteurMaintenant, out _);
+                    double altitudeFin = cible.Coordonnees
+                        .Transform(Angle.ByDegree(latGarde), Angle.ByDegree(lonGarde), altitudeLieu, finPrevue).Altitude.Degree;
+                    if (hauteurMaintenant <= 0) {
+                        Ajouter("cible-couchee", "Cible : « " + cible.Nom + " » est SOUS L'HORIZON en ce moment — le télescope ne peut pas la viser.");
+                    } else if (altitudeFin < 0) {
+                        Ajouter("cible-fin", "Cible : elle sera COUCHÉE avant la fin de la série (sous l'horizon à " + finPrevue.ToString("HH\\hmm") + ") ! Raccourcissez, ou choisissez une cible plus à l'est.");
+                    } else if (altitudeFin < 20 && !fenetreActive) {
+                        // (Avec une fenêtre de ciel, c'est elle qui juge : qui
+                        // observe d'un balcon sait qu'il vise bas.)
+                        Ajouter("cible-basse", "Cible : elle ne sera plus qu'à " + altitudeFin.ToString("0")
+                            + "° de haut en fin de série — si bas, les photos deviennent molles (atmosphère). Raccourcir la série serait mieux.");
+                    }
+                } catch { }
+
+                // 3 bis. La fenêtre de ciel : la cible y est-elle, y reste-t-elle ?
+                try {
+                    string souciFenetre = SouciFenetre(cible.Coordonnees, finPrevue, secondesParPhoto);
+                    if (!string.IsNullOrEmpty(souciFenetre)) { Ajouter("fenetre", souciFenetre); }
+                } catch { }
+            }
+
+            // 4. Le disque : y a-t-il la place pour toutes ces photos ?
+            try {
+                var dossierImages = profileService.ActiveProfile.ImageFileSettings.FilePath;
+                var cameraInfos = cameraMediator.GetInfo();
+                if (!string.IsNullOrWhiteSpace(dossierImages) && cameraInfos.XSize > 0 && cameraInfos.YSize > 0) {
+                    var disque = new System.IO.DriveInfo(System.IO.Path.GetPathRoot(dossierImages));
+                    int nbTotal = nbPhotos + (DarksActif ? EntierOuDefaut(NbDarksTexte, 15) : 0);
+                    // ~2 octets par pixel (FITS 16 bits, marge comprise)
+                    double besoinGo = (double)cameraInfos.XSize * cameraInfos.YSize * 2 * nbTotal / 1e9;
+                    double libreGo = disque.AvailableFreeSpace / 1e9;
+                    if (libreGo < besoinGo + 2) {
+                        Ajouter("disque", "Disque : la série pèsera environ " + besoinGo.ToString("0.#")
+                            + " Go, mais il ne reste que " + libreGo.ToString("0.#")
+                            + " Go sur le disque des images. Faites de la place !");
+                    }
+                }
+            } catch { }
+
+            return soucis;
+        }
+
         private async Task Demarrer() {
+            // Une seule série à la fois : un double-clic sur GO (ou un clic
+            // pendant que N.I.N.A. démarre la séquence) reconstruisait tout
+            if (phase != Phase.Preparation) { return; }
+            if (pointageEnCours) {
+                Avertissement = "⚠ Un pointage est en cours : attendez sa fin (ou annulez-le) avant de lancer la série.";
+                RaisePropertyChanged(nameof(Avertissement));
+                return;
+            }
+
             // Contrôles avant de lancer quoi que ce soit
             if (!cameraMediator.GetInfo().Connected) {
                 Avertissement = "⚠ La caméra n'est pas connectée. Allez dans l'onglet Équipement > Caméra, connectez-la, puis revenez.";
@@ -1130,11 +1470,9 @@ namespace ModeDebutant.Sequenceur {
             }
             var monture = telescopeMediator.GetInfo();
             var camera = cameraMediator.GetInfo();
-            if (monture.Connected && monture.AtPark) {
-                Avertissement = "⚠ La monture est parquée (position repos). Déparquez-la : onglet Équipement > Monture, bouton « Unpark », puis revenez.";
-                RaisePropertyChanged(nameof(Avertissement));
-                return;
-            }
+            // (Une monture parquée n'est plus un blocage : la séquence
+            // commence par la déparquer — l'instruction était déjà là, mais
+            // ce contrôle empêchait d'arriver jusqu'à elle.)
             if (sequenceMediator.IsAdvancedSequenceRunning()) {
                 Avertissement = "⚠ Une séquence est déjà en cours dans le séquenceur de N.I.N.A. Arrêtez-la d'abord (ou attendez sa fin).";
                 RaisePropertyChanged(nameof(Avertissement));
@@ -1149,85 +1487,24 @@ namespace ModeDebutant.Sequenceur {
                 return;
             }
 
-            // Les garde-fous de la nuit : météo, aube, cible qui se couche,
-            // place sur le disque. Tout est vérifié d'un coup ; premier clic
-            // = la liste des soucis, second clic = on y va quand même.
-            if (!goConfirme) {
-                var soucis = new List<string>();
-                var finPrevue = DateTime.Now.AddSeconds(nbPhotos * (poseSecondes + MargeParPhotoSecondes));
-                double latGarde = profileService.ActiveProfile.AstrometrySettings.Latitude;
-                double lonGarde = profileService.ActiveProfile.AstrometrySettings.Longitude;
-                bool positionConnue = Math.Abs(latGarde) > 0.001 || Math.Abs(lonGarde) > 0.001;
-
-                // 1. La météo (>= 70 % de nuages avant la fin)
-                if (previsionsNuages != null) {
-                    var mauvaiseHeure = previsionsNuages.FirstOrDefault(
-                        p => p.Item1 >= DateTime.Now.AddMinutes(-30) && p.Item1 <= finPrevue && p.Item2 >= 70);
-                    if (mauvaiseHeure != null) {
-                        soucis.Add("Météo : " + mauvaiseHeure.Item2 + " % de nuages prévus vers "
-                            + mauvaiseHeure.Item1.Hour + " h (fin de série " + finPrevue.ToString("HH\\hmm") + ").");
-                    }
-                }
-
-                // 2. L'aube : où sera le Soleil à la fin de la série ?
-                // (au-dessus de -10°, le ciel est déjà trop clair pour le
-                // ciel profond — les dernières photos seraient délavées)
-                if (positionConnue) {
-                    try {
-                        var observateur = new ObserverInfo {
-                            Latitude = latGarde,
-                            Longitude = lonGarde,
-                            Elevation = profileService.ActiveProfile.AstrometrySettings.Elevation
-                        };
-                        var soleil = AstroUtil.GetMoonAndSunPosition(finPrevue, AstroUtil.GetJulianDate(finPrevue), observateur).Item2;
-                        double altitudeSoleil = new Coordinates(soleil.RA, soleil.Dec, Epoch.J2000, Coordinates.RAType.Hours)
-                            .Transform(Angle.ByDegree(latGarde), Angle.ByDegree(lonGarde), finPrevue).Altitude.Degree;
-                        if (altitudeSoleil > -10) {
-                            soucis.Add("Aube : à la fin prévue (" + finPrevue.ToString("HH\\hmm")
-                                + "), le ciel sera déjà clair — raccourcissez la série pour finir de nuit.");
-                        }
-                    } catch { /* calcul astro raté = pas d'avertissement */ }
-                }
-
-                // 3. La cible qui descend : où sera-t-elle à la fin ?
-                if (positionConnue && CibleChoisie != null) {
-                    try {
-                        double altitudeFin = CibleChoisie.Coordonnees
-                            .Transform(Angle.ByDegree(latGarde), Angle.ByDegree(lonGarde), finPrevue).Altitude.Degree;
-                        if (altitudeFin < 0) {
-                            soucis.Add("Cible : elle sera COUCHÉE avant la fin de la série (sous l'horizon à " + finPrevue.ToString("HH\\hmm") + ") ! Raccourcissez, ou choisissez une cible plus à l'est.");
-                        } else if (altitudeFin < 20) {
-                            soucis.Add("Cible : elle ne sera plus qu'à " + altitudeFin.ToString("0")
-                                + "° de haut en fin de série — si bas, les photos deviennent molles (atmosphère). Raccourcir la série serait mieux.");
-                        }
-                    } catch { }
-                }
-
-                // 4. Le disque : y a-t-il la place pour toutes ces photos ?
-                try {
-                    var dossierImages = profileService.ActiveProfile.ImageFileSettings.FilePath;
-                    var cameraInfos = cameraMediator.GetInfo();
-                    if (!string.IsNullOrWhiteSpace(dossierImages) && cameraInfos.XSize > 0 && cameraInfos.YSize > 0) {
-                        var disque = new System.IO.DriveInfo(System.IO.Path.GetPathRoot(dossierImages));
-                        int nbTotal = nbPhotos + (DarksActif ? EntierOuDefaut(NbDarksTexte, 15) : 0);
-                        // ~2 octets par pixel (FITS 16 bits, marge comprise)
-                        double besoinGo = (double)cameraInfos.XSize * cameraInfos.YSize * 2 * nbTotal / 1e9;
-                        double libreGo = disque.AvailableFreeSpace / 1e9;
-                        if (libreGo < besoinGo + 2) {
-                            soucis.Add("Disque : la série pèsera environ " + besoinGo.ToString("0.#")
-                                + " Go, mais il ne reste que " + libreGo.ToString("0.#")
-                                + " Go sur le disque des images. Faites de la place !");
-                        }
-                    }
-                } catch { }
-
-                if (soucis.Count > 0) {
-                    Avertissement = "⚠ " + string.Join("\n⚠ ", soucis)
-                        + "\n→ Corrigez… ou cliquez une seconde fois sur LANCER pour y aller quand même.";
+            // Les garde-fous sont re-vérifiés à CHAQUE clic. Premier clic =
+            // la liste des soucis ; second clic sur la MÊME liste (après le
+            // temps de la lire) = on y va quand même.
+            var soucis = ListerSoucis(nbPhotos, poseSecondes);
+            if (soucis.Count > 0) {
+                string signature = string.Join("|", soucis.Select(x => x.Key));
+                if (signature != soucisAffiches) {
+                    soucisAffiches = signature;
+                    soucisAffichesLe = DateTime.Now;
+                    Avertissement = "⚠ " + string.Join("\n⚠ ", soucis.Select(x => x.Value))
+                        + "\n→ Corrigez… ou cliquez sur « LANCER QUAND MÊME ».";
                     RaisePropertyChanged(nameof(Avertissement));
-                    goConfirme = true;
+                    RaisePropertyChanged(nameof(TexteBoutonGo));
                     return;
                 }
+                // Même liste, mais affichée il y a un instant : c'est un
+                // double-clic, pas une confirmation
+                if ((DateTime.Now - soucisAffichesLe).TotalSeconds < 1.5) { return; }
             }
 
             Avertissement = "";
@@ -1248,7 +1525,7 @@ namespace ModeDebutant.Sequenceur {
             racine.Add(zoneDebut);
             racine.Add(zoneCibles);
             racine.Add(zoneFin);
-            racine.SequenceTitle = "Série simplifiée (Mode Débutant)";
+            racine.SequenceTitle = TitreSequencePhotos;
 
             // ---- Zone de début : ce qu'on fait AVANT la première photo ----
 
@@ -1276,6 +1553,7 @@ namespace ModeDebutant.Sequenceur {
             //    le reste échoue. Sans effet si elle ne l'est pas.
             if (monture.Connected) {
                 zoneDebut.Add(new UnparkScope(telescopeMediator));
+                if (monture.AtPark) { notes += "Monture déparquée au départ · "; }
                 // Puis FORCER le sidéral : un TPPA lancé juste avant l'a très
                 // probablement coupé (« Stop tracking when done »). Sans suivi,
                 // étoiles filées, et le centrage qui suit échoue.
@@ -1319,7 +1597,14 @@ namespace ModeDebutant.Sequenceur {
             // conteneur parent. Seulement si une cible est choisie ET que la
             // monture obéit — sinon GoTo simple, comme avant.
             centrageSerie = null;
-            if (CentrageActif && CibleChoisie != null && monture.Connected) {
+            if (CentrageActif && CibleChoisie != null && monture.Connected
+                && CentrageEncoreValable(CibleChoisie, out int centreIlYA)) {
+                // Le bouton « Pointer » vient de vérifier cette cible et la
+                // monture n'a pas bougé : refaire le même centrage ne ferait
+                // que retarder la première photo.
+                notes += "Centrage déjà vérifié par le pointage "
+                    + (centreIlYA <= 0 ? "à l'instant" : "il y a " + centreIlYA + " min") + " (non refait) · ";
+            } else if (CentrageActif && CibleChoisie != null && monture.Connected) {
                 // Par défaut, N.I.N.A. passe à la suite quand une instruction
                 // échoue : un centrage raté = toute la nuit photographiée au
                 // mauvais endroit. On saute plutôt directement aux instructions
@@ -1374,6 +1659,7 @@ namespace ModeDebutant.Sequenceur {
             boucle = poseIntelligente.GetLoopCondition();
             boucle.Iterations = nbPhotos;
             boucle.PropertyChanged += QuandProgression;
+            priseEnCours = prisePhoto; // son compteur ne compte que les VRAIES poses
 
             // Dithering : seulement si demandé ET que le guidage tourne
             var dithering = poseIntelligente.GetDitherAfterExposures();
@@ -1464,15 +1750,19 @@ namespace ModeDebutant.Sequenceur {
             NbEtoilesTexte = "";
             VerdictPhoto = "";
             CouleurVerdict = BrosseVert;
-            meilleurHfr = double.NaN;   // les repères de qualité repartent
-            meilleuresEtoiles = 0;      // de zéro à chaque série
-            niveauVerdictPrecedent = 0; // et le téléphone repart de "tout va bien"
-            goConfirme = false;         // la prochaine série re-vérifiera tout
+            niveauVerdictPrecedent = 0; // le téléphone repart de "tout va bien"
+            soucisAffiches = "";        // la prochaine série re-vérifiera tout
             darksEnCours = false;
             nbLightsFaits = 0;
             serieDebut = DateTime.Now;
-            carnetNuit.Clear();
+            lock (verrouCarnet) {
+                carnetNuit.Clear();
+                hfrSerie.Clear();       // les repères de qualité repartent
+                etoilesSerie.Clear();   // de zéro à chaque série
+            }
+            dossierReel = "";
             BilanFichier = "";
+            ReinitialiserSurveillance();
             phase = Phase.EnCours;
             NotifierToutChange();
 
@@ -1525,31 +1815,72 @@ namespace ModeDebutant.Sequenceur {
         private void TerminerSerie(Exception erreur) {
             if (phase != Phase.EnCours) { return; }
             if (boucle != null) { boucle.PropertyChanged -= QuandProgression; }
+            arretEnCours = false;
 
+            // Le VRAI nombre de photos : le compteur de l'instruction de prise
+            // de vue, qui n'avance que si la pose a eu lieu (la boucle, elle,
+            // compte aussi les tours ratés — voir SequenceurSurveillance.cs)
+            if (priseEnCours != null) { PhotosFaites = priseEnCours.ExposureCount; }
             int faites = PhotosFaites;
-
-            // Les photos viennent de finir SANS accroc et les darks sont
-            // demandés : on fait escale au lieu de conclure
-            if (!darksEnCours && erreur == null && !arretDemande && faites >= nbPhotosTotal && faites > 0 && DarksActif) {
-                nbLightsFaits = faites;
-                phase = Phase.AttenteDarks;
-                AttenteDarksTexte = "Vos " + faites + " photos de « " + nomCibleEnCours + " » sont dans la boîte. "
-                    + "Avant de ranger : les darks ! Couvrez le télescope (bouchon sur le tube), puis lancez.";
-                NotifierToutChange();
-                EnvoyerAlerte("Photos terminees - place aux darks",
-                    "✅ " + faites + " photos finies ! 🌡 Allez COUVRIR le télescope (bouchon sur le tube), puis validez « Lancer les darks » dans N.I.N.A.", true);
-                return;
-            }
-
-            phase = Phase.Terminee;
-            RechaufferSiDiffere();
-            string quoi = darksEnCours ? "dark(s)" : "photo(s)";
+            bool complete = faites >= nbPhotosTotal && !echecsPhotos;
 
             // Le centrage de départ a échoué : N.I.N.A. a sauté aux
             // instructions de fin (voir Demarrer). À dire clairement — ce
             // n'est ni un arrêt demandé, ni une série « presque » réussie.
             bool centrageRate = !darksEnCours && centrageSerie != null
                 && centrageSerie.Status == SequenceEntityStatus.FAILED;
+
+            // Pourquoi une série incomplète s'est-elle arrêtée toute seule ?
+            // (ni bouton ARRÊTER, ni erreur) — le plus souvent : la cible est
+            // descendue sous la hauteur minimale demandée.
+            string raisonArretAuto = "";
+            if (!complete && !arretDemande && erreur == null && !centrageRate && !echecsPhotos && !darksEnCours) {
+                raisonArretAuto = "la série s'est arrêtée avant la fin";
+                try {
+                    if (ArretBasActif && CibleChoisie != null) {
+                        PositionMaintenant(CibleChoisie.Coordonnees, out double hauteurCible, out _);
+                        double altMini = DoubleOuDefaut(AltitudeMiniTexte, 30);
+                        if (hauteurCible < altMini + 1) {
+                            raisonArretAuto = "la cible est descendue sous " + altMini.ToString("0") + "° : la série s'est arrêtée comme demandé";
+                        }
+                    }
+                } catch { }
+            }
+
+            // Des photos sont dans la boîte et les darks sont demandés : on
+            // fait escale au lieu de conclure. Vrai aussi pour une série
+            // ARRÊTÉE (à la main, ou par la hauteur minimale) : ses photos ont
+            // autant besoin de darks que les autres. Avant, seule une série
+            // allée au bout y avait droit — et la caméra se réchauffait
+            // aussitôt, rendant les darks impossibles à rattraper.
+            // Pas d'escale après une erreur, ni si la caméra ne répond plus.
+            if (!darksEnCours && DarksActif && erreur == null && !centrageRate && !echecsPhotos && faites > 0) {
+                nbLightsFaits = faites;
+                phase = Phase.AttenteDarks;
+                if (complete) {
+                    TitreAttenteDarks = "✅ Photos terminées !";
+                    AttenteDarksTexte = "Vos " + faites + " photos de « " + nomCibleEnCours + " » sont dans la boîte. ";
+                } else {
+                    TitreAttenteDarks = "⏹ Série arrêtée — " + faites + " photo" + (faites > 1 ? "s" : "") + " dans la boîte";
+                    AttenteDarksTexte = (arretDemande ? "Série arrêtée à votre demande" : "Série écourtée (" + raisonArretAuto + ")")
+                        + " : " + faites + " photo" + (faites > 1 ? "s" : "") + " de « " + nomCibleEnCours + " » sur " + nbPhotosTotal
+                        + " prévues, toutes utilisables. ";
+                }
+                AttenteDarksTexte += "Avant de ranger : les darks ! Couvrez le télescope (bouchon sur le tube), puis lancez.";
+                NotifierToutChange();
+                // Le téléphone ne sonne que si vous n'êtes pas devant l'écran
+                // (un arrêt à la main, c'est que vous y êtes)
+                if (!arretDemande) {
+                    EnvoyerAlerte(complete ? "Photos terminees - place aux darks" : "Serie ecourtee - place aux darks",
+                        (complete ? "✅ " + faites + " photos finies ! " : "⏹ " + faites + " photos sur " + nbPhotosTotal + " (" + raisonArretAuto + "). ")
+                        + "🌡 Allez COUVRIR le télescope (bouchon sur le tube), puis validez « Lancer les darks » dans N.I.N.A.", true);
+                }
+                return;
+            }
+
+            phase = Phase.Terminee;
+            RechaufferSiDiffere();
+            string quoi = darksEnCours ? "dark(s)" : "photo(s)";
 
             if (centrageRate) {
                 TitreBilan = "❌ Série arrêtée : le centrage a échoué";
@@ -1561,9 +1892,21 @@ namespace ModeDebutant.Sequenceur {
                 TitreBilan = "⚠ La série s'est arrêtée sur une erreur";
                 ResumeBilan = faites + " " + quoi + " sur " + nbPhotosTotal + ".\nDétail technique : " + erreur.Message;
                 CouleurBilan = BrosseOrange;
-            } else if (arretDemande || faites < nbPhotosTotal) {
+            } else if (echecsPhotos) {
+                // La caméra ne prenait plus de photos : sans la surveillance,
+                // la boucle aurait « compté » toutes les photos restantes en
+                // quelques secondes et annoncé une série réussie.
+                TitreBilan = "❌ Série interrompue : la caméra ne prenait plus de photos";
+                ResumeBilan = faites + " " + quoi + " réellement pris sur " + nbPhotosTotal + " prévus — ceux-là sont enregistrés et utilisables.\n"
+                    + "Trois poses de suite ont échoué : caméra déconnectée (câble USB ? alimentation ?), ou refus de la caméra. "
+                    + "Le détail est dans le journal de N.I.N.A.";
+                CouleurBilan = BrosseRouge;
+            } else if (!complete) {
                 TitreBilan = darksEnCours ? "⏹ Darks arrêtés" : "⏹ Série arrêtée";
-                ResumeBilan = faites + " " + quoi + " sur " + nbPhotosTotal + " prévus. Tout est enregistré et utilisable.";
+                ResumeBilan = faites > 0
+                    ? faites + " " + quoi + " sur " + nbPhotosTotal + " prévus. Tout est enregistré et utilisable."
+                    : "Aucune photo n'a été prise (" + nbPhotosTotal + " prévues).";
+                if (!string.IsNullOrEmpty(raisonArretAuto)) { ResumeBilan += "\nPourquoi : " + raisonArretAuto + "."; }
                 CouleurBilan = BrosseOrange;
             } else if (darksEnCours) {
                 TitreBilan = "✅ Série complète !";
@@ -1577,13 +1920,8 @@ namespace ModeDebutant.Sequenceur {
             }
 
             // Rappel pour les darks passés : lights + darks au bilan
-            if (darksEnCours && nbLightsFaits > 0 && (arretDemande || faites < nbPhotosTotal || erreur != null)) {
-                ResumeBilan += "\n(Les " + nbLightsFaits + " photos, elles, sont complètes.)";
-            }
-
-            var dossier = profileService.ActiveProfile.ImageFileSettings.FilePath;
-            if (!string.IsNullOrWhiteSpace(dossier)) {
-                ResumeBilan += "\n\nVos fichiers sont dans : " + dossier;
+            if (darksEnCours && nbLightsFaits > 0 && (!complete || erreur != null)) {
+                ResumeBilan += "\n(Les " + nbLightsFaits + " photos, elles, sont bien enregistrées.)";
             }
 
             // Le rapport de la nuit, enregistré à côté des photos
@@ -1597,9 +1935,14 @@ namespace ModeDebutant.Sequenceur {
             } else if (erreur != null) {
                 EnvoyerAlerte("Serie arretee sur une erreur",
                     "⚠ " + faites + " " + quoi + " sur " + nbPhotosTotal + ". Erreur : " + erreur.Message, true);
-            } else if (arretDemande || faites < nbPhotosTotal) {
+            } else if (echecsPhotos) {
+                // (l'alerte urgente est déjà partie au moment de la détection)
+                EnvoyerAlerte("Serie interrompue",
+                    "❌ Bilan : " + faites + " " + quoi + " réellement pris sur " + nbPhotosTotal + ". La caméra ne répondait plus.");
+            } else if (!complete) {
                 EnvoyerAlerte(darksEnCours ? "Darks arretes" : "Serie arretee",
-                    "⏹ " + faites + " " + quoi + " sur " + nbPhotosTotal + " prévus.");
+                    "⏹ " + faites + " " + quoi + " sur " + nbPhotosTotal + " prévus."
+                    + (string.IsNullOrEmpty(raisonArretAuto) ? "" : " (" + raisonArretAuto + ")"));
             } else if (darksEnCours) {
                 EnvoyerAlerte("Nuit complete",
                     "✅ " + nbLightsFaits + " photos + " + faites + " darks. Vous pouvez ranger le matériel, bravo !");
@@ -1615,6 +1958,10 @@ namespace ModeDebutant.Sequenceur {
 
         /// <summary>Texte de l'escale « couvrez le télescope ».</summary>
         public string AttenteDarksTexte { get; private set; } = "";
+
+        /// <summary>Titre de l'escale : « Photos terminées ! » ou « Série
+        /// arrêtée — 12 photos dans la boîte ».</summary>
+        public string TitreAttenteDarks { get; private set; } = "";
 
         public ICommand LancerDarksCommand { get; }
         public ICommand PasserDarksCommand { get; }
@@ -1639,7 +1986,7 @@ namespace ModeDebutant.Sequenceur {
             racine.Add(zoneDebut);
             racine.Add(zoneCibles);
             racine.Add(zoneFin);
-            racine.SequenceTitle = "Darks (Mode Débutant)";
+            racine.SequenceTitle = TitreSequenceDarks;
 
             // Télescope bouché : le suivi ne sert plus à rien, et plus rien ne
             // surveille le méridien pendant les darks (pas de retournement ici).
@@ -1671,6 +2018,7 @@ namespace ModeDebutant.Sequenceur {
             boucle = poseIntelligente.GetLoopCondition();
             boucle.Iterations = nbDarks;
             boucle.PropertyChanged += QuandProgression;
+            priseEnCours = priseDark;
             poseIntelligente.GetDitherAfterExposures().AfterExposures = 0;
 
             conteneurCible.Add(poseIntelligente);
@@ -1685,6 +2033,7 @@ namespace ModeDebutant.Sequenceur {
             VerdictPhoto = "";
             NotesSerie = "Télescope couvert · " + nbDarks + " darks de " + poseSecondesEnCours.ToString("0.#") + " s"
                 + (suiviCoupe ? " · suivi de la monture arrêté (inutile, télescope bouché)" : "");
+            ReinitialiserSurveillance();
             phase = Phase.EnCours;
             NotifierToutChange();
 
@@ -1707,13 +2056,14 @@ namespace ModeDebutant.Sequenceur {
             if (phase != Phase.AttenteDarks) { return; }
             phase = Phase.Terminee;
             RechaufferSiDiffere();
-            TitreBilan = "✅ Série terminée !";
-            ResumeBilan = nbLightsFaits + " photos de " + poseSecondesEnCours.ToString("0.#") + " s sont dans la boîte (darks sautés). Bravo !";
-            CouleurBilan = BrosseVert;
-            var dossier = profileService.ActiveProfile.ImageFileSettings.FilePath;
-            if (!string.IsNullOrWhiteSpace(dossier)) {
-                ResumeBilan += "\n\nVos photos sont dans : " + dossier;
-            }
+            // (On peut arriver ici après une série arrêtée en route : le
+            // titre ne doit pas crier victoire à sa place.)
+            bool complete = nbLightsFaits >= nbPhotosTotal;
+            TitreBilan = complete ? "✅ Série terminée !" : "⏹ Série arrêtée";
+            ResumeBilan = complete
+                ? nbLightsFaits + " photos de " + poseSecondesEnCours.ToString("0.#") + " s sont dans la boîte (darks sautés). Bravo !"
+                : nbLightsFaits + " photos sur " + nbPhotosTotal + " prévues sont dans la boîte, toutes utilisables (darks sautés).";
+            CouleurBilan = complete ? BrosseVert : BrosseOrange;
             GenererBilanNuit(nbLightsFaits, 0);
             NotifierToutChange();
         }
@@ -1766,7 +2116,9 @@ namespace ModeDebutant.Sequenceur {
         /// il est écrit avec les chiffres du moment, puis ouvert directement.
         /// </summary>
         private void GenererBilanMaintenant() {
-            int lights = darksEnCours ? nbLightsFaits : Math.Max(PhotosFaites, carnetNuit.Count);
+            int nbNotes;
+            lock (verrouCarnet) { nbNotes = carnetNuit.Count; }
+            int lights = darksEnCours ? nbLightsFaits : Math.Max(PhotosFaites, nbNotes);
             int darks = darksEnCours ? PhotosFaites : 0;
 
             if (lights <= 0) {
@@ -1809,12 +2161,17 @@ namespace ModeDebutant.Sequenceur {
             DerniereImage = null;
             NbEtoilesTexte = "";
             VerdictPhoto = "";
-            meilleurHfr = double.NaN;
-            meilleuresEtoiles = 0;
             niveauVerdictPrecedent = 0;
 
             // Le carnet et le bilan de la nuit passée
-            carnetNuit.Clear();
+            lock (verrouCarnet) {
+                carnetNuit.Clear();
+                hfrSerie.Clear();
+                etoilesSerie.Clear();
+            }
+            dossierReel = "";
+            ReinitialiserSurveillance();
+            priseEnCours = null;
             BilanFichier = "";
             MessageBilan = "";
 
@@ -1830,7 +2187,7 @@ namespace ModeDebutant.Sequenceur {
             ResumeBilan = "";
             Avertissement = "";
             MessageAlerteTel = "";
-            goConfirme = false;
+            soucisAffiches = "";
 
             phase = Phase.Preparation;
             _ = ChargerMeteo(); // prévisions toutes fraîches
@@ -1845,11 +2202,15 @@ namespace ModeDebutant.Sequenceur {
                 var dossier = profileService.ActiveProfile.ImageFileSettings.FilePath;
                 if (string.IsNullOrWhiteSpace(dossier) || !System.IO.Directory.Exists(dossier)) { return; }
 
-                // Les stats depuis le carnet de la nuit
-                var analysees = carnetNuit.Where(n => n.Etoiles > 0).ToList();
-                int nbValidees = carnetNuit.Count(n => n.Niveau == 0);
-                int nbASurveiller = carnetNuit.Count(n => n.Niveau == 1);
-                int nbProblemes = carnetNuit.Count(n => n.Niveau == 2);
+                // Les stats depuis le carnet de la nuit — sur une COPIE : une
+                // photo peut être analysée (et ajoutée au carnet) pendant
+                // qu'on écrit le bilan provisoire
+                List<NotePhoto> carnet;
+                lock (verrouCarnet) { carnet = carnetNuit.ToList(); }
+                var analysees = carnet.Where(n => n.Etoiles > 0).ToList();
+                int nbValidees = carnet.Count(n => n.Niveau == 0);
+                int nbASurveiller = carnet.Count(n => n.Niveau == 1);
+                int nbProblemes = carnet.Count(n => n.Niveau == 2);
                 var hfrs = analysees.Where(n => !double.IsNaN(n.Hfr) && n.Hfr > 0).Select(n => n.Hfr).ToList();
 
                 var duree = DateTime.Now - serieDebut;
@@ -1877,8 +2238,8 @@ namespace ModeDebutant.Sequenceur {
                 if (gainEnCours >= 0) { html.Append("<tr><td>Gain</td><td>" + gainEnCours + "</td></tr>"); }
                 html.Append("</table></div>");
 
-                if (carnetNuit.Count > 0) {
-                    html.Append("<h2>⭐ Qualité (sur " + carnetNuit.Count + " photos analysées)</h2><div class='carte'><table>");
+                if (carnet.Count > 0) {
+                    html.Append("<h2>⭐ Qualité (sur " + carnet.Count + " photos analysées)</h2><div class='carte'><table>");
                     html.Append("<tr><td class='vert'>✅ Validées</td><td><b>" + nbValidees + "</b></td></tr>");
                     html.Append("<tr><td class='orange'>⚠ À surveiller</td><td><b>" + nbASurveiller + "</b></td></tr>");
                     html.Append("<tr><td class='rouge'>❌ Sans étoiles</td><td><b>" + nbProblemes + "</b></td></tr>");
@@ -1914,9 +2275,17 @@ namespace ModeDebutant.Sequenceur {
                 }
 
                 html.Append("<h2>🧑‍🍳 Et maintenant : l'empilement (Siril)</h2><div class='carte'>");
-                // Le dossier de LA NUIT, tel que N.I.N.A. le nomme ($$DATEMINUS12$$ :
-                // une nuit qui passe minuit garde la date de la veille)
-                var dossierNuit = System.IO.Path.Combine(dossier, serieDebut.AddHours(-12).ToString("yyyy-MM-dd"));
+                // Le dossier de LA NUIT. Si N.I.N.A. nous a dit où il a écrit les
+                // photos, c'est le vrai (…\LIGHT -> on remonte d'un cran). Sinon on
+                // le devine d'après le motif habituel ($$DATEMINUS12$$ : une nuit
+                // qui passe minuit garde la date de la veille).
+                string dossierNuit;
+                if (!string.IsNullOrEmpty(dossierReel)) {
+                    bool rangeParType = string.Equals(System.IO.Path.GetFileName(dossierReel), "LIGHT", StringComparison.OrdinalIgnoreCase);
+                    dossierNuit = rangeParType ? (System.IO.Path.GetDirectoryName(dossierReel) ?? dossierReel) : dossierReel;
+                } else {
+                    dossierNuit = System.IO.Path.Combine(dossier, serieDebut.AddHours(-12).ToString("yyyy-MM-dd"));
+                }
                 html.Append("<p>1. Copiez le dossier de la nuit <code>" + Proprifier(dossierNuit) + "</code> tel quel "
                     + "(LIGHT" + (nbDarks > 0 ? ", DARK" : "") + "…) · 2. Dans Siril : <i>Scripts</i> → <i>Scripts Python</i> → "
                     + "<b>OSC_Studio</b> · 3. Choisissez ce dossier : les cibles sont trouvées toutes seules · "
@@ -1949,7 +2318,8 @@ namespace ModeDebutant.Sequenceur {
         // Pendant la série : avancement
         // ------------------------------------------------------------------
 
-        /// <summary>Nombre de photos déjà prises (compté par la boucle N.I.N.A.).</summary>
+        /// <summary>Nombre de photos RÉELLEMENT prises (compteur de
+        /// l'instruction de prise de vue, pas celui de la boucle).</summary>
         public int PhotosFaites { get; private set; }
 
         public int NbPhotosTotal => nbPhotosTotal;
@@ -1959,7 +2329,13 @@ namespace ModeDebutant.Sequenceur {
 
         public string TempsRestantTexte {
             get {
-                double resteSecondes = Math.Max(0, (nbPhotosTotal - PhotosFaites) * (poseSecondesEnCours + MargeParPhotoSecondes));
+                // Dès que deux photos sont faites, on se fie au rythme RÉEL
+                // (téléchargement, dithering, recentrages compris) plutôt
+                // qu'à l'estimation « pose + 5 s »
+                double parPhoto = cadenceSecondes > 0
+                    ? Math.Max(cadenceSecondes, poseSecondesEnCours)
+                    : poseSecondesEnCours + MargeParPhotoSecondes;
+                double resteSecondes = Math.Max(0, (nbPhotosTotal - PhotosFaites) * parPhoto);
                 var reste = TimeSpan.FromSeconds(resteSecondes);
                 return "Il reste environ " + FormatDuree(reste)
                     + " (fin vers " + DateTime.Now.Add(reste).ToString("HH\\hmm") + ")";
@@ -1969,14 +2345,8 @@ namespace ModeDebutant.Sequenceur {
         /// <summary>Ce qui est actif pendant la série (dithering, méridien...).</summary>
         public string NotesSerie { get; private set; } = "";
 
-        private void QuandProgression(object sender, PropertyChangedEventArgs e) {
-            if (e.PropertyName == nameof(LoopCondition.CompletedIterations) && boucle != null) {
-                PhotosFaites = boucle.CompletedIterations;
-                RaisePropertyChanged(nameof(PhotosFaites));
-                RaisePropertyChanged(nameof(ProgressionTexte));
-                RaisePropertyChanged(nameof(TempsRestantTexte));
-            }
-        }
+        // (QuandProgression, qui tient ce compteur à jour, est dans
+        // SequenceurSurveillance.cs avec le reste de la surveillance.)
 
         // ------------------------------------------------------------------
         // Boutons Arrêter / Nouvelle série / Voir le séquenceur
@@ -1986,8 +2356,20 @@ namespace ModeDebutant.Sequenceur {
         public ICommand NouvelleSerieCommand { get; }
         public ICommand VoirSequenceurCommand { get; }
 
+        // Entre le clic sur ARRÊTER et l'arrêt réel, N.I.N.A. peut mettre
+        // quelques secondes (téléchargement de la photo en cours) : sans
+        // retour visuel, on recliquait en se demandant si ça avait marché
+        private bool arretEnCours;
+
+        public string TexteBoutonArret => arretEnCours
+            ? "⏳  Arrêt en cours…"
+            : (darksEnCours ? "■  ARRÊTER LES DARKS" : "■  ARRÊTER LA SÉRIE");
+
         private void Arreter() {
+            if (phase != Phase.EnCours) { return; }
             arretDemande = true;
+            arretEnCours = true;
+            RaisePropertyChanged(nameof(TexteBoutonArret));
             try {
                 sequenceMediator.CancelAdvancedSequence();
                 // La fin réelle est signalée par le retour de
@@ -2011,6 +2393,7 @@ namespace ModeDebutant.Sequenceur {
             try {
                 double d = declencheurDerive.LastDistanceArcMinutes;
                 if (double.IsNaN(d) || d < 0) { return; }
+                derniereActivite = DateTime.Now;
                 double seuil = DoubleOuDefaut(DeriveMaxTexte, 15);
                 double alerte = DoubleOuDefaut(DeriveAlerteTexte, 60);
 
@@ -2044,7 +2427,9 @@ namespace ModeDebutant.Sequenceur {
             if (phase != Phase.EnCours || boucle == null) { return; }
             int plancher = PhotosFaites + 1;
             int nouveau = finirApres ? plancher : Math.Max(plancher, nbPhotosTotal + delta);
-            boucle.Iterations = nouveau;
+            // La boucle de N.I.N.A. compte en TOURS, tours ratés compris :
+            // on les ajoute pour viser le bon nombre de photos réelles
+            boucle.Iterations = nouveau + toursRates;
             nbPhotosTotal = nouveau;
             RaisePropertyChanged(nameof(NbPhotosTotal));
             RaisePropertyChanged(nameof(ProgressionTexte));
@@ -2054,7 +2439,7 @@ namespace ModeDebutant.Sequenceur {
         private void NouvelleSerie() {
             phase = Phase.Preparation;
             Avertissement = "";
-            goConfirme = false;
+            soucisAffiches = "";
             _ = ChargerMeteo(); // prévisions toutes fraîches pour la suite
             NotifierToutChange();
         }
@@ -2081,6 +2466,9 @@ namespace ModeDebutant.Sequenceur {
             if (phase != Phase.EnCours) { return; }
             var rendu = e?.RenderedImage;
             if (rendu == null) { return; }
+
+            // Une image arrive (même de centrage) : la série est bien vivante
+            derniereActivite = DateTime.Now;
 
             // Les photos de centrage (Center, recentrage sur dérive, retournement
             // au méridien) passent AUSSI par ici, en type SNAPSHOT : 5 s de pose,
@@ -2121,8 +2509,11 @@ namespace ModeDebutant.Sequenceur {
         // Les "repères" de la série en cours, pour juger chaque photo par
         // rapport aux meilleures DE CETTE série (pas de seuil absolu : la
         // bonne valeur d'HFR dépend du matériel de chacun)
-        private double meilleurHfr = double.NaN; // le plus PETIT HFR vu
-        private int meilleuresEtoiles;           // le plus GRAND nombre d'étoiles vu
+        // Toutes les mesures de la série ; les repères en sont tirés par
+        // Calculs.ReferenceBasse / ReferenceHaute (médiane des 5 meilleures :
+        // une mesure folle ne fausse plus toute la nuit)
+        private readonly List<double> hfrSerie = new List<double>();
+        private readonly List<int> etoilesSerie = new List<int>();
 
         // Niveau du dernier verdict envoyé au téléphone (0 = tout va bien,
         // 1 = à surveiller, 2 = problème) : on n'alerte qu'aux CHANGEMENTS,
@@ -2173,9 +2564,10 @@ namespace ModeDebutant.Sequenceur {
         /// <summary>
         /// Le verdict « photo validée / à vérifier », en comparant chaque
         /// photo aux MEILLEURES de la série en cours (auto-calibré, aucun
-        /// seuil dépendant du matériel) :
+        /// seuil dépendant du matériel). Le « repère » = médiane des 5
+        /// meilleures mesures (voir Calculs.cs) :
         ///  - zéro étoile                        -> alerte (nuages ? buée ? mise au point ?)
-        ///  - HFR à plus de +30 % du meilleur    -> mise au point à revoir
+        ///  - HFR à plus de +30 % du repère      -> mise au point à revoir
         ///  - moins de la moitié des étoiles     -> ciel dégradé probable
         ///  - sinon                              -> ✅ photo validée
         /// Les toutes premières photos servent de référence : elles sont
@@ -2188,16 +2580,22 @@ namespace ModeDebutant.Sequenceur {
                 CouleurVerdict = BrosseRouge;
                 niveau = 2;
             } else {
-                // Mise à jour des repères de la série (les "records")
-                if (etoiles > meilleuresEtoiles) { meilleuresEtoiles = etoiles; }
-                if (!double.IsNaN(hfr) && (double.IsNaN(meilleurHfr) || hfr < meilleurHfr)) { meilleurHfr = hfr; }
+                // Mise à jour des repères de la série
+                double repereHfr;
+                int repereEtoiles;
+                lock (verrouCarnet) {
+                    etoilesSerie.Add(etoiles);
+                    if (!double.IsNaN(hfr)) { hfrSerie.Add(hfr); }
+                    repereHfr = Calculs.ReferenceBasse(hfrSerie);
+                    repereEtoiles = Calculs.ReferenceHaute(etoilesSerie);
+                }
 
-                bool netteteEnBaisse = !double.IsNaN(hfr) && !double.IsNaN(meilleurHfr) && hfr > meilleurHfr * 1.3;
-                bool etoilesEnChute = etoiles < meilleuresEtoiles / 2;
+                bool netteteEnBaisse = !double.IsNaN(hfr) && !double.IsNaN(repereHfr) && hfr > repereHfr * 1.3;
+                bool etoilesEnChute = etoiles < repereEtoiles / 2;
 
                 if (netteteEnBaisse) {
                     VerdictPhoto = "⚠ Mise au point à revoir : la netteté baisse (HFR " + hfr.ToString("0.0")
-                        + " contre " + meilleurHfr.ToString("0.0") + " au mieux)";
+                        + " contre " + repereHfr.ToString("0.0") + " pour vos meilleures photos)";
                     CouleurVerdict = BrosseOrange;
                     niveau = 1;
                 } else if (etoilesEnChute) {
@@ -2215,12 +2613,14 @@ namespace ModeDebutant.Sequenceur {
 
             // Une ligne de plus au carnet de la nuit (photos seulement)
             if (phase == Phase.EnCours && !darksEnCours) {
-                carnetNuit.Add(new NotePhoto {
-                    Heure = DateTime.Now,
-                    Etoiles = etoiles,
-                    Hfr = hfr,
-                    Niveau = niveau
-                });
+                lock (verrouCarnet) {
+                    carnetNuit.Add(new NotePhoto {
+                        Heure = DateTime.Now,
+                        Etoiles = etoiles,
+                        Hfr = hfr,
+                        Niveau = niveau
+                    });
+                }
             }
 
             // Téléphone : uniquement quand la situation CHANGE (pas de spam)
@@ -2256,6 +2656,10 @@ namespace ModeDebutant.Sequenceur {
         public bool EnCours => phase == Phase.EnCours;
         public bool EnAttenteDarks => phase == Phase.AttenteDarks;
         public bool EstTerminee => phase == Phase.Terminee;
+
+        /// <summary>Le pied de panneau (LANCER / ARRÊTER) n'existe que
+        /// dans les phases qui ont un gros bouton.</summary>
+        public bool PiedVisible => phase == Phase.Preparation || phase == Phase.EnCours;
 
         /// <summary>Titre de la phase active : photos ou darks.</summary>
         public string TitreEnCours => darksEnCours ? "🌡️  Darks en cours… (télescope couvert)" : "📷  Série en cours…";
@@ -2361,53 +2765,5 @@ namespace ModeDebutant.Sequenceur {
 
         public string Texte { get; }
         public Brush Couleur { get; }
-    }
-
-    /// <summary>Commande WPF minimale pour une action instantanée.</summary>
-    public class CommandeSimple2 : ICommand {
-        private readonly Action action;
-
-        public CommandeSimple2(Action action) {
-            this.action = action;
-        }
-
-        public event EventHandler CanExecuteChanged { add { } remove { } }
-
-        public bool CanExecute(object parameter) => true;
-
-        public void Execute(object parameter) {
-            try {
-                action();
-            } catch (Exception ex) {
-                Logger.Error(ex);
-                Notification.ShowError("Mode Débutant : " + ex.Message);
-            }
-        }
-    }
-
-    /// <summary>Commande WPF minimale pour une action qui prend du temps
-    /// (recherche, pointage, série de photos...).</summary>
-    public class CommandeAsync : ICommand {
-        private readonly Func<Task> action;
-
-        public CommandeAsync(Func<Task> action) {
-            this.action = action;
-        }
-
-        public event EventHandler CanExecuteChanged { add { } remove { } }
-
-        public bool CanExecute(object parameter) => true;
-
-        // async void : une exception qui s'échappe d'ici fait tomber N.I.N.A.
-        // tout entier (en pleine préparation de série, par exemple). On la
-        // note dans le journal et on l'affiche, au lieu de planter.
-        public async void Execute(object parameter) {
-            try {
-                await action();
-            } catch (Exception ex) {
-                Logger.Error(ex);
-                Notification.ShowError("Mode Débutant : " + ex.Message);
-            }
-        }
     }
 }

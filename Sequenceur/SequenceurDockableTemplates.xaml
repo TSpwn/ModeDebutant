@@ -17,6 +17,46 @@
     <BooleanToVisibilityConverter x:Key="BoolVersVisibiliteSeq" />
 
     <DataTemplate x:Key="ModeDebutant.Sequenceur.SequenceurDockableVM_Dockable">
+        <DockPanel>
+
+            <!-- ═══════════ PIED DE PANNEAU : LE bouton, toujours visible ═══════════
+                 Avant, LANCER était tout en bas d'un long formulaire : il
+                 fallait faire défiler pour le trouver (et ARRÊTER aussi,
+                 sous la vignette). Ils restent maintenant collés en bas. -->
+            <Border DockPanel.Dock="Bottom" Padding="12,8,12,10"
+                    Background="#22888888" BorderBrush="#44888888" BorderThickness="0,1,0,0"
+                    Visibility="{Binding PiedVisible, Converter={StaticResource BoolVersVisibiliteSeq}}">
+                <StackPanel MaxWidth="460">
+
+                    <!-- Préparation : avertissements éventuels + GO -->
+                    <StackPanel Visibility="{Binding EnPreparation, Converter={StaticResource BoolVersVisibiliteSeq}}">
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="170">
+                            <TextBlock Text="{Binding Avertissement}" Foreground="#FFB74D" FontSize="13" FontWeight="Bold"
+                                       TextWrapping="Wrap" Margin="0,0,0,8">
+                                <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Avertissement}" Value="">
+                                                <Setter Property="Visibility" Value="Collapsed" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </TextBlock.Style>
+                            </TextBlock>
+                        </ScrollViewer>
+                        <Button Command="{Binding DemarrerCommand}" Height="56"
+                                Background="#2E7D32" Foreground="White" FontSize="20" FontWeight="Bold"
+                                Content="{Binding TexteBoutonGo}" />
+                    </StackPanel>
+
+                    <!-- Série en cours : ARRÊTER -->
+                    <Button Command="{Binding ArreterCommand}" Height="48"
+                            Background="#C62828" Foreground="White" FontSize="16" FontWeight="Bold"
+                            Content="{Binding TexteBoutonArret}"
+                            Visibility="{Binding EnCours, Converter={StaticResource BoolVersVisibiliteSeq}}" />
+                </StackPanel>
+            </Border>
+
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="12" MaxWidth="460">
 
@@ -88,11 +128,16 @@
                             <DockPanel>
                                 <Button DockPanel.Dock="Right" Width="110" Height="30" Margin="8,0,0,0"
                                         Command="{Binding RechercherCommand}" Content="🔍 Chercher" />
+                                <!-- Entrée = « Chercher » (le réflexe de tout le monde) -->
                                 <TextBox Text="{Binding CibleTexte, UpdateSourceTrigger=PropertyChanged}"
-                                         VerticalContentAlignment="Center" FontSize="14" Height="30" />
+                                         VerticalContentAlignment="Center" FontSize="14" Height="30">
+                                    <TextBox.InputBindings>
+                                        <KeyBinding Key="Return" Command="{Binding RechercherCommand}" />
+                                    </TextBox.InputBindings>
+                                </TextBox>
                             </DockPanel>
                             <TextBlock FontSize="11" Opacity="0.6" Margin="0,4,0,0" TextWrapping="Wrap"
-                                       Text="Exemples : M31, M42, NGC 7000, Andromeda…" />
+                                       Text="Exemples : M31, M42, NGC 7000, Andromeda… puis Entrée" />
 
                             <!-- Le bouton magique : 5 cibles idéales pour ce soir,
                                  calculées pour VOTRE position (hauteur, Lune, brillance) -->
@@ -123,6 +168,52 @@
                             <Button Command="{Binding PointerCommand}" IsEnabled="{Binding PeutPointer}"
                                     Height="38" Margin="0,10,0,0" FontSize="14" FontWeight="Bold"
                                     Content="🔭 Pointer le télescope sur la cible" />
+
+                            <!-- Visible seulement pendant un pointage : mauvaise
+                                 cible, câble qui s'enroule, centrage qui tourne en rond -->
+                            <Button Command="{Binding AnnulerPointageCommand}" Height="32" Margin="0,6,0,0"
+                                    FontSize="12" FontWeight="Bold" Content="⏹ Annuler le pointage (arrête le télescope)"
+                                    Visibility="{Binding PointageEnCours, Converter={StaticResource BoolVersVisibiliteSeq}}" />
+
+                            <!-- Section repliée : la fenêtre de ciel (à régler une fois) -->
+                            <Expander Margin="0,14,0,0" FontSize="13">
+                                <Expander.Header>
+                                    <TextBlock Text="🪟 Ma fenêtre de ciel (balcon, terrasse, cour…)" FontWeight="Bold" />
+                                </Expander.Header>
+                                <StackPanel Margin="0,10,0,0">
+                                    <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap"
+                                               Text="Vous ne voyez qu'un morceau du ciel ? Décrivez-le une fois : les suggestions, la recherche, le pointage et le lancement en tiendront compte. Directions en degrés d'azimut : 0 = nord, 90 = est, 180 = sud, 270 = ouest (la boussole d'un téléphone suffit). Placez-vous face à votre ouverture : bord gauche, puis bord droit." />
+
+                                    <DockPanel Margin="0,10,0,0">
+                                        <CheckBox DockPanel.Dock="Right" IsChecked="{Binding FenetreCielActive}"
+                                                  VerticalAlignment="Center" Margin="10,0,0,0" />
+                                        <StackPanel VerticalAlignment="Center">
+                                            <TextBlock FontSize="13" FontWeight="Bold" TextWrapping="Wrap"
+                                                       Text="Tenir compte de ma fenêtre de ciel" />
+                                            <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap"
+                                                       Text="Décoché = ciel dégagé de partout (comme en rase campagne)" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                    <DockPanel Margin="20,6,0,0">
+                                        <TextBox DockPanel.Dock="Right" Width="90" Text="{Binding FenetreAzimutDeTexte, UpdateSourceTrigger=PropertyChanged}" />
+                                        <TextBlock Text="Bord gauche (azimut, degrés)" VerticalAlignment="Center" />
+                                    </DockPanel>
+                                    <DockPanel Margin="20,6,0,0">
+                                        <TextBox DockPanel.Dock="Right" Width="90" Text="{Binding FenetreAzimutATexte, UpdateSourceTrigger=PropertyChanged}" />
+                                        <TextBlock Text="Bord droit (azimut, degrés)" VerticalAlignment="Center" />
+                                    </DockPanel>
+                                    <DockPanel Margin="20,6,0,0">
+                                        <TextBox DockPanel.Dock="Right" Width="90" Text="{Binding FenetreHauteurMinTexte, UpdateSourceTrigger=PropertyChanged}" />
+                                        <TextBlock Text="Hauteur minimale visible (degrés)" VerticalAlignment="Center" />
+                                    </DockPanel>
+                                    <DockPanel Margin="20,6,0,0">
+                                        <TextBox DockPanel.Dock="Right" Width="90" Text="{Binding FenetreHauteurMaxTexte, UpdateSourceTrigger=PropertyChanged}" />
+                                        <TextBlock Text="Hauteur maximale visible (degrés)" VerticalAlignment="Center" />
+                                    </DockPanel>
+                                    <TextBlock Text="{Binding FenetreCielResume}" FontSize="12" FontWeight="Bold"
+                                               TextWrapping="Wrap" Margin="0,8,0,0" />
+                                </StackPanel>
+                            </Expander>
                         </StackPanel>
                     </Border>
 
@@ -374,16 +465,10 @@
                         </Expander>
                     </Border>
 
-                    <!-- Alerte (caméra non connectée…) — invisible si vide -->
-                    <TextBlock Text="{Binding Avertissement}" Foreground="#FFB74D" FontSize="13" FontWeight="Bold"
-                               TextWrapping="Wrap" Margin="0,12,0,0" />
-
-                    <Button Command="{Binding DemarrerCommand}" Height="64" Margin="0,16,0,0"
-                            Background="#2E7D32" Foreground="White" FontSize="20" FontWeight="Bold"
-                            Content="▶  LANCER LA SÉRIE" />
-
-                    <TextBlock FontSize="11" Opacity="0.5" Margin="0,10,0,0" TextWrapping="Wrap"
-                               Text="Le bouton fabrique une vraie séquence dans le séquenceur avancé de N.I.N.A. et la lance : les photos sont enregistrées comme d'habitude, dans le dossier d'images de N.I.N.A." />
+                    <!-- (Les avertissements et le bouton LANCER sont dans le pied
+                         de panneau, tout en haut de ce fichier.) -->
+                    <TextBlock FontSize="11" Opacity="0.5" Margin="0,12,0,0" TextWrapping="Wrap"
+                               Text="Le bouton LANCER fabrique une vraie séquence dans le séquenceur avancé de N.I.N.A. et la lance : les photos sont enregistrées comme d'habitude, dans le dossier d'images de N.I.N.A." />
                 </StackPanel>
 
                 <!-- ═══════════ PHASE 2 : SÉRIE EN COURS (photos ou darks) ═══════════ -->
@@ -397,6 +482,22 @@
                     <TextBlock Text="{Binding TempsRestantTexte}" FontSize="12" Opacity="0.7" Margin="0,4,0,0" TextWrapping="Wrap" />
 
                     <TextBlock Text="{Binding DeriveMesureeTexte}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap" />
+
+                    <!-- Le chien de garde : plus de nouvelles depuis trop longtemps
+                         (bandeau caché tant que tout va bien) -->
+                    <Border Background="#E6910A" CornerRadius="6" Padding="8,6" Margin="0,8,0,0">
+                        <Border.Style>
+                            <Style TargetType="Border">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding AlerteBlocage}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Border.Style>
+                        <TextBlock Text="{Binding AlerteBlocage}" Foreground="White" FontSize="12" FontWeight="Bold"
+                                   TextWrapping="Wrap" />
+                    </Border>
 
                     <!-- Ajuster le nombre de photos en cours de route -->
                     <UniformGrid Columns="5" Margin="0,8,0,0">
@@ -443,11 +544,8 @@
                     <TextBlock TextWrapping="Wrap" FontSize="12" Margin="0,10,0,0" Opacity="0.7"
                                Text="Vous pouvez laisser tourner : tout est automatique. Le verdict compare chaque photo aux meilleures de la série : au moindre doute (netteté en baisse, étoiles qui disparaissent), il passe à l'orange." />
 
-                    <Button Command="{Binding ArreterCommand}" Height="48" Margin="0,14,0,0"
-                            Background="#C62828" Foreground="White" FontSize="16" FontWeight="Bold"
-                            Content="■  ARRÊTER LA SÉRIE" />
-
-                    <Button Command="{Binding VoirSequenceurCommand}" Height="30" Margin="0,8,0,0" FontSize="12"
+                    <!-- (Le bouton ARRÊTER est dans le pied de panneau.) -->
+                    <Button Command="{Binding VoirSequenceurCommand}" Height="30" Margin="0,12,0,0" FontSize="12"
                             Content="Voir le détail dans le séquenceur avancé" />
 
                     <!-- Bilan provisoire à la demande, sans attendre la fin -->
@@ -462,7 +560,7 @@
 
                     <Border Background="#2E7D32" CornerRadius="10" Padding="16">
                         <StackPanel>
-                            <TextBlock Text="✅ Photos terminées !" Foreground="White"
+                            <TextBlock Text="{Binding TitreAttenteDarks}" Foreground="White"
                                        FontSize="22" FontWeight="Bold" TextWrapping="Wrap" />
                             <TextBlock Text="{Binding AttenteDarksTexte}" Foreground="White"
                                        FontSize="14" TextWrapping="Wrap" Margin="0,8,0,0" />
@@ -497,6 +595,12 @@
                         </StackPanel>
                     </Border>
 
+                    <!-- Où sont les fichiers (le VRAI dossier, tel que N.I.N.A. l'a écrit) -->
+                    <TextBlock Text="{Binding DossierImagesTexte}" FontSize="11" Opacity="0.7"
+                               TextWrapping="Wrap" Margin="0,8,0,0" />
+                    <Button Command="{Binding OuvrirDossierCommand}" Height="30" Margin="0,4,0,0" FontSize="12"
+                            Content="📂 Ouvrir le dossier des photos" />
+
                     <!-- La dernière photo de la série, en souvenir -->
                     <Border Background="#111111" CornerRadius="8" Margin="0,12,0,0"
                             Height="220" ClipToBounds="True">
@@ -528,6 +632,7 @@
 
             </StackPanel>
         </ScrollViewer>
+        </DockPanel>
     </DataTemplate>
 
 </ResourceDictionary>
