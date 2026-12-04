@@ -146,9 +146,14 @@
                                     Content="🌌 Pas d'idée ? Proposer des cibles pour ce soir" />
 
                             <!-- La liste des objets trouvés (cachée tant qu'elle est vide) -->
+                            <!-- Couleurs imposées : la liste standard de Windows est
+                                 BLANCHE, et le texte du thème de N.I.N.A. est clair →
+                                 gris pâle sur blanc, illisible (vu à l'écran). Chaque
+                                 ligne revient à la ligne au lieu d'être coupée. -->
                             <ListBox ItemsSource="{Binding Resultats}" SelectedItem="{Binding CibleChoisie}"
-                                     Margin="0,8,0,0" MaxHeight="170" FontSize="13"
-                                     DisplayMemberPath="Description"
+                                     Margin="0,8,0,0" MaxHeight="220" FontSize="13"
+                                     Background="Transparent" BorderBrush="#40FFFFFF" BorderThickness="1"
+                                     HorizontalContentAlignment="Stretch"
                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                                 <ListBox.Style>
                                     <Style TargetType="ListBox">
@@ -159,6 +164,34 @@
                                         </Style.Triggers>
                                     </Style>
                                 </ListBox.Style>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Description}" TextWrapping="Wrap" />
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem">
+                                        <Setter Property="Cursor" Value="Hand" />
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="ListBoxItem">
+                                                    <Border x:Name="Fond" Background="Transparent" Padding="8,6"
+                                                            BorderBrush="#20FFFFFF" BorderThickness="0,0,0,1">
+                                                        <ContentPresenter />
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="Fond" Property="Background" Value="#22FFFFFF" />
+                                                        </Trigger>
+                                                        <Trigger Property="IsSelected" Value="True">
+                                                            <Setter TargetName="Fond" Property="Background" Value="#00796B" />
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
                             </ListBox>
 
                             <!-- Résultat de la recherche / état du pointage -->

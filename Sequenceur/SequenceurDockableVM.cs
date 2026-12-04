@@ -1598,8 +1598,12 @@ namespace ModeDebutant.Sequenceur {
             //    CoolCamera bloquait la série jusqu'à la consigne. Le refroidissement
             //    part maintenant en parallèle (RefroidirEnFond) et les photos
             //    commencent tout de suite ; les premières sont un peu plus chaudes.
+            // Une caméra sans refroidissement (ou la caméra simulée) : on ne
+            // promet rien et on ne demande rien — sinon l'écran annonçait
+            // « Refroidissement à -10 °C » et N.I.N.A. notait une erreur.
+            bool refroidissable = camera.Connected && camera.CanSetTemperature;
             double? consigneRefroidissement = null;
-            if (RefroidirActif && camera.Connected) {
+            if (RefroidirActif && refroidissable) {
                 consigneRefroidissement = DoubleOuDefaut(TemperatureCibleTexte, -10);
                 notes += "Refroidissement à " + consigneRefroidissement.Value.ToString("0") + " °C (sans attendre) · ";
             }
@@ -1758,7 +1762,7 @@ namespace ModeDebutant.Sequenceur {
             // aux photos. Le réchauffement se fait alors en toute fin de séance
             // (RechaufferSiDiffere).
             rechauffementDiffere = false;
-            if (RefroidirActif && camera.Connected) {
+            if (RefroidirActif && refroidissable) {
                 if (DarksActif) {
                     rechauffementDiffere = true;
                 } else {
