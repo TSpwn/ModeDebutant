@@ -234,6 +234,9 @@ namespace ModeDebutant.Sequenceur {
 
             // Le tableau de bord « tout est prêt ? » se rafraîchit en continu
             DemarrerTableauBord();
+
+            // La fenêtre « Ma soirée » lit l'état des deux panneaux
+            ModeDebutant.Soiree.SoireeLien.Enregistrer(this, applicationMediator, cameraMediator, telescopeMediator, profileService);
         }
 
         // ------------------------------------------------------------------
@@ -270,6 +273,7 @@ namespace ModeDebutant.Sequenceur {
             // Une exception dans un minuteur d'interface ferait tomber
             // N.I.N.A. : on ne laisse rien remonter
             try {
+                ModeDebutant.Soiree.SoireeLien.OuvrirAuDemarrageSiVoulu();
                 if (phase == Phase.Preparation) {
                     RafraichirTableauBord();
                     RafraichirSiChange(nameof(DureeEstimeeTexte), DureeEstimeeTexte);

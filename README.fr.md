@@ -11,6 +11,9 @@ fonctions existantes :
 - 📷 **Séquenceur simplifié** — tapez « M31 », pointez, choisissez 3 chiffres, appuyez sur GO.
   Suggestions de cibles pour ce soir, météo de la nuit, alertes sur votre téléphone, darks
   automatiques et bilan de nuit inclus.
+- 🌙 **Ma soirée** — une fenêtre à part, très visuelle, qui montre les six étapes de la nuit,
+  celle où vous en êtes, quoi faire ensuite, et vous emmène au bon endroit de N.I.N.A. Faite
+  pour retrouver ses repères après des mois sans astro.
 
 Écrit par Tom S (astrophotographe amateur), avec l'assistance de Claude (Anthropic).
 Licence : MPL-2.0.
@@ -33,6 +36,36 @@ Licence : MPL-2.0.
 
 Vous préférez compiler ? `dotnet build -c Release` (SDK .NET 8, N.I.N.A. fermé) — la DLL se
 copie automatiquement au bon endroit.
+
+---
+
+## 🌙 Guide : la fenêtre « Ma soirée »
+
+Une fenêtre indépendante (elle a sa case dans la barre des tâches, se déplace sur un second
+écran) qui s'ouvre au démarrage de N.I.N.A. — ou par le bouton « ⭐ Ouvrir Ma soirée » en haut
+des deux panneaux. Elle ne remplace pas les panneaux : elle les **regarde** et vous y **emmène**.
+
+- **À gauche, les six étapes** : brancher et connecter → mise au point → alignement polaire →
+  choix de la cible → série de photos → darks et rangement. Une coche verte quand c'est fait
+  (détecté tout seul : matériel connecté, mise au point faite ce soir, alignement réussi, cible
+  choisie…), un rond qui « respire » sur l'étape du moment. Un clic sur une étape l'affiche.
+- **Au centre, l'étape en grand** : ce qu'il faut faire, pourquoi, et LE bouton qui ouvre le bon
+  panneau de N.I.N.A. au bon onglet (ou connecte la caméra et la monture du profil). Pendant
+  une mise au point ou un alignement, la netteté ou l'erreur s'y affichent en direct ; pendant
+  la série, un anneau de progression, le temps restant, la dernière photo et son verdict.
+  Les étapes 2 à 4 peuvent être passées (« les étoiles sont déjà nettes », « la monture n'a
+  pas bougé »…).
+- **À droite** : la frise de la nuit (jour, crépuscules, nuit noire, nuages prévus, curseur
+  « maintenant »), la Lune avec sa vraie phase, la météo, et ce qui reste à régler sur le
+  matériel.
+- **La pastille** : quand la fenêtre est fermée, réduite ou passée derrière N.I.N.A., un petit
+  rappel (« Étape 3 sur 6 », « Photo 12 sur 60 »…) reste posé dans le coin de N.I.N.A. Un clic
+  ramène la fenêtre ; on peut le déplacer ou le renvoyer avec sa croix.
+- **En bas** : trois interrupteurs — animations (ciel étoilé, étoiles filantes), toujours
+  au-dessus, ouverture au démarrage. Fermer la fenêtre ne ferme pas N.I.N.A.
+
+Les vrais boutons (démarrer l'alignement, LANCER la série) restent dans les panneaux, avec
+leurs garde-fous : la fenêtre ne lance rien d'elle-même, à part la connexion du matériel.
 
 ---
 
@@ -254,7 +287,17 @@ ModeDebutant/
 │   ├── MessagesTppa.cs                          Messages sortants vers TPPA (IMessage)
 │   ├── TestCharge.cs                            Test de la monture (alimentation, suivi réel)
 │   └── Controle.cs                              Une ligne de la vérification générale « Prêt ? »
+├── Soiree/                                      La fenêtre « Ma soirée » (v0.7.0)
+│   ├── SoireeLien.cs                            Registre statique : les deux panneaux s'y inscrivent ;
+│   │                                            ouvre la fenêtre, change d'onglet N.I.N.A., active un
+│   │                                            panneau (AvalonDock, par réflexion)
+│   ├── SoireeVM.cs                              Le « cerveau » : déduit l'étape du moment de l'état
+│   │                                            réel (1 tic/s), textes, Soleil et Lune de la nuit
+│   ├── SoireeFenetre.xaml / .cs                 La fenêtre : styles, ciel étoilé, fondu, pastille
+│   ├── SoireePastille.xaml / .cs                Le mini-rappel posé sur N.I.N.A.
+│   └── Dessins.cs                               Anneau de progression, frise de la nuit, Lune (OnRender)
 └── Sequenceur/
+    ├── SequenceurSoiree.cs                      Ce que le séquenceur expose à « Ma soirée »
     ├── SequenceurDockableVM.cs                  ViewModel du panneau (recherche, GoTo, fabrication
     │                                            de la séquence, avancement, bilan) — classe partielle
     ├── SequenceurFenetreCiel.cs                 « Ma fenêtre de ciel » + la nuit étudiée (crépuscule
@@ -541,7 +584,38 @@ monture était en réparation) : voir « À valider » plus bas.
 - Pose de référence reprise du séquenceur tant qu'elle n'est pas saisie ; historique des six
   derniers HFR dans l'aide à la mise au point (marge de bruit 5 % au lieu de 3 %).
 
+## Version 0.7.0 (fenêtre « Ma soirée », décembre 2026)
+
+Une vraie fenêtre WPF dans le plugin (pas un panneau ancrable), pour l'utilisateur qui revient
+après des mois sans astro. Voir le guide en tête de ce fichier. **Essayée sur les simulateurs**
+de N.I.N.A. (caméra et monture), pas encore sur le ciel.
+
+- **Aucune logique dupliquée** : `SoireeVM` lit l'état public des deux ViewModels (inscrits dans
+  `SoireeLien` à leur construction) et des médiateurs caméra/monture, une fois par seconde, et
+  en déduit l'étape. Les panneaux exposent en plus : `OngletIndex`, `MiseAuPointFaiteLe`,
+  `AlignementTermineLe` / `AlignementReussi` (alignement), `DarksEnCours`, `PrevisionsNuages`
+  (séquenceur). « Fait ce soir » = dans les 14 dernières heures.
+- **Navigation** : `IApplicationMediator.ChangeTab`, `DockableVM.IsVisible = true`, puis
+  activation du panneau dans AvalonDock par réflexion (`DockingManager.Layout` → élément dont
+  le `ContentId` est le nom de la classe du VM → `IsSelected` / `IsActive`). Si N.I.N.A. change,
+  cela ne fait simplement rien : l'onglet Imagerie est déjà affiché.
+- **Vie de la fenêtre** : créée sur le fil d'interface au premier besoin ; la croix la cache
+  (`Cancel` + `Hide`) ; elle se ferme pour de bon avec la fenêtre principale. Ouverture au
+  démarrage seulement quand la fenêtre de N.I.N.A. ne bouge plus (elle s'agrandit en démarrant).
+- **Pastille** : fenêtre sans bordure dont l'`Owner` est la fenêtre de N.I.N.A. (elle reste donc
+  au-dessus de N.I.N.A. seulement, se réduit et se ferme avec lui). Elle apparaît quand la
+  grande fenêtre est cachée ou recouverte — recouvrement mesuré dans l'ordre réel des fenêtres
+  (`EnumWindows` énumère du haut vers le bas de la pile).
+- **Styles** : N.I.N.A. impose ses styles implicites à toute fenêtre de l'application, et un
+  style implicite de `TextBlock` posé dans la fenêtre ne traverse pas les modèles. Chaque texte
+  porte donc un style nommé, chaque bouton un modèle complet.
+- **Animations** peu coûteuses et coupées quand la fenêtre est cachée ou réduite (un tiers des
+  étoiles scintille, à 12 images/s) ; interrupteur pour tout arrêter.
+
 ## État et suite prévue
+- **À valider sur le ciel (v0.7.0)** : la fenêtre « Ma soirée » pendant une vraie nuit — vues
+  « mise au point » et « alignement » en direct (non exercées sur simulateurs), étape darks
+  complète, pastille sur deux écrans, coût des animations sur le portable pendant une série.
 - **Fait, testé de jour** : affichage des deux panneaux, options, persistance, alertes matériel
   (dont monture parquée), démarrage/annulation, alertes téléphone (essai), suggestions de cibles,
   météo.

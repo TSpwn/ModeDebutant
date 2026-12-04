@@ -1,0 +1,703 @@
+<!--
+    ============================================================
+    La fenêtre « Ma soirée ».
+
+    Une vraie fenêtre à part (elle a sa propre case dans la barre des
+    tâches), pour retrouver ses repères quand on n'a pas fait d'astro
+    depuis longtemps : à gauche les six étapes de la soirée, au centre
+    l'étape du moment en grand, à droite le ciel de cette nuit et
+    l'état du matériel.
+
+    Elle ne remplace pas les deux panneaux de N.I.N.A. : elle les
+    regarde (DataContext = SoireeVM, qui connaît les deux) et vous y
+    emmène au bon moment.
+
+    Deux pièges WPF expliquent quelques lourdeurs ci-dessous :
+     - N.I.N.A. impose ses styles à TOUTES les fenêtres de l'application.
+       Chaque texte porte donc un style nommé (T, TDoux…) et chaque
+       bouton un modèle complet, sinon ils reprendraient les couleurs de
+       N.I.N.A. ;
+     - les émojis récents s'affichent en carrés vides : les pictogrammes
+       sont dessinés (ronds, coches, anneau, Lune).
+    ============================================================
+-->
+<Window
+    x:Class="ModeDebutant.Soiree.SoireeFenetre"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="clr-namespace:ModeDebutant.Soiree"
+    Title="Ma soirée — Mode Débutant"
+    Width="1200" Height="780" MinWidth="1000" MinHeight="640"
+    WindowStartupLocation="CenterScreen"
+    Background="#070B18" Foreground="#F1F4FB"
+    FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="14"
+    UseLayoutRounding="True" SnapsToDevicePixels="True"
+    Topmost="{Binding ToujoursAuDessus}">
+
+    <Window.Resources>
+
+        <BooleanToVisibilityConverter x:Key="Vis" />
+
+        <!-- ───────── Les textes ───────── -->
+        <Style x:Key="T" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="#F1F4FB" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+        </Style>
+        <Style x:Key="TDoux" TargetType="TextBlock" BasedOn="{StaticResource T}">
+            <Setter Property="Foreground" Value="#A9B4CC" />
+        </Style>
+        <Style x:Key="TDiscret" TargetType="TextBlock" BasedOn="{StaticResource T}">
+            <Setter Property="Foreground" Value="#6F7B96" />
+            <Setter Property="FontSize" Value="12" />
+        </Style>
+        <!-- Petit titre de carte, en capitales espacées -->
+        <Style x:Key="TEtiquette" TargetType="TextBlock" BasedOn="{StaticResource T}">
+            <Setter Property="Foreground" Value="#2DD4BF" />
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
+        <!-- Un texte qui ne prend aucune place quand il est vide -->
+        <Style x:Key="TSiPresent" TargetType="TextBlock" BasedOn="{StaticResource T}">
+            <Style.Triggers>
+                <Trigger Property="Text" Value="">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- ───────── Les cartes ───────── -->
+        <Style x:Key="Carte" TargetType="Border">
+            <Setter Property="Background" Value="#E6121930" />
+            <Setter Property="BorderBrush" Value="#22FFFFFF" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="18" />
+            <Setter Property="Padding" Value="20" />
+        </Style>
+        <Style x:Key="Tuile" TargetType="Border">
+            <Setter Property="Background" Value="#0C1226" />
+            <Setter Property="BorderBrush" Value="#1AFFFFFF" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="12" />
+            <Setter Property="Padding" Value="16,12" />
+        </Style>
+
+        <!-- ───────── Les boutons ─────────
+             Le texte est un TextBlock branché à la main sur Content : un
+             ContentPresenter laisserait N.I.N.A. choisir sa couleur. -->
+        <Style x:Key="BoutonPrincipal" TargetType="Button">
+            <Setter Property="Background" Value="#2DD4BF" />
+            <Setter Property="Foreground" Value="#04211E" />
+            <Setter Property="FontSize" Value="15.5" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Padding" Value="26,13" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Fond" Background="{TemplateBinding Background}" CornerRadius="12"
+                                Padding="{TemplateBinding Padding}" RenderTransformOrigin="0.5,0.5">
+                            <Border.RenderTransform>
+                                <ScaleTransform />
+                            </Border.RenderTransform>
+                            <TextBlock Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" Foreground="{TemplateBinding Foreground}"
+                                       FontSize="{TemplateBinding FontSize}" FontWeight="{TemplateBinding FontWeight}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Fond" Property="Background" Value="#5EEAD4" />
+                                <Trigger.EnterActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Fond" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="1.03" Duration="0:0:0.12" />
+                                            <DoubleAnimation Storyboard.TargetName="Fond" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="1.03" Duration="0:0:0.12" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.EnterActions>
+                                <Trigger.ExitActions>
+                                    <BeginStoryboard>
+                                        <Storyboard>
+                                            <DoubleAnimation Storyboard.TargetName="Fond" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)" To="1" Duration="0:0:0.12" />
+                                            <DoubleAnimation Storyboard.TargetName="Fond" Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)" To="1" Duration="0:0:0.12" />
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </Trigger.ExitActions>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Fond" Property="Background" Value="#14B8A6" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="BoutonSecondaire" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="#D7DEEE" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="20,12" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Fond" Background="{TemplateBinding Background}" CornerRadius="12"
+                                BorderBrush="#3A4566" BorderThickness="1.5" Padding="{TemplateBinding Padding}">
+                            <TextBlock Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" Foreground="{TemplateBinding Foreground}"
+                                       FontSize="{TemplateBinding FontSize}" FontWeight="{TemplateBinding FontWeight}"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Fond" Property="Background" Value="#1C2644" />
+                                <Setter TargetName="Fond" Property="BorderBrush" Value="#2DD4BF" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Un simple texte cliquable -->
+        <Style x:Key="BoutonLien" TargetType="Button">
+            <Setter Property="Foreground" Value="#8EA0C4" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="Transparent" Padding="4,3">
+                            <TextBlock x:Name="Texte" Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" Foreground="{TemplateBinding Foreground}"
+                                       FontSize="{TemplateBinding FontSize}" TextWrapping="Wrap" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Texte" Property="Foreground" Value="#2DD4BF" />
+                                <Setter TargetName="Texte" Property="TextDecorations" Value="Underline" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- Une ligne de la liste des étapes : tout le rectangle est cliquable -->
+        <Style x:Key="BoutonEtape" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="1" CornerRadius="12" Padding="6,6,6,0">
+                            <ContentPresenter />
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#182142" />
+                    <Setter Property="BorderBrush" Value="#22FFFFFF" />
+                </Trigger>
+                <DataTrigger Binding="{Binding Affichee}" Value="True">
+                    <Setter Property="Background" Value="#1A2444" />
+                    <Setter Property="BorderBrush" Value="#402DD4BF" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Un interrupteur (case à cocher déguisée) pour le bas de la fenêtre -->
+        <Style x:Key="Interrupteur" TargetType="CheckBox">
+            <Setter Property="Foreground" Value="#A9B4CC" />
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Margin" Value="0,0,26,0" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="CheckBox">
+                        <StackPanel Orientation="Horizontal" Background="Transparent">
+                            <Border x:Name="Rail" Width="34" Height="18" CornerRadius="9" Background="#2A3350" VerticalAlignment="Center">
+                                <Ellipse x:Name="Pouce" Width="12" Height="12" Fill="#8E99B3" HorizontalAlignment="Left" Margin="3,0,3,0" />
+                            </Border>
+                            <TextBlock Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" Foreground="{TemplateBinding Foreground}"
+                                       FontSize="{TemplateBinding FontSize}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Rail" Property="Background" Value="#1F8F82" />
+                                <Setter TargetName="Pouce" Property="Fill" Value="#FFFFFF" />
+                                <Setter TargetName="Pouce" Property="HorizontalAlignment" Value="Right" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ───────── Une étape, dans la liste de gauche ─────────
+             Un rond numéroté relié au suivant par un trait ; le rond
+             devient une coche verte quand l'étape est faite, et celui
+             de l'étape du moment « respire » (halo qui s'élargit). -->
+        <DataTemplate x:Key="ModeleEtape">
+            <Button Style="{StaticResource BoutonEtape}"
+                    Command="{Binding DataContext.ChoisirEtapeCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                    CommandParameter="{Binding Numero}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="46" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <Rectangle x:Name="Trait" Width="2" Fill="#2A3350" HorizontalAlignment="Center" Margin="0,40,0,-8" />
+
+                    <Ellipse x:Name="Halo" Width="34" Height="34" VerticalAlignment="Top" Margin="0,2,0,0"
+                             Fill="#2DD4BF" Opacity="0" RenderTransformOrigin="0.5,0.5" IsHitTestVisible="False">
+                        <Ellipse.RenderTransform>
+                            <ScaleTransform />
+                        </Ellipse.RenderTransform>
+                    </Ellipse>
+
+                    <Border x:Name="Rond" Width="34" Height="34" CornerRadius="17" VerticalAlignment="Top" Margin="0,2,0,0"
+                            BorderThickness="2" BorderBrush="#3A4566" Background="#0C1226">
+                        <Grid>
+                            <TextBlock x:Name="Chiffre" Text="{Binding Numero}" Foreground="#8E99B3" FontSize="14.5" FontWeight="Bold"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <Path x:Name="Coche" Data="M 0,6 L 5,11 L 14,0" Stroke="#06281A" StrokeThickness="2.6"
+                                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" />
+                        </Grid>
+                    </Border>
+
+                    <StackPanel Grid.Column="1" Margin="8,1,6,16">
+                        <TextBlock x:Name="Titre" Text="{Binding Titre}" Foreground="#A9B4CC" FontSize="15" FontWeight="SemiBold"
+                                   TextWrapping="Wrap" />
+                        <TextBlock x:Name="Detail" Text="{Binding Detail}" Foreground="#6F7B96" FontSize="12.5"
+                                   TextWrapping="Wrap" Margin="0,2,0,0" />
+                    </StackPanel>
+                </Grid>
+            </Button>
+
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding EstDerniere}" Value="True">
+                    <Setter TargetName="Trait" Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Etat}" Value="faite">
+                    <Setter TargetName="Rond" Property="Background" Value="#5CD68A" />
+                    <Setter TargetName="Rond" Property="BorderBrush" Value="#5CD68A" />
+                    <Setter TargetName="Chiffre" Property="Visibility" Value="Collapsed" />
+                    <Setter TargetName="Coche" Property="Visibility" Value="Visible" />
+                    <Setter TargetName="Trait" Property="Fill" Value="#3D8F60" />
+                    <Setter TargetName="Titre" Property="Foreground" Value="#DDE4F2" />
+                    <Setter TargetName="Detail" Property="Foreground" Value="#7FCFA0" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Etat}" Value="courante">
+                    <Setter TargetName="Rond" Property="Background" Value="#2DD4BF" />
+                    <Setter TargetName="Rond" Property="BorderBrush" Value="#2DD4BF" />
+                    <Setter TargetName="Chiffre" Property="Foreground" Value="#04211E" />
+                    <Setter TargetName="Titre" Property="Foreground" Value="#FFFFFF" />
+                    <Setter TargetName="Titre" Property="FontWeight" Value="Bold" />
+                    <Setter TargetName="Detail" Property="Foreground" Value="#2DD4BF" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Etat}" Value="passee">
+                    <Setter TargetName="Trait" Property="Fill" Value="#3A4566" />
+                    <Setter TargetName="Titre" Property="Foreground" Value="#8E99B3" />
+                </DataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding Etat}" Value="courante" />
+                        <Condition Binding="{Binding DataContext.Animations, RelativeSource={RelativeSource AncestorType=Window}}" Value="True" />
+                    </MultiDataTrigger.Conditions>
+                    <MultiDataTrigger.EnterActions>
+                        <BeginStoryboard x:Name="Respiration">
+                            <Storyboard RepeatBehavior="Forever">
+                                <DoubleAnimation Storyboard.TargetName="Halo" Storyboard.TargetProperty="Opacity"
+                                                 From="0.5" To="0" Duration="0:0:1.9" />
+                                <DoubleAnimation Storyboard.TargetName="Halo"
+                                                 Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleX)"
+                                                 From="1" To="1.9" Duration="0:0:1.9" />
+                                <DoubleAnimation Storyboard.TargetName="Halo"
+                                                 Storyboard.TargetProperty="(UIElement.RenderTransform).(ScaleTransform.ScaleY)"
+                                                 From="1" To="1.9" Duration="0:0:1.9" />
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </MultiDataTrigger.EnterActions>
+                    <MultiDataTrigger.ExitActions>
+                        <StopStoryboard BeginStoryboardName="Respiration" />
+                    </MultiDataTrigger.ExitActions>
+                </MultiDataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+    </Window.Resources>
+
+    <Grid>
+        <!-- ═══════════ LE FOND : un ciel de nuit ═══════════ -->
+        <Rectangle>
+            <Rectangle.Fill>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Color="#060914" Offset="0" />
+                    <GradientStop Color="#0B1228" Offset="0.6" />
+                    <GradientStop Color="#111B3A" Offset="1" />
+                </LinearGradientBrush>
+            </Rectangle.Fill>
+        </Rectangle>
+        <!-- Deux lueurs très douces, comme une Voie lactée lointaine -->
+        <Ellipse Width="900" Height="620" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="-260,-240,0,0" IsHitTestVisible="False">
+            <Ellipse.Fill>
+                <RadialGradientBrush>
+                    <GradientStop Color="#302DD4BF" Offset="0" />
+                    <GradientStop Color="#002DD4BF" Offset="1" />
+                </RadialGradientBrush>
+            </Ellipse.Fill>
+        </Ellipse>
+        <Ellipse Width="1000" Height="700" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,-320,-330" IsHitTestVisible="False">
+            <Ellipse.Fill>
+                <RadialGradientBrush>
+                    <GradientStop Color="#386B4FA8" Offset="0" />
+                    <GradientStop Color="#006B4FA8" Offset="1" />
+                </RadialGradientBrush>
+            </Ellipse.Fill>
+        </Ellipse>
+        <!-- Les étoiles sont posées ici par le code (SoireeFenetre.xaml.cs) -->
+        <Canvas x:Name="Ciel" ClipToBounds="True" IsHitTestVisible="False" />
+
+        <Grid Margin="26,18,26,14">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <!-- ═══════════ L'EN-TÊTE ═══════════ -->
+            <Grid Margin="4,0,4,16">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <local:DessinLune Width="38" Height="38" Illumination="{Binding LuneIllumination}"
+                                      Croissante="{Binding LuneCroissante}" VerticalAlignment="Center" />
+                    <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Style="{StaticResource T}" Text="Ma soirée" FontSize="27" FontWeight="SemiBold"
+                                   FontFamily="Segoe UI Variable Display, Segoe UI" />
+                        <TextBlock Style="{StaticResource TDoux}" Text="{Binding DateTexte}" FontSize="13" Margin="1,-2,0,0" />
+                    </StackPanel>
+                </StackPanel>
+                <StackPanel HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <TextBlock Style="{StaticResource T}" Text="{Binding HeureTexte}" FontSize="36" FontWeight="Light"
+                               FontFamily="Segoe UI Variable Display, Segoe UI" HorizontalAlignment="Right" />
+                    <TextBlock Style="{StaticResource T}" Text="{Binding NuitEtatTexte}" Foreground="#2DD4BF" FontSize="12.5"
+                               HorizontalAlignment="Right" Margin="0,-4,0,0" />
+                </StackPanel>
+            </Grid>
+
+            <!-- ═══════════ LE CORPS : étapes | étape du moment | ciel ═══════════ -->
+            <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="292" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="330" />
+                </Grid.ColumnDefinitions>
+
+                <!-- ───── À gauche : les six étapes ───── -->
+                <Border Style="{StaticResource Carte}" Padding="12,18,12,10">
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Top" Style="{StaticResource TEtiquette}" Text="LES ÉTAPES DE LA SOIRÉE" Margin="10,0,0,12" />
+                        <Button DockPanel.Dock="Bottom" Style="{StaticResource BoutonLien}" Content="↺  Nouvelle soirée (tout reprendre)"
+                                Command="{Binding NouvelleSoireeCommand}" HorizontalAlignment="Left" Margin="6,4,0,0"
+                                ToolTip="Oublie les étapes que vous avez passées ce soir." />
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <ItemsControl ItemsSource="{Binding Etapes}" ItemTemplate="{StaticResource ModeleEtape}" />
+                        </ScrollViewer>
+                    </DockPanel>
+                </Border>
+
+                <!-- ───── Au centre : l'étape affichée, en grand ───── -->
+                <Border Grid.Column="1" Style="{StaticResource Carte}" Margin="16,0,16,0" Padding="0" ClipToBounds="True">
+                    <Grid>
+                        <!-- Le grand chiffre en filigrane -->
+                        <TextBlock Text="{Binding HeroChiffre}" Foreground="#0CFFFFFF" FontSize="300" FontWeight="Black"
+                                   FontFamily="Segoe UI" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                   Margin="0,-90,14,0" IsHitTestVisible="False" />
+
+                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <Grid x:Name="Hero" Margin="32,24,32,20">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Style="{StaticResource BoutonLien}"
+                                            Content="←  Revenir à l'étape en cours" Command="{Binding SuivreCommand}"
+                                            Visibility="{Binding RetourVisible, Converter={StaticResource Vis}}" />
+                                    <TextBlock Style="{StaticResource TEtiquette}" Text="{Binding HeroNumero}" VerticalAlignment="Center" />
+                                </DockPanel>
+
+                                <TextBlock Grid.Row="1" Style="{StaticResource T}" Text="{Binding HeroTitre}" FontSize="34" FontWeight="SemiBold"
+                                           FontFamily="Segoe UI Variable Display, Segoe UI" Margin="0,6,0,0" />
+
+                                <TextBlock Grid.Row="2" Style="{StaticResource TSiPresent}" Text="{Binding HeroEtat}"
+                                           Foreground="{Binding CouleurHeroEtat}" FontSize="17" FontWeight="SemiBold" Margin="0,6,0,0" />
+
+                                <TextBlock Grid.Row="3" Style="{StaticResource TDoux}" Text="{Binding HeroTexte}" FontSize="15"
+                                           LineHeight="23" Margin="0,14,0,0" MaxWidth="640" HorizontalAlignment="Left" />
+
+                                <!-- La zone « en direct » : une seule de ces vues à la fois -->
+                                <Grid Grid.Row="4" Margin="0,16,0,12" VerticalAlignment="Center">
+
+                                    <!-- Étape 1 : caméra et monture -->
+                                    <UniformGrid Columns="2" Visibility="{Binding MontrerConnexion, Converter={StaticResource Vis}}">
+                                        <Border Style="{StaticResource Tuile}" Margin="0,0,8,0">
+                                            <DockPanel>
+                                                <Ellipse DockPanel.Dock="Left" Width="14" Height="14" VerticalAlignment="Center" Margin="0,0,14,0">
+                                                    <Ellipse.Style>
+                                                        <Style TargetType="Ellipse">
+                                                            <Setter Property="Fill" Value="#5B6785" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding CameraOk}" Value="True">
+                                                                    <Setter Property="Fill" Value="#5CD68A" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Ellipse.Style>
+                                                </Ellipse>
+                                                <StackPanel>
+                                                    <TextBlock Style="{StaticResource TDiscret}" Text="CAMÉRA" FontWeight="Bold" />
+                                                    <TextBlock Style="{StaticResource T}" Text="{Binding CameraTexte}" FontSize="15" FontWeight="SemiBold" />
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                        <Border Style="{StaticResource Tuile}" Margin="8,0,0,0">
+                                            <DockPanel>
+                                                <Ellipse DockPanel.Dock="Left" Width="14" Height="14" VerticalAlignment="Center" Margin="0,0,14,0">
+                                                    <Ellipse.Style>
+                                                        <Style TargetType="Ellipse">
+                                                            <Setter Property="Fill" Value="#5B6785" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding MontureOk}" Value="True">
+                                                                    <Setter Property="Fill" Value="#5CD68A" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Ellipse.Style>
+                                                </Ellipse>
+                                                <StackPanel>
+                                                    <TextBlock Style="{StaticResource TDiscret}" Text="MONTURE" FontWeight="Bold" />
+                                                    <TextBlock Style="{StaticResource T}" Text="{Binding MontureTexte}" FontSize="15" FontWeight="SemiBold" />
+                                                </StackPanel>
+                                            </DockPanel>
+                                        </Border>
+                                    </UniformGrid>
+
+                                    <!-- Étape 2 : la netteté en direct -->
+                                    <Border Style="{StaticResource Tuile}" Visibility="{Binding MontrerNettete, Converter={StaticResource Vis}}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Style="{StaticResource T}" Text="{Binding Alignement.HfrGeantTexte}" FontSize="76" FontWeight="Bold"
+                                                       FontFamily="Segoe UI Variable Display, Segoe UI" VerticalAlignment="Center" />
+                                            <StackPanel Margin="24,0,0,0" VerticalAlignment="Center">
+                                                <TextBlock Style="{StaticResource TDiscret}" Text="NETTETÉ — plus le chiffre est petit, plus c'est net" FontWeight="Bold" />
+                                                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                                                    <TextBlock Style="{StaticResource T}" Text="{Binding Alignement.TendanceFleche}"
+                                                               Foreground="{Binding Alignement.CouleurTendance}" FontSize="26" FontWeight="Bold" />
+                                                    <TextBlock Style="{StaticResource T}" Text="{Binding Alignement.TendanceTexte}"
+                                                               Foreground="{Binding Alignement.CouleurTendance}" FontSize="17" FontWeight="SemiBold"
+                                                               Margin="10,0,0,0" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+
+                                    <!-- Étape 3 : l'erreur d'alignement et les vis à tourner -->
+                                    <Border Style="{StaticResource Tuile}" Visibility="{Binding MontrerAlignement, Converter={StaticResource Vis}}">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel VerticalAlignment="Center">
+                                                <TextBlock Style="{StaticResource TDiscret}" Text="ERREUR TOTALE" FontWeight="Bold" />
+                                                <TextBlock Style="{StaticResource T}" Text="{Binding Alignement.ErreurTotaleTexte}"
+                                                           Foreground="{Binding Alignement.CouleurEtat}" FontSize="58" FontWeight="Bold"
+                                                           FontFamily="Segoe UI Variable Display, Segoe UI" TextWrapping="NoWrap" />
+                                                <TextBlock Style="{StaticResource TSiPresent}" Text="{Binding Alignement.NiveauTexte}"
+                                                           Foreground="{Binding Alignement.CouleurEtat}" FontWeight="SemiBold" MaxWidth="240" />
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Margin="28,0,0,0" VerticalAlignment="Center">
+                                                <DockPanel>
+                                                    <TextBlock DockPanel.Dock="Left" Style="{StaticResource T}" Text="{Binding Alignement.FlecheAzimut}"
+                                                               FontSize="30" FontWeight="Bold" Width="46" VerticalAlignment="Center" />
+                                                    <TextBlock Style="{StaticResource TSiPresent}" Text="{Binding Alignement.ConsigneAzimut}"
+                                                               FontSize="14.5" VerticalAlignment="Center" />
+                                                </DockPanel>
+                                                <DockPanel Margin="0,10,0,0">
+                                                    <TextBlock DockPanel.Dock="Left" Style="{StaticResource T}" Text="{Binding Alignement.FlecheAltitude}"
+                                                               FontSize="30" FontWeight="Bold" Width="46" VerticalAlignment="Center" />
+                                                    <TextBlock Style="{StaticResource TSiPresent}" Text="{Binding Alignement.ConsigneAltitude}"
+                                                               FontSize="14.5" VerticalAlignment="Center" />
+                                                </DockPanel>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+
+                                    <!-- Étapes 5 et 6 : la série (ou les darks) qui avance -->
+                                    <Grid Visibility="{Binding MontrerSerie, Converter={StaticResource Vis}}">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Grid Width="166" Height="166" VerticalAlignment="Center">
+                                            <local:AnneauProgression x:Name="Anneau" Cible="{Binding Progression}" Actif="{Binding SerieTravaille}" />
+                                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                                <TextBlock Style="{StaticResource T}" Text="{Binding CompteurTexte}" FontSize="31" FontWeight="Bold"
+                                                           FontFamily="Segoe UI Variable Display, Segoe UI" HorizontalAlignment="Center" TextWrapping="NoWrap" />
+                                                <TextBlock Style="{StaticResource TDoux}" Text="{Binding CompteurLegende}" FontSize="12.5" HorizontalAlignment="Center" />
+                                            </StackPanel>
+                                        </Grid>
+                                        <Border Grid.Column="1" Style="{StaticResource Tuile}" Margin="24,0,0,0" VerticalAlignment="Center">
+                                            <StackPanel>
+                                                <TextBlock Style="{StaticResource TDiscret}" Text="DERNIÈRE PHOTO" FontWeight="Bold" />
+                                                <Border CornerRadius="8" BorderBrush="#26FFFFFF" BorderThickness="1" Background="#05070F"
+                                                        Margin="0,8,0,0" HorizontalAlignment="Left">
+                                                    <Image Source="{Binding Sequenceur.DerniereImage}" Stretch="Uniform" MaxHeight="100" MinHeight="60" MinWidth="90" />
+                                                </Border>
+                                                <TextBlock Style="{StaticResource TSiPresent}" Text="{Binding Sequenceur.VerdictPhoto}"
+                                                           Foreground="{Binding Sequenceur.CouleurVerdict}" FontWeight="SemiBold" Margin="0,8,0,0" />
+                                                <TextBlock Style="{StaticResource TSiPresent}" Text="{Binding Sequenceur.NbEtoilesTexte}"
+                                                           Foreground="#A9B4CC" FontSize="12.5" Margin="0,2,0,0" />
+                                            </StackPanel>
+                                        </Border>
+                                    </Grid>
+
+                                    <!-- Fin de soirée : le résumé du bilan -->
+                                    <Border Style="{StaticResource Tuile}" Visibility="{Binding MontrerBilan, Converter={StaticResource Vis}}">
+                                        <TextBlock Style="{StaticResource T}" Text="{Binding Sequenceur.ResumeBilan}"
+                                                   Foreground="{Binding Sequenceur.CouleurBilan}" FontSize="14.5" LineHeight="22" />
+                                    </Border>
+                                </Grid>
+
+                                <!-- L'alerte « plus aucune photo n'arrive », s'il y en a une -->
+                                <Border Grid.Row="5" CornerRadius="10" Background="#33FFB74D" BorderBrush="#FFB74D" BorderThickness="1"
+                                        Padding="14,10" Margin="0,0,0,14">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Sequenceur.AlerteBlocage}" Value="">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <TextBlock Style="{StaticResource T}" Text="{Binding Sequenceur.AlerteBlocage}" Foreground="#FFD699" FontWeight="SemiBold" />
+                                </Border>
+
+                                <!-- Les boutons de l'étape -->
+                                <StackPanel Grid.Row="6">
+                                    <WrapPanel>
+                                        <Button Style="{StaticResource BoutonPrincipal}" Content="{Binding Bouton1Texte}"
+                                                Command="{Binding Action1Command}" Margin="0,0,12,8"
+                                                Visibility="{Binding Bouton1Visible, Converter={StaticResource Vis}}" />
+                                        <Button Style="{StaticResource BoutonSecondaire}" Content="{Binding Bouton2Texte}"
+                                                Command="{Binding Action2Command}" Margin="0,0,0,8"
+                                                Visibility="{Binding Bouton2Visible, Converter={StaticResource Vis}}" />
+                                    </WrapPanel>
+                                    <Button Style="{StaticResource BoutonLien}" Content="{Binding PasserTexte}" Command="{Binding PasserCommand}"
+                                            HorizontalAlignment="Left" Margin="-4,2,0,0"
+                                            Visibility="{Binding PasserVisible, Converter={StaticResource Vis}}" />
+                                </StackPanel>
+                            </Grid>
+                        </ScrollViewer>
+                    </Grid>
+                </Border>
+
+                <!-- ───── À droite : le ciel de cette nuit, puis le matériel ───── -->
+                <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <StackPanel>
+                        <Border Style="{StaticResource Carte}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource TEtiquette}" Text="LE CIEL CETTE NUIT" />
+                                <!-- La frise : de midi à midi, avec le curseur « maintenant » -->
+                                <local:BarreNuit Margin="0,16,0,0" Altitudes="{Binding AltitudesSoleil}" Debut="{Binding DebutBarre}"
+                                                 Maintenant="{Binding Maintenant}" Nuages="{Binding Nuages}" />
+                                <WrapPanel Margin="0,4,0,0">
+                                    <Rectangle Width="9" Height="9" RadiusX="2" RadiusY="2" Fill="#4F8FD9" VerticalAlignment="Center" />
+                                    <TextBlock Style="{StaticResource TDiscret}" Text="jour" FontSize="11" Margin="4,0,10,0" />
+                                    <Rectangle Width="9" Height="9" RadiusX="2" RadiusY="2" Fill="#D9824A" VerticalAlignment="Center" />
+                                    <TextBlock Style="{StaticResource TDiscret}" Text="crépuscule" FontSize="11" Margin="4,0,10,0" />
+                                    <Rectangle Width="9" Height="9" RadiusX="2" RadiusY="2" Fill="#0A1028" Stroke="#55FFFFFF" StrokeThickness="1" VerticalAlignment="Center" />
+                                    <TextBlock Style="{StaticResource TDiscret}" Text="nuit noire" FontSize="11" Margin="4,0,10,0" />
+                                    <Rectangle Width="9" Height="5" RadiusX="2" RadiusY="2" Fill="#B0FFFFFF" VerticalAlignment="Center" />
+                                    <TextBlock Style="{StaticResource TDiscret}" Text="nuages" FontSize="11" Margin="4,0,0,0" />
+                                </WrapPanel>
+                                <TextBlock Style="{StaticResource T}" Text="{Binding NuitTexte}" FontWeight="SemiBold" Margin="0,12,0,0" />
+
+                                <Rectangle Height="1" Fill="#1AFFFFFF" Margin="0,14,0,14" />
+                                <DockPanel>
+                                    <local:DessinLune DockPanel.Dock="Left" Width="46" Height="46" Illumination="{Binding LuneIllumination}"
+                                                      Croissante="{Binding LuneCroissante}" VerticalAlignment="Center" Margin="0,0,14,0" />
+                                    <TextBlock Style="{StaticResource TDoux}" Text="{Binding LuneTexte}" FontSize="13.5" VerticalAlignment="Center" />
+                                </DockPanel>
+
+                                <!-- La météo vient du séquenceur (qui l'a déjà téléchargée) -->
+                                <StackPanel>
+                                    <StackPanel.Style>
+                                        <Style TargetType="StackPanel">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Sequenceur.MeteoTexte}" Value="">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </StackPanel.Style>
+                                    <Rectangle Height="1" Fill="#1AFFFFFF" Margin="0,14,0,14" />
+                                    <TextBlock Style="{StaticResource TDiscret}" Text="MÉTÉO" FontWeight="Bold" />
+                                    <TextBlock Style="{StaticResource TDoux}" Text="{Binding Sequenceur.MeteoTexte}" FontSize="13.5" Margin="0,3,0,0" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource Carte}" Margin="0,16,0,0">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource TEtiquette}" Text="TOUT EST PRÊT ?" />
+                                <TextBlock Style="{StaticResource TSiPresent}" Text="{Binding PretTitre}"
+                                           Foreground="{Binding Sequenceur.CouleurTableauBord}" FontWeight="SemiBold" Margin="0,10,0,4" />
+                                <ItemsControl ItemsSource="{Binding Soucis}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <TextBlock Text="{Binding Texte}" Foreground="{Binding Couleur}" FontSize="12.5"
+                                                       TextWrapping="Wrap" Margin="0,4,0,0" />
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <TextBlock Style="{StaticResource TSiPresent}" Text="{Binding MontureResume}"
+                                           Foreground="{Binding Alignement.CouleurMonture}" FontSize="12.5" Margin="0,8,0,0" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </Grid>
+
+            <!-- ═══════════ LE BAS : les réglages de la fenêtre ═══════════ -->
+            <DockPanel Grid.Row="2" Margin="6,14,6,0">
+                <TextBlock DockPanel.Dock="Right" Style="{StaticResource TDiscret}" VerticalAlignment="Center"
+                           Text="Fermer cette fenêtre ne ferme pas N.I.N.A. — elle se rouvre depuis les deux panneaux." />
+                <StackPanel Orientation="Horizontal">
+                    <CheckBox Style="{StaticResource Interrupteur}" Content="Animations" IsChecked="{Binding Animations}" />
+                    <CheckBox Style="{StaticResource Interrupteur}" Content="Toujours au-dessus" IsChecked="{Binding ToujoursAuDessus}" />
+                    <CheckBox Style="{StaticResource Interrupteur}" Content="Ouvrir au démarrage de N.I.N.A." IsChecked="{Binding OuvrirAuDemarrage}" />
+                </StackPanel>
+            </DockPanel>
+        </Grid>
+    </Grid>
+</Window>

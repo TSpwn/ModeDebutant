@@ -60,6 +60,11 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="12" MaxWidth="460">
 
+                <!-- La fenêtre « Ma soirée » : le fil conducteur de la nuit, en grand -->
+                <Button Command="{Binding OuvrirSoireeCommand}" Height="30" Margin="0,0,0,10" FontSize="12" FontWeight="Bold"
+                        Content="⭐ Ouvrir « Ma soirée » — le guide de la nuit, étape par étape"
+                        ToolTip="Une fenêtre à part qui montre où vous en êtes et quoi faire ensuite." />
+
                 <!-- ═══════════ PHASE 1 : PRÉPARATION ═══════════ -->
                 <StackPanel Visibility="{Binding EnPreparation, Converter={StaticResource BoolVersVisibiliteSeq}}">
 

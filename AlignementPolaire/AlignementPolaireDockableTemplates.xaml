@@ -32,6 +32,11 @@
         <ScrollViewer VerticalScrollBarVisibility="Auto">
             <StackPanel Margin="12" MaxWidth="980">
 
+                <!-- La fenêtre « Ma soirée » : le fil conducteur de la nuit, en grand -->
+                <Button Command="{Binding OuvrirSoireeCommand}" Height="30" Margin="0,0,0,10" FontSize="12" FontWeight="Bold"
+                        Content="⭐ Ouvrir « Ma soirée » — le guide de la nuit, étape par étape"
+                        ToolTip="Une fenêtre à part qui montre où vous en êtes et quoi faire ensuite." />
+
                 <!-- ── La monture en direct : position + bouge / bouge pas —
                      visible dans toutes les phases dès qu'elle est connectée ── -->
                 <Border CornerRadius="6" Padding="8,6" Margin="0,0,0,10" Background="#1A888888"
@@ -82,7 +87,8 @@
                          Pas de défilement propre aux onglets : c'est le panneau
                          entier qui défile (un défilement dans un défilement
                          avale la molette de la souris). -->
-                    <TabControl Margin="0,10,0,0" Background="Transparent" BorderThickness="0">
+                    <TabControl Margin="0,10,0,0" Background="Transparent" BorderThickness="0"
+                                SelectedIndex="{Binding OngletIndex, Mode=TwoWay}">
 
                         <TabItem Header="  Préparer  ">
                                 <StackPanel Margin="4,10,4,4">

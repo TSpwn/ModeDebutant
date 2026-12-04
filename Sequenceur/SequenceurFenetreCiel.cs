@@ -134,7 +134,7 @@ namespace ModeDebutant.Sequenceur {
         }
 
         /// <summary>Hauteur du Soleil (degrés) à un instant donné.</summary>
-        private static double AltitudeSoleil(DateTime instant, double lat, double lon, double elevation) {
+        internal static double AltitudeSoleil(DateTime instant, double lat, double lon, double elevation) {
             var observateur = new ObserverInfo { Latitude = lat, Longitude = lon, Elevation = elevation };
             var soleil = AstroUtil.GetMoonAndSunPosition(instant, AstroUtil.GetJulianDate(instant), observateur).Item2;
             // NOVAS donne l'ascension droite en heures

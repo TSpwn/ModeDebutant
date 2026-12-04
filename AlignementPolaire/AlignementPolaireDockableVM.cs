@@ -84,6 +84,29 @@ namespace ModeDebutant.AlignementPolaire {
         private enum Phase { Attente, Mesure, Ajustement }
         private Phase phase = Phase.Attente;
 
+        // ---- Ce que la fenêtre « Ma soirée » a besoin de savoir ----
+
+        public ICommand OuvrirSoireeCommand { get; }
+
+        /// <summary>Onglet affiché (0 Préparer, 1 Mise au point, 2 Aligner…) :
+        /// « Ma soirée » s'en sert pour vous amener au bon endroit.</summary>
+        public int OngletIndex {
+            get => ongletIndex;
+            set { ongletIndex = value; RaisePropertyChanged(); }
+        }
+        private int ongletIndex;
+
+        /// <summary>Fin de la dernière aide à la mise au point (null = jamais).</summary>
+        public DateTime? MiseAuPointFaiteLe { get; private set; }
+        /// <summary>Meilleure netteté (HFR) obtenue pendant ce réglage.</summary>
+        public double MeilleurHfrMiseAuPoint { get; private set; } = double.NaN;
+
+        /// <summary>Fin du dernier alignement mené jusqu'aux vis (null = jamais).</summary>
+        public DateTime? AlignementTermineLe { get; private set; }
+        /// <summary>Erreur restante à ce moment-là, en minutes d'arc.</summary>
+        public double ErreurFinaleAlignement { get; private set; } = double.NaN;
+        public bool AlignementReussi => !double.IsNaN(ErreurFinaleAlignement) && ErreurFinaleAlignement <= ToleranceArcmin;
+
         [ImportingConstructor]
         public AlignementPolaireDockableVM(IProfileService profileService, IMessageBroker messageBroker, IImagingMediator imagingMediator, ICameraMediator cameraMediator, ITelescopeMediator telescopeMediator) : base(profileService) {
             this.messageBroker = messageBroker;
@@ -141,6 +164,10 @@ namespace ModeDebutant.AlignementPolaire {
             RemettreSuiviCommand = new CommandeSimple(RemettreSuivi);
             RafraichirMateriel();
             SurveillerMonture();
+
+            // La fenêtre « Ma soirée » lit l'état des deux panneaux
+            OuvrirSoireeCommand = new CommandeSimple(() => ModeDebutant.Soiree.SoireeLien.Ouvrir());
+            ModeDebutant.Soiree.SoireeLien.Enregistrer(this);
 
             // La position du lieu d'observation : affichée en clair, car tout
             // en dépend (consignes nord/sud, calculs de TPPA). Si elle change
@@ -796,6 +823,11 @@ namespace ModeDebutant.AlignementPolaire {
             }
 
             modeReglage = false;
+            // Au moins une mesure de netteté : la mise au point compte comme faite
+            if (!double.IsNaN(meilleurHfrReglage)) {
+                MiseAuPointFaiteLe = DateTime.Now;
+                MeilleurHfrMiseAuPoint = meilleurHfrReglage;
+            }
             NotifierToutChange();
         }
 
@@ -1632,6 +1664,12 @@ namespace ModeDebutant.AlignementPolaire {
         }
 
         private async Task Arreter() {
+            // On note où on en était (pour « Ma soirée ») : un alignement n'est
+            // « terminé » que s'il a été mesuré au moins une fois
+            if (phase == Phase.Ajustement && !double.IsNaN(derniereErreurArcmin)) {
+                AlignementTermineLe = DateTime.Now;
+                ErreurFinaleAlignement = derniereErreurArcmin;
+            }
             phase = Phase.Attente;
             Avertissement = "";
             DetailTechnique = "";

@@ -11,6 +11,9 @@ features:
 - 📷 **Simplified Sequencer** — type "M31", point the scope, set 3 numbers, press GO.
   Includes tonight's target suggestions, an hourly cloud forecast, phone notifications,
   automatic darks and an HTML night report.
+- 🌙 **Ma soirée ("My evening")** — a separate, very visual window showing the six steps of the
+  night, where you are, what to do next, with a button that takes you to the right place in
+  N.I.N.A. Made for coming back after months away from the hobby.
 
 Written by Tom S (amateur astrophotographer) with the assistance of Claude (Anthropic).
 License: MPL-2.0.
@@ -243,6 +246,14 @@ The short version:
   `new DispatcherTimer()`: N.I.N.A. builds plugin panels on a worker thread during start-up, and
   a `DispatcherTimer` created there is bound to a dispatcher that never runs, so it never ticks
   (no error). Until 0.6.0 both panels therefore stayed frozen on their opening state.
+- **"Ma soirée" window (0.7.0)**: a plain WPF `Window` owned by the plugin (`Soiree/`). It
+  duplicates no logic: `SoireeVM` polls the public state of both panel view-models (which
+  register themselves in the static `SoireeLien`) once per second and derives the current step.
+  Navigation uses `IApplicationMediator.ChangeTab`, `DockableVM.IsVisible`, then activates the
+  panel in AvalonDock by reflection (`ContentId` = VM class name). The close button hides the
+  window; a small owned "pill" window stays on N.I.N.A. when the main one is hidden or covered
+  (real z-order via `EnumWindows`). N.I.N.A.'s application-level implicit styles reach any
+  window, so every text and button carries an explicit style/template.
 - Target search: N.I.N.A.'s local sky database (`NINA.Astrometry.DatabaseInteraction`).
   Suggestions: local altitude simulation + NOVAS Moon position/illumination.
   Weather & terrain elevation: open-meteo (free, no key). Geolocation: ipapi.co.
