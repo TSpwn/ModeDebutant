@@ -48,7 +48,9 @@ start-of-the-evening setting.
 altitude) re-read every second and what it's doing: "🟢 MOVING — let it finish", "✓ idle,
 tracking on", "■ tracking off", "⏸ PARKED". Answers the classic "is it moving or is it stuck?",
 including right after a Stop. Motion is detected from the driver **and** from the position
-actually changing (some drivers report their state poorly).
+actually changing (some drivers report their state poorly). When it's your move, the fix sits on
+the same line: an **Unpark** button when parked, a **▶ Resume tracking** button when tracking is
+off (both hidden while an alignment or a mount test is running).
 
 **📍 Your observing location** (top of the waiting screen)
 | Element | What it's for |
@@ -67,7 +69,9 @@ Warns when the focal length is missing.
 **🔍 Focus assist** (do this **before** aligning: TPPA needs sharp stars) — point at a bright
 star, start it, and the panel shoots every few seconds showing sharpness (HFR) **in huge
 digits** with a trend arrow: "↘ improving — keep turning the same way", "↗ getting worse — turn
-the other way", "→ stable and close to your best: that's very good". Focus frames are not saved.
+the other way", "→ stable and close to your best: that's very good". The last six readings
+("2.81 → 2.60 → 2.41") show the trend at a glance; below a 5 % change between two frames the
+panel says "stable" (that's seeing, not your focuser). Focus frames are not saved.
 (With a Bahtinov mask: use the thumbnail and ignore the HFR number, which the diffraction spikes
 distort.)
 
@@ -76,17 +80,28 @@ distort.)
 |---|---|---|
 | My mount moves by itself (GoTo) | ON | OFF = you rotate the mount by hand between shots |
 | Start from current position | OFF | ON = measure where the scope points; OFF = TPPA slews to its start point first |
-| Target accuracy | 1.0′ | Below this threshold the alignment is declared done and stops by itself (1′ is great for beginners) |
+| Target accuracy | 20′ | Below this threshold the alignment is declared done and stops by itself. Under the slider the panel shows what that choice means **in pixels of trailing with your gear and your exposure** ("20′ = 0.7 pixel over 60 s: invisible ✔") and, when it's too much, the value to aim for |
+| Exposure you'll shoot tonight | the sequencer's | Only used for that trailing estimate. Until you touch it, it follows the exposure set in the Simplified Sequencer |
 | 🔧 All settings | empty | Exposure, gain, offset, binning, filter, search radius, rotation, move rate, East/West — empty = keep TPPA's own setting |
 
-**During adjustment**: a big colored dial (total error + a plain scale: Perfect / Almost / A bit /
-A lot / Way off), and two screw cards — only one arrow active at a time:
+**During adjustment**: a big colored dial (total error), then **the number that tells you when
+to stop** — trailing in pixels over your exposure ("0.7 pixel of trailing over a 60 s exposure —
+harmless, you can stop") — and two screw cards, both always readable, the one to fix first
+outlined in yellow:
 - "Bottom screws (left-right)" = the azimuth knobs on the base;
 - "Top screw (up-down)" = the latitude adjustment bolt.
 
-Turn gently; numbers refresh after every plate-solve. Thumbnail + star count + sharpness (HFR)
-keep an eye on image quality. Guards: camera/mount connected, mount unparked, watchdog if TPPA
-stops responding.
+Turn gently; numbers refresh after every plate-solve. A line tells you **how fresh the numbers
+are** ("measurement received 4 s ago", or "⏳ no new measurement for 35 s — wait before touching
+the screws again"). Once the target is reached and confirmed, it announces that TPPA has
+finished and the button becomes "✓ FINISH — ALIGNMENT SUCCESSFUL". Thumbnail + star count +
+sharpness (HFR) keep an eye on image quality.
+
+**Guards**: camera/mount connected, focal length and pixel size filled in, **mount unparked
+automatically on start**, no start while a mount test is running. Watchdog: TPPA silent at
+start, TPPA stopping midway (it never says so — its silence is what gets detected), plate
+solving failing in a loop — the warning also shows during adjustment. At the end, the sidereal
+tracking that TPPA switches off is turned back on automatically.
 
 ---
 
@@ -103,8 +118,9 @@ A banner sums it up: "All set", "Ready, with remarks" or "Not ready yet — fix 
 settings. **📊 Reopen last night's report** right below it.
 
 **☁️ Tonight's weather** (info banner) — hourly cloud cover for your location: "Clear sky from
-22 h to 2 h, cloudy after" + a strip like `21h☀ 22h🌤 23h⛅ 0h☁`. ⟳ refreshes. (No internet →
-the banner just disappears.)
+22 h to 2 h, cloudy after" + a strip like `21h★ 22h★ 23h☆ 0h☁` (★ clear · ☆ hazy · ☁ cloudy ·
+☁☁ overcast). Reloaded by itself every 30 minutes, ⟳ forces it. (No internet → the banner just
+disappears.)
 
 **1 · The target** *(optional: with no target, you shoot wherever the scope points)*
 | Element | Meaning |
@@ -112,7 +128,8 @@ the banner just disappears.)
 | Search box + 🔍 | Type "M31", "NGC 7000", "Andromeda"… The list shows magnitude and visibility (✅ 32° up / 🚫 below the horizon right now) |
 | 🌌 Suggest tonight's targets | The 5 best targets right now **for your location and your gear**: bright and large enough for beginners, high for several hours, away from a bright Moon, and a good fit for your frame. "🌟 best 62° around 23h · 🖼 fills your frame nicely" |
 | Framing advice | Every object (search results and suggestions alike) is compared to **your** field of view: "🖼 fills your frame nicely", "good size", "⚠ larger than your frame — aim for the core", "⚠ tiny (postage stamp)" |
-| 🔭 Point the telescope | GoTo to the selected target (checks: mount connected, unparked, target above the horizon) |
+| 🔭 Point the telescope | GoTo + plate-solve centering on the selected target. Visibility is recomputed **at click time** (not the search result's, which may be an hour old), the mount is **unparked automatically**, and a "⏹ Cancel pointing" button stops the scope midway |
+| 🪟 My sky window | For a balcony, a terrace, a courtyard: describe the patch of sky you can see (azimuth of its left and right edges, min and max altitude). Suggestions then only list what **crosses that window** tonight ("🪟 in your window from 22h10 until 0h40 (2 h 30)"), search results say so for each object, and pointing refuses a target outside it |
 
 **2 · The imaging run**
 | Setting | Default | Meaning |
@@ -126,7 +143,9 @@ the banner just disappears.)
 | Darks at the end | OFF | See below |
 | 🔧 All settings | — | Offset, binning, filter (exact name), dither every X shots, number of darks |
 
-The **estimated total duration** updates live ("about 1 h 05, ends around 23 h 40").
+The **estimated total duration** updates live ("about 1 h 05, ends around 23 h 40"). Enter
+launches the search; the green button stays **pinned at the bottom of the panel**, always
+visible however long the screen gets.
 
 **📱 Phone notifications** *(optional, set up once)*
 1. Install the free **ntfy** app (Android/iPhone).
@@ -140,31 +159,42 @@ Clouds rolling in or focus drifting: you'll know from the couch.
 
 **▶ START THE RUN** — the plugin builds a **real sequence in N.I.N.A.'s advanced sequencer**
 and starts it (a "see the details" button shows how it's built — a nice way to learn).
-Pre-flight guards: camera connected, mount unparked, no sequence already running, then the four
-night traps (first click lists them, a second click goes ahead anyway): **weather** (≥ 70 %
-clouds before the end), **dawn** (the Sun will be too high at the estimated end — the last
-frames would be washed out), **target setting** (below the horizon, or under 20°, before the end)
-and **disk space** (estimated size of the run vs. what's left).
+Blocking checks: camera connected, no sequence already running, no pointing in progress. A
+parked mount no longer blocks: the sequence starts by unparking it. Then the night traps — the
+list appears above the button, which turns into "▶ START ANYWAY" (a fast double-click does not
+skip it, and the list is asked again if it changes): **weather** (≥ 70 % clouds before the end),
+**dawn** (the Sun will be too high at the estimated end), **target setting** (below the horizon,
+or under 20°, before the end), **sky window** (the target leaves it before the end: "there is
+time for about 34 frames") and **disk space**. If the target was centered moments ago (under
+10 minutes, mount still on it), the start-of-run centering is skipped.
 
-**During the run**: "Photo 12 of 30", progress bar, time remaining and end time, latest frame
-thumbnail, "⭐ 543 stars · HFR 2.1" and the **automatic verdict**:
+**During the run**: "Photo 12 of 30" — the count of frames **actually taken** (a failed exposure
+doesn't count; the run redoes it) —, progress bar, time remaining computed from the **measured**
+cadence (download and dithering included), latest frame thumbnail, "⭐ 543 stars · HFR 2.1" and
+the **automatic verdict**:
 - ✅ Frame validated — sharpness stable, stars present;
-- ⚠ Check focus — HFR is 30 % above the best of this run;
+- ⚠ Check focus — HFR is 30 % above that of your best frames;
 - ⚠ Fewer stars — clouds or dew likely;
 - ❌ No stars at all — cap on? big problem?
 
-The verdict calibrates itself on **your own run** (no universal thresholds). Buttons: ■ STOP,
-📊 interim report (opens in your browser), open the advanced sequencer.
+The verdict calibrates itself on **your own run** (the median of your five best frames, so one
+freak frame no longer skews everything after it). Two alarms, on screen and on your phone:
+**nothing is progressing** for too long (cable, driver, stuck mount), and **the camera stopped
+delivering frames** (three failed exposures in a row: the run stops cleanly and says so, instead
+of announcing "run complete"). Buttons: ■ STOP (pinned at the bottom), 📊 interim report (opens
+in your browser), open the advanced sequencer.
 
 **🌡️ Darks** (if enabled) — when the lights finish, the panel asks you to **cover the
 telescope** (+ phone alert), explains what darks are for, then chains an identical run (same
 exposure/gain/offset/binning, DARK image type). 15 darks are enough regardless of how many
-lights you took. "No thanks" to skip.
+lights you took. "No thanks" to skip. They are **also offered when you stop the run early**
+(precisely when they used to be forgotten), as soon as at least one frame was taken.
 
 **📊 The night report** — written automatically next to your images
 (`Bilan 2026-07-19 2130 M 31.html`): the harvest (shots × exposure = total integration, darks,
 gain), quality (validated / to watch / starless, best-average-worst HFR), the **sharpness curve
-of the night**, and a 4-step Siril stacking guide.
+of the night**, and a 4-step Siril stacking guide. The end screen shows the **actual** image
+folder and a "📂 Open the image folder" button.
 
 ---
 
@@ -177,7 +207,9 @@ of the night**, and a 4-step Siril stacking guide.
 | "Location not set (0°, 0°)" | 📍 card → "Locate me via internet" or "Edit manually" |
 | No test notification | Same channel name on both sides? Internet? Notifications allowed for the ntfy app? |
 | No weather / no city | No internet — everything else keeps working |
-| "⚠ TPPA not responding" | Check the error toasts at the bottom of N.I.N.A. (hardware disconnected?) |
+| "⚠ TPPA not responding" / "no news from TPPA" | Check the error toasts at the bottom of N.I.N.A. (hardware disconnected?), click Cancel or Finish, then start again |
+| "⚠ No new frame for N minutes" during a run | Camera or mount stopped answering: look at the advanced sequencer and the error toasts; ■ STOP, then restart |
+| No suggestion with the sky window on | Window too narrow for tonight: check the azimuths (left edge → right edge, clockwise) or switch it off |
 
 ---
 
@@ -194,9 +226,19 @@ The short version:
 - **The sequencer panel only uses public NuGet interfaces** (`NINA.Plugin` 3.2.0.9001):
   it builds a real `SequenceRootContainer` (start/target/end areas + `DeepSkyObjectContainer`
   + `SmartExposure`, plus `MeridianFlipTrigger`) and drives it through `ISequenceMediator`
-  (`SetAdvancedSequence`, `StartAdvancedSequence`, `CancelAdvancedSequence`). Progress is read
-  from `LoopCondition.CompletedIterations`; per-frame quality from `ImagePrepared` +
-  `StarDetectionAnalysis`.
+  (`SetAdvancedSequence`, `StartAdvancedSequence`, `CancelAdvancedSequence`). Per-frame quality
+  comes from `ImagePrepared` + `StarDetectionAnalysis`.
+- **`LoopCondition.CompletedIterations` also counts failed exposures** (checked in N.I.N.A.'s
+  source: a failed item is marked FAILED and the loop moves on). A disconnected camera used to
+  yield "30 of 30, run complete" without a single frame. Progress is read from
+  `TakeExposure.ExposureCount` instead; a failed turn is replayed by extending `Iterations`, and
+  three failures in a row end the run cleanly.
+- **TPPA publishes nothing when it stops** (auto-finish or failure): its final empty status goes
+  to the application status bar, not to the message broker. The panel infers the end from
+  silence.
+- Shared helpers: `Commandes.cs` (commands that always catch, log and notify — an exception
+  escaping a click takes N.I.N.A. down) and `Calculs.cs` (pure math: alt/az, sky window,
+  verdict reference medians).
 - Target search: N.I.N.A.'s local sky database (`NINA.Astrometry.DatabaseInteraction`).
   Suggestions: local altitude simulation + NOVAS Moon position/illumination.
   Weather & terrain elevation: open-meteo (free, no key). Geolocation: ipapi.co.

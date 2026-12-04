@@ -30,8 +30,20 @@
                                        FontSize="12" Opacity="0.7" VerticalAlignment="Center" />
                             <TextBlock Text="🔭 Monture" FontSize="12" FontWeight="Bold" VerticalAlignment="Center" />
                         </DockPanel>
-                        <TextBlock Text="{Binding MontureEtatTexte}" Foreground="{Binding CouleurMonture}"
-                                   FontSize="12" FontWeight="Bold" TextWrapping="Wrap" Margin="0,2,0,0" />
+                        <!-- L'état, et à droite LE geste qui débloque (un seul
+                             bouton à la fois, et seulement quand c'est à vous d'agir) -->
+                        <DockPanel Margin="0,2,0,0">
+                            <Button DockPanel.Dock="Right" Command="{Binding DeparquerCommand}"
+                                    Height="26" Padding="10,0" Margin="8,0,0,0" FontSize="12" FontWeight="Bold"
+                                    VerticalAlignment="Center" Content="Déparquer"
+                                    Visibility="{Binding BoutonDeparquerVisible, Converter={StaticResource BoolVersVisibilite}}" />
+                            <Button DockPanel.Dock="Right" Command="{Binding RemettreSuiviCommand}"
+                                    Height="26" Padding="10,0" Margin="8,0,0,0" FontSize="12" FontWeight="Bold"
+                                    VerticalAlignment="Center" Content="▶ Remettre le suivi"
+                                    Visibility="{Binding BoutonSuiviVisible, Converter={StaticResource BoolVersVisibilite}}" />
+                            <TextBlock Text="{Binding MontureEtatTexte}" Foreground="{Binding CouleurMonture}"
+                                       FontSize="12" FontWeight="Bold" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        </DockPanel>
                     </StackPanel>
                 </Border>
 
@@ -50,16 +62,18 @@
                     </Border>
 
                     <!-- Les réglages sont répartis en onglets : on ne voit que
-                         ce qui concerne l'étape en cours. L'avertissement et le
-                         bouton DÉMARRER restent dessous, visibles en permanence,
-                         pour être atteignables depuis n'importe quel onglet. -->
+                         ce qui concerne l'étape en cours. Chaque onglet porte son
+                         bouton d'action. L'alerte (caméra non connectée…) est
+                         SOUS les onglets : elle peut venir de n'importe lequel.
+                         Pas de défilement propre aux onglets : c'est le panneau
+                         entier qui défile (un défilement dans un défilement
+                         avale la molette de la souris). -->
                     <TabControl Margin="0,10,0,0" Background="Transparent" BorderThickness="0">
 
                         <TabItem Header="  Préparer  ">
-                            <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="620">
                                 <StackPanel Margin="4,10,4,4">
                     <TextBlock TextWrapping="Wrap" FontSize="14"
-                               Text="Prêt à aligner votre monture.&#10;&#10;1. Connectez caméra et monture&#10;2. Pointez approximativement vers le pôle&#10;3. Choisissez vos options ci-dessous, puis cliquez sur le gros bouton." />
+                               Text="Prêt à aligner votre monture.&#10;&#10;1. Connectez caméra et monture&#10;2. Pointez approximativement vers le pôle&#10;3. Suivez les onglets de gauche à droite : Préparer, Mise au point, puis Aligner." />
 
                     <!-- ── Carte position : tout l'alignement dépend de ce réglage
                          (hémisphère nord/sud), alors on l'affiche en clair au
@@ -161,11 +175,9 @@
                         </StackPanel>
                     </Border>
                                 </StackPanel>
-                            </ScrollViewer>
                         </TabItem>
 
                         <TabItem Header="  Mise au point  ">
-                            <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="620">
                                 <StackPanel Margin="4,10,4,4">
                     <!-- ── Carte mise au point : à faire AVANT l'alignement,
                          TPPA a besoin d'étoiles nettes pour ses photos ── -->
@@ -186,11 +198,9 @@
                         </StackPanel>
                     </Border>
                                 </StackPanel>
-                            </ScrollViewer>
                         </TabItem>
 
                         <TabItem Header="  Aligner  ">
-                            <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="620">
                                 <StackPanel Margin="4,10,4,4">
                     <!-- Bloc des options de démarrage -->
                     <Border Background="#22888888" CornerRadius="8" Padding="12" Margin="0,14,0,0">
@@ -230,8 +240,12 @@
                             </TextBlock>
                             <Slider Value="{Binding ToleranceArcmin}" Minimum="0.5" Maximum="30"
                                     TickFrequency="0.5" IsSnapToTickEnabled="True" />
+                            <!-- Ce que ce choix donne VRAIMENT, calculé avec la focale,
+                                 les pixels et la pose (vide si le matériel n'est pas renseigné) -->
+                            <TextBlock Text="{Binding ToleranceEffetTexte}" Foreground="{Binding CouleurToleranceEffet}"
+                                       FontSize="12" FontWeight="Bold" TextWrapping="Wrap" Margin="0,2,0,2" />
                             <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap"
-                                       Text="Quand l'erreur passe sous ce seuil, l'alignement est considéré terminé et s'arrête tout seul. Ne visez pas trop serré : ce qui compte n'est pas la minute d'arc, c'est le filé en pixels sur VOS poses (affiché pendant le réglage). À courte focale, 10′ à 20′ suffisent largement." />
+                                       Text="Quand l'erreur passe sous ce seuil, l'alignement est considéré terminé et s'arrête tout seul. Ne visez pas plus serré que nécessaire : ce qui compte n'est pas la minute d'arc, c'est le filé en pixels sur VOS poses." />
 
                             <!-- Pose de référence : sert à traduire l'erreur en pixels -->
                             <DockPanel Margin="0,10,0,0">
@@ -242,7 +256,7 @@
                                            Text="Pose que vous ferez cette nuit (secondes)" />
                             </DockPanel>
                             <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap" Margin="0,2,0,0"
-                                       Text="Sert uniquement à calculer le filé en pixels pendant le réglage." />
+                                       Text="Sert uniquement à calculer le filé en pixels. Tant que vous n'y touchez pas, c'est la pose réglée dans le Séquenceur simplifié qui est reprise." />
 
                             <!-- Section repliée : tous les réglages, pour qui veut aller plus loin -->
                             <Expander Margin="0,14,0,0" FontSize="13">
@@ -297,20 +311,14 @@
                             </Expander>
                         </StackPanel>
                     </Border>
-                                    <!-- Alerte (caméra/monture non connectée…) — invisible si vide -->
-                                    <TextBlock Text="{Binding Avertissement}" Foreground="#FFB74D" FontSize="13" FontWeight="Bold"
-                                               TextWrapping="Wrap" Margin="0,12,0,0" />
-
                                     <Button Command="{Binding DemarrerCommand}" Height="64" Margin="0,16,0,0"
                                             Background="#2E7D32" Foreground="White" FontSize="20" FontWeight="Bold"
                                             Content="▶  DÉMARRER L'ALIGNEMENT" />
 
                                 </StackPanel>
-                            </ScrollViewer>
                         </TabItem>
 
                         <TabItem Header="  Diagnostic  ">
-                            <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="620">
                                 <StackPanel Margin="4,10,4,4">
                     <!-- ── Test de charge : la monture tient-elle quand
                          les moteurs travaillent ? ── -->
@@ -351,11 +359,9 @@
                         </StackPanel>
                     </Border>
                                 </StackPanel>
-                            </ScrollViewer>
                         </TabItem>
 
                         <TabItem Header="  Prêt ?  ">
-                            <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="620">
                                 <StackPanel Margin="4,10,4,4">
                                     <TextBlock TextWrapping="Wrap" FontSize="13" Margin="0,0,0,10"
                                                Text="Le contrôle final avant de lancer une série. Faites-le une fois tout le reste réglé : il passe en revue le matériel, le suivi réellement actif, la netteté, et prend une photo d'essai." />
@@ -405,10 +411,27 @@
                             <TextBlock Text="{Binding MessageSequenceur}" FontSize="13" FontWeight="Bold"
                                        Foreground="#81C784" TextWrapping="Wrap" Margin="0,8,0,0" />
                                 </StackPanel>
-                            </ScrollViewer>
                         </TabItem>
 
                     </TabControl>
+
+                    <!-- Alerte (caméra/monture non connectée, test en cours…) :
+                         sous les onglets, donc visible quel que soit celui d'où
+                         part le clic. Avant, elle n'existait que dans l'onglet
+                         « Aligner » : « Commencer le réglage » sans caméra ne
+                         montrait rien du tout. -->
+                    <TextBlock Text="{Binding Avertissement}" Foreground="#FFB74D" FontSize="13" FontWeight="Bold"
+                               TextWrapping="Wrap" Margin="4,10,4,0">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Avertissement}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
                 </StackPanel>
 
                 <!-- ═══════════ MODE RÉGLAGE : MISE AU POINT À LA MAIN ═══════════ -->
@@ -432,7 +455,7 @@
                                TextWrapping="Wrap" TextAlignment="Center" Margin="0,10,0,0" />
 
                     <!-- Étoiles + record de la session -->
-                    <TextBlock Text="{Binding ReglageInfoTexte}" FontSize="13"
+                    <TextBlock Text="{Binding ReglageInfoTexte}" FontSize="13" TextAlignment="Center"
                                HorizontalAlignment="Center" Margin="0,6,0,0" TextWrapping="Wrap" />
 
                     <!-- La dernière photo de réglage -->
@@ -493,6 +516,29 @@
                                        FontSize="24" HorizontalAlignment="Center" />
                         </StackPanel>
                     </Border>
+
+                    <!-- Les chiffres sont-ils frais ? (âge de la dernière mesure,
+                         ou annonce que TPPA a terminé / s'est arrêté) -->
+                    <TextBlock Text="{Binding FraicheurTexte}" Foreground="{Binding CouleurFraicheur}"
+                               FontSize="12" FontWeight="Bold" TextWrapping="Wrap" TextAlignment="Center"
+                               Margin="0,-6,0,10" />
+
+                    <!-- Alerte : l'astrométrie échoue en boucle (nuage, buée, mise au
+                         point déréglée en tournant les vis…). Avant, elle n'était
+                         affichée que pendant la mesure : ici les chiffres se
+                         figeaient sans explication. -->
+                    <TextBlock Text="{Binding Avertissement}" Foreground="#FFB74D" FontSize="13" FontWeight="Bold"
+                               TextWrapping="Wrap" Margin="0,0,0,10">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Avertissement}" Value="">
+                                        <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
 
                     <!-- LE chiffre qui dit quand s'arrêter : le filé réel en pixels -->
                     <Border Background="#22FFFFFF" CornerRadius="8" Padding="10" Margin="0,0,0,12"
@@ -587,8 +633,8 @@
                     <TextBlock TextWrapping="Wrap" FontSize="12" Margin="0,10,0,0" Opacity="0.7"
                                Text="Les deux vis sont affichées en permanence. Commencez par celle entourée en jaune (la plus grosse erreur), tournez doucement, puis attendez quelques secondes : les chiffres se mettent à jour après chaque photo. Arrêtez-vous dès que le filé en pixels vous convient — inutile de chercher la perfection." />
 
-                    <Button Command="{Binding ArreterCommand}" Height="40" Margin="0,12,0,0"
-                            FontSize="14" Content="■  TERMINER" />
+                    <Button Command="{Binding ArreterCommand}" Height="44" Margin="0,12,0,0"
+                            FontSize="14" FontWeight="Bold" Content="{Binding TexteBoutonTerminer}" />
                 </StackPanel>
 
                 <!-- Petite mention de la source des mesures -->

@@ -1,5 +1,6 @@
 using NINA.Core.Enum;
 using NINA.Core.Utility;
+using NINA.Core.Utility.Notification;
 using NINA.Equipment.Interfaces;
 using NINA.Equipment.Interfaces.Mediator;
 using NINA.Equipment.Model;
@@ -10,6 +11,7 @@ using NINA.Profile;
 using NINA.Profile.Interfaces;
 using NINA.WPF.Base.ViewModel;
 using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.ComponentModel.Composition;
 using System.Globalization;
@@ -49,7 +51,6 @@ namespace ModeDebutant.AlignementPolaire {
         private const string CanalProgression = "PolarAlignmentPlugin_PolarAlignment_Progress";
 
         private readonly IMessageBroker messageBroker;
-        private readonly IProfileService profileService;
         private readonly ICameraMediator cameraMediator;
         private readonly ITelescopeMediator telescopeMediator;
         private readonly IImagingMediator imagingMediator;
@@ -59,6 +60,16 @@ namespace ModeDebutant.AlignementPolaire {
         private readonly System.Timers.Timer chienDeGarde;
         private DateTime demarreLe;
         private bool tppaADonneSigneDeVie;
+
+        // Dernier message reçu de TPPA (avancement OU mesure), dernière MESURE
+        // reçue, et sa valeur. TPPA ne prévient pas quand il s'arrête : c'est
+        // son silence qui nous l'apprend. Et pendant qu'on tourne les vis, il
+        // faut savoir si les chiffres affichés sont frais.
+        private DateTime dernierSigneTppa = DateTime.MinValue;
+        private DateTime derniereMesureLe = DateTime.MinValue;
+        private double derniereErreurArcmin = double.NaN;
+        private static readonly TimeSpan SilenceMesure = TimeSpan.FromSeconds(120);
+        private const double SilenceAjustementSecondes = 90;
 
         // Échecs de résolution annoncés par TPPA, à la suite. Remis à zéro dès
         // qu'une mesure d'erreur arrive (seul signal fiable de réussite).
@@ -75,7 +86,6 @@ namespace ModeDebutant.AlignementPolaire {
 
         [ImportingConstructor]
         public AlignementPolaireDockableVM(IProfileService profileService, IMessageBroker messageBroker, IImagingMediator imagingMediator, ICameraMediator cameraMediator, ITelescopeMediator telescopeMediator) : base(profileService) {
-            this.profileService = profileService;
             this.messageBroker = messageBroker;
             this.cameraMediator = cameraMediator;
             this.telescopeMediator = telescopeMediator;
@@ -109,21 +119,26 @@ namespace ModeDebutant.AlignementPolaire {
             messageBroker.Subscribe(CanalErreur, this);
             messageBroker.Subscribe(CanalProgression, this);
 
-            DemarrerCommand = new CommandeSimple(Demarrer);
-            ArreterCommand = new CommandeSimple(Arreter);
+            // Toutes les commandes passent par Commandes.cs : une exception
+            // dans un clic part au journal et en notification, au lieu de
+            // faire tomber N.I.N.A.
+            DemarrerCommand = new CommandeAsync(Demarrer);
+            ArreterCommand = new CommandeAsync(Arreter);
             OuvrirModificationPositionCommand = new CommandeSimple(OuvrirModificationPosition);
             EnregistrerPositionCommand = new CommandeSimple(EnregistrerPosition);
             LocaliserParInternetCommand = new CommandeSimple(LocaliserParInternet);
             OuvrirModificationMaterielCommand = new CommandeSimple(OuvrirModificationMateriel);
             EnregistrerMaterielCommand = new CommandeSimple(EnregistrerMateriel);
-            CommencerReglageCommand = new CommandeSimple(() => _ = CommencerReglage());
+            CommencerReglageCommand = new CommandeAsync(CommencerReglage);
             ArreterReglageCommand = new CommandeSimple(ArreterReglage);
-            TestChargeCommand = new CommandeSimple(() => _ = LancerTestCharge(TestCharge.Normal()));
-            TestChargeDurCommand = new CommandeSimple(() => _ = LancerTestCharge(TestCharge.Dur()));
-            VerifierSuiviCommand = new CommandeSimple(() => _ = LancerTestCharge(TestCharge.VerificationSuivi()));
-            VerificationGeneraleCommand = new CommandeSimple(() => _ = LancerVerificationGenerale());
+            TestChargeCommand = new CommandeAsync(() => LancerTestCharge(TestCharge.Normal()));
+            TestChargeDurCommand = new CommandeAsync(() => LancerTestCharge(TestCharge.Dur()));
+            VerifierSuiviCommand = new CommandeAsync(() => LancerTestCharge(TestCharge.VerificationSuivi()));
+            VerificationGeneraleCommand = new CommandeAsync(LancerVerificationGenerale);
             AllerSequenceurCommand = new CommandeSimple(AllerSequenceur);
             ArreterTestChargeCommand = new CommandeSimple(ArreterTestCharge);
+            DeparquerCommand = new CommandeAsync(Deparquer);
+            RemettreSuiviCommand = new CommandeSimple(RemettreSuivi);
             RafraichirMateriel();
             SurveillerMonture();
 
@@ -158,7 +173,7 @@ namespace ModeDebutant.AlignementPolaire {
 
         private static HttpClient CreerClientWeb() {
             var client = new HttpClient { Timeout = TimeSpan.FromSeconds(8) };
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("ModeDebutant-NINA-Plugin/0.2");
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("ModeDebutant-NINA-Plugin/0.6");
             return client;
         }
 
@@ -423,6 +438,31 @@ namespace ModeDebutant.AlignementPolaire {
             RaisePropertyChanged(nameof(MaterielTexte));
             RaisePropertyChanged(nameof(CadrageTexte));
             RaisePropertyChanged(nameof(MaterielNonRegle));
+            // La focale et les pixels changent aussi ce que vaut la précision visée
+            RaisePropertyChanged(nameof(ToleranceEffetTexte));
+            RaisePropertyChanged(nameof(CouleurToleranceEffet));
+        }
+
+        // Ce que la carte affichait la dernière fois (focale, F/D, pixels, capteur)
+        private string empreinteMateriel = "";
+
+        /// <summary>
+        /// La carte « Votre matériel » dépend de la caméra (taille du capteur)
+        /// et du profil. Si l'un des deux change après l'ouverture du panneau
+        /// — caméra connectée ensuite, focale modifiée dans les options de
+        /// N.I.N.A. — on la redessine. Sans ça elle restait figée sur
+        /// « connectez la caméra pour voir votre champ » toute la soirée.
+        /// </summary>
+        private void RafraichirMaterielSiChange() {
+            var camera = cameraMediator.GetInfo();
+            var profil = profileService.ActiveProfile;
+            string empreinte = profil.TelescopeSettings.FocalLength.ToString(CultureInfo.InvariantCulture)
+                + "|" + profil.TelescopeSettings.FocalRatio.ToString(CultureInfo.InvariantCulture)
+                + "|" + profil.CameraSettings.PixelSize.ToString(CultureInfo.InvariantCulture)
+                + "|" + (camera.Connected ? camera.XSize + "x" + camera.YSize : "-");
+            if (empreinte == empreinteMateriel) { return; }
+            empreinteMateriel = empreinte;
+            RafraichirMateriel();
         }
 
         /// <summary>Ouvre/ferme la saisie, préremplie avec les valeurs actuelles.</summary>
@@ -519,13 +559,91 @@ namespace ModeDebutant.AlignementPolaire {
 
         public Brush CouleurMonture { get; private set; } = BrosseGris;
 
+        /// <summary>Bouton « Déparquer » du bandeau : seulement quand elle est parquée.</summary>
+        public bool BoutonDeparquerVisible { get; private set; }
+
+        /// <summary>Bouton « Remettre le suivi » : seulement quand il est coupé.</summary>
+        public bool BoutonSuiviVisible { get; private set; }
+
+        public ICommand DeparquerCommand { get; }
+        public ICommand RemettreSuiviCommand { get; }
+
+        private bool deparquageEnCours;
+        private string derniereErreurMinuteur = "";
+
         private void SurveillerMonture() {
             montureMinuteur = new System.Windows.Threading.DispatcherTimer {
                 Interval = TimeSpan.FromSeconds(1)
             };
-            montureMinuteur.Tick += (s, e) => RafraichirMonture();
+            montureMinuteur.Tick += (s, e) => TicMinuteur();
             montureMinuteur.Start();
-            RafraichirMonture();
+            TicMinuteur();
+        }
+
+        /// <summary>
+        /// Chaque seconde. Une exception qui s'échappe d'un minuteur d'écran
+        /// fait tomber N.I.N.A. tout entier : on attrape tout, et on ne note
+        /// la panne qu'une fois (pas une ligne de journal par seconde).
+        /// </summary>
+        private void TicMinuteur() {
+            try {
+                RafraichirMonture();
+                RafraichirMaterielSiChange();
+                RafraichirFraicheur();
+            } catch (Exception ex) {
+                if (derniereErreurMinuteur != ex.Message) {
+                    derniereErreurMinuteur = ex.Message;
+                    Logger.Error(ex);
+                }
+            }
+        }
+
+        private void NotifierBoutonsMonture(bool deparquer, bool suivi) {
+            if (BoutonDeparquerVisible != deparquer) {
+                BoutonDeparquerVisible = deparquer;
+                RaisePropertyChanged(nameof(BoutonDeparquerVisible));
+            }
+            if (BoutonSuiviVisible != suivi) {
+                BoutonSuiviVisible = suivi;
+                RaisePropertyChanged(nameof(BoutonSuiviVisible));
+            }
+        }
+
+        /// <summary>Sort la monture de sa position repos (bouton du bandeau).</summary>
+        private async Task Deparquer() {
+            if (deparquageEnCours) { return; }
+            deparquageEnCours = true;
+            try {
+                bool ok = await DeparquerMonture();
+                if (!ok) {
+                    Notification.ShowWarning("Mode Débutant : la monture n'a pas pu être déparquée. Essayez depuis l'onglet Équipement > Monture, bouton « Unpark ».");
+                }
+            } finally {
+                deparquageEnCours = false;
+            }
+        }
+
+        /// <summary>Déparque et dit si c'est fait (1 minute maximum).</summary>
+        private async Task<bool> DeparquerMonture() {
+            try {
+                using (var limite = new CancellationTokenSource(TimeSpan.FromSeconds(60))) {
+                    await telescopeMediator.UnparkTelescope(new Progress<NINA.Core.Model.ApplicationStatus>(), limite.Token);
+                }
+            } catch (Exception ex) {
+                Logger.Error(ex);
+            }
+            // On ne croit que l'état réel de la monture, pas la réponse de l'ordre
+            var apres = telescopeMediator.GetInfo();
+            return apres.Connected && !apres.AtPark;
+        }
+
+        /// <summary>Remet le suivi sidéral (bouton du bandeau).</summary>
+        private void RemettreSuivi() {
+            var m = telescopeMediator.GetInfo();
+            if (!m.Connected || m.AtPark) { return; }
+            telescopeMediator.SetTrackingMode(TrackingMode.Sidereal);
+            telescopeMediator.SetTrackingEnabled(true);
+            Logger.Info("ModeDebutant : suivi sideral remis depuis le bandeau monture");
         }
 
         private void RafraichirMonture() {
@@ -541,6 +659,7 @@ namespace ModeDebutant.AlignementPolaire {
                 RaisePropertyChanged(nameof(MonturePositionTexte));
                 RaisePropertyChanged(nameof(MontureEtatTexte));
                 RaisePropertyChanged(nameof(CouleurMonture));
+                NotifierBoutonsMonture(false, false);
                 return;
             }
 
@@ -560,7 +679,7 @@ namespace ModeDebutant.AlignementPolaire {
             derniereHauteurMonture = hauteur;
 
             if (monture.AtPark) {
-                MontureEtatTexte = "⏸ PARQUÉE (déparquez-la pour travailler)";
+                MontureEtatTexte = "⏸ PARQUÉE (position repos) — elle sera déparquée toute seule au démarrage de l'alignement";
                 CouleurMonture = BrosseOrangeClair;
             } else if (monture.Slewing || bougeVraiment) {
                 MontureEtatTexte = "🟢 EN MOUVEMENT — laissez-la finir";
@@ -576,6 +695,15 @@ namespace ModeDebutant.AlignementPolaire {
             RaisePropertyChanged(nameof(MonturePositionTexte));
             RaisePropertyChanged(nameof(MontureEtatTexte));
             RaisePropertyChanged(nameof(CouleurMonture));
+
+            // Les deux boutons du bandeau n'apparaissent que quand c'est à
+            // VOUS d'agir. Pendant un alignement ou un test, c'est TPPA (ou
+            // le test) qui pilote la monture : on ne propose rien.
+            bool libre = phase == Phase.Attente && !TestChargeEnCours && !VerificationEnCours
+                && !deparquageEnCours && !demarrageEnCours;
+            NotifierBoutonsMonture(
+                libre && monture.AtPark,
+                libre && !monture.AtPark && !monture.TrackingEnabled && !monture.Slewing && !bougeVraiment);
         }
 
         // ------------------------------------------------------------------
@@ -592,6 +720,15 @@ namespace ModeDebutant.AlignementPolaire {
         private CancellationTokenSource reglageAnnulation;
         private double dernierHfrReglage = double.NaN;
         private double meilleurHfrReglage = double.NaN;
+
+        // Les dernières mesures de netteté, pour voir la tendance d'un coup d'œil
+        private readonly List<double> historiqueHfr = new List<double>();
+        private const int TailleHistoriqueHfr = 6;
+
+        // En dessous de 5 % d'écart entre deux photos, c'est la turbulence de
+        // l'air qui parle, pas votre molette. (3 % au départ : l'écran disait
+        // « ça se dégrade, inversez » alors qu'on n'avait touché à rien.)
+        private const double MargeHfr = 0.05;
 
         public bool EnReglage => modeReglage;
 
@@ -629,6 +766,7 @@ namespace ModeDebutant.AlignementPolaire {
             Avertissement = "";
             dernierHfrReglage = double.NaN;
             meilleurHfrReglage = double.NaN;
+            historiqueHfr.Clear();
             HfrGeantTexte = "—";
             TendanceFleche = "";
             TendanceTexte = "Première photo en cours…";
@@ -688,16 +826,16 @@ namespace ModeDebutant.AlignementPolaire {
                     if (double.IsNaN(meilleurHfrReglage) || hfr < meilleurHfrReglage) { meilleurHfrReglage = hfr; }
 
                     // La tendance par rapport à la photo précédente
-                    // (marge de 3 % : en dessous, c'est du bruit de mesure)
+                    // (en dessous de la marge, c'est du bruit de mesure)
                     if (double.IsNaN(dernierHfrReglage)) {
                         TendanceFleche = "→";
                         TendanceTexte = "Tournez LÉGÈREMENT la molette de mise au point, puis attendez la photo suivante.";
                         CouleurTendance = BrosseVert;
-                    } else if (hfr < dernierHfrReglage * 0.97) {
+                    } else if (hfr < dernierHfrReglage * (1 - MargeHfr)) {
                         TendanceFleche = "↘";
                         TendanceTexte = "Ça s'améliore — continuez DANS LE MÊME SENS, par petites touches.";
                         CouleurTendance = BrosseVert;
-                    } else if (hfr > dernierHfrReglage * 1.03) {
+                    } else if (hfr > dernierHfrReglage * (1 + MargeHfr)) {
                         TendanceFleche = "↗";
                         TendanceTexte = "Ça se dégrade — tournez dans L'AUTRE SENS.";
                         CouleurTendance = BrosseOrange;
@@ -710,8 +848,15 @@ namespace ModeDebutant.AlignementPolaire {
                     }
                     dernierHfrReglage = hfr;
 
+                    historiqueHfr.Add(hfr);
+                    if (historiqueHfr.Count > TailleHistoriqueHfr) { historiqueHfr.RemoveAt(0); }
+
                     ReglageInfoTexte = "⭐ " + etoiles + (etoiles > 1 ? " étoiles" : " étoile")
                         + "   ·   record de la session : " + meilleurHfrReglage.ToString("0.00") + " (petit = net)";
+                    if (historiqueHfr.Count > 1) {
+                        ReglageInfoTexte += Environment.NewLine + "Dernières photos : "
+                            + string.Join("  →  ", historiqueHfr.ConvertAll(h => h.ToString("0.00")));
+                    }
                 }
 
                 RaisePropertyChanged(nameof(HfrGeantTexte));
@@ -889,6 +1034,7 @@ namespace ModeDebutant.AlignementPolaire {
             if (message.Topic == CanalErreur) {
                 // TPPA vit : on annule toute alerte du chien de garde
                 tppaADonneSigneDeVie = true;
+                dernierSigneTppa = DateTime.UtcNow;
                 Avertissement = "";
 
                 // Une mesure d'erreur n'arrive QUE si une résolution vient de
@@ -900,12 +1046,14 @@ namespace ModeDebutant.AlignementPolaire {
                     && LireDouble(message.Content, "AltitudeError", out var altitudeDeg)
                     && LireDouble(message.Content, "TotalError", out var totalDeg)) {
                     phase = Phase.Ajustement;
+                    derniereMesureLe = DateTime.UtcNow;
                     MettreAJourConsignes(azimutDeg, altitudeDeg, totalDeg);
                     NotifierToutChange();
                 }
             } else if (message.Topic == CanalProgression) {
                 // TPPA diffuse son avancement : il est bien vivant
                 tppaADonneSigneDeVie = true;
+                dernierSigneTppa = DateTime.UtcNow;
 
                 // On affiche le détail technique tel quel (texte anglais de
                 // TPPA : Capture, Solving, Slewing…) — c'est un petit plus
@@ -954,16 +1102,89 @@ namespace ModeDebutant.AlignementPolaire {
         }
 
         /// <summary>
-        /// Le chien de garde : si 20 secondes après notre demande de démarrage
-        /// TPPA n'a émis ni avancement ni mesure, quelque chose l'a bloqué
-        /// (son message d'erreur apparaît alors en bulle, en bas de N.I.N.A.).
+        /// Le chien de garde de la phase de mesure. Deux cas :
+        ///  * 20 secondes après notre demande, TPPA n'a émis ni avancement ni
+        ///    mesure : quelque chose l'a bloqué d'entrée (son message d'erreur
+        ///    apparaît alors en bulle, en bas de N.I.N.A.) ;
+        ///  * il a démarré, puis plus rien pendant 2 minutes : il s'est arrêté
+        ///    en route (fenêtre TPPA fermée, erreur…). TPPA ne nous prévient
+        ///    pas quand il s'arrête : sans ce contrôle, l'écran restait sur
+        ///    « Mesure en cours… » indéfiniment.
+        /// (La phase d'ajustement a son propre suivi : RafraichirFraicheur.)
         /// </summary>
         private void VerifierSigneDeVie(object sender, System.Timers.ElapsedEventArgs e) {
-            if (phase == Phase.Mesure && !tppaADonneSigneDeVie
-                && DateTime.UtcNow - demarreLe > TimeSpan.FromSeconds(20)) {
-                Avertissement = "⚠ TPPA ne répond pas. Regardez les messages d'erreur en bas de l'écran N.I.N.A. (matériel déconnecté ? plugin TPPA absent ?), puis cliquez sur Annuler pour réessayer.";
-                RaisePropertyChanged(nameof(Avertissement));
+            try {
+                if (phase != Phase.Mesure) { return; }
+                var maintenant = DateTime.UtcNow;
+
+                if (!tppaADonneSigneDeVie) {
+                    if (maintenant - demarreLe > TimeSpan.FromSeconds(20)) {
+                        Avertissement = "⚠ TPPA ne répond pas. Regardez les messages d'erreur en bas de l'écran N.I.N.A. (matériel déconnecté ? plugin TPPA absent ?), puis cliquez sur Annuler pour réessayer.";
+                        RaisePropertyChanged(nameof(Avertissement));
+                    }
+                } else if (MontureGoto && echecsConsecutifs < SeuilAlerteEchecs
+                        && maintenant - dernierSigneTppa > SilenceMesure) {
+                    // (En mode manuel, TPPA attend que VOUS tourniez la monture :
+                    // son silence est normal, on ne dit rien.)
+                    Avertissement = "⚠ TPPA ne donne plus de nouvelles depuis plus de 2 minutes : il s'est probablement arrêté (fenêtre TPPA fermée ? erreur affichée en bas de N.I.N.A. ?). Cliquez sur Annuler, puis relancez l'alignement.";
+                    RaisePropertyChanged(nameof(Avertissement));
+                }
+            } catch {
+                // Un chien de garde ne doit jamais faire tomber la maison
             }
+        }
+
+        // ------------------------------------------------------------------
+        // Pendant l'ajustement des vis : les chiffres sont-ils frais ?
+        // ------------------------------------------------------------------
+
+        /// <summary>« Mesure reçue il y a 4 s » — ou l'annonce que TPPA a fini.</summary>
+        public string FraicheurTexte { get; private set; } = "";
+        public Brush CouleurFraicheur { get; private set; } = BrosseGrisClair;
+
+        /// <summary>Le bouton de fin : il change de texte quand TPPA a confirmé.</summary>
+        public string TexteBoutonTerminer { get; private set; } = "■  TERMINER";
+
+        /// <summary>
+        /// Appelé chaque seconde. Quand on tourne une vis, on veut savoir si le
+        /// chiffre affiché tient compte du dernier quart de tour : on affiche
+        /// donc l'âge de la dernière mesure. Et comme TPPA s'arrête sans rien
+        /// dire (objectif confirmé, ou panne), c'est son silence qu'on lit :
+        ///  * objectif atteint + silence = il a confirmé et terminé ;
+        ///  * silence prolongé sans objectif = il s'est arrêté en route.
+        /// </summary>
+        private void RafraichirFraicheur() {
+            string texte = "";
+            Brush couleur = BrosseGrisClair;
+            string bouton = "■  TERMINER";
+
+            if (phase == Phase.Ajustement && derniereMesureLe != DateTime.MinValue) {
+                var maintenant = DateTime.UtcNow;
+                double ageMesure = Math.Max(0, (maintenant - derniereMesureLe).TotalSeconds);
+                double silence = Math.Max(0, (maintenant - dernierSigneTppa).TotalSeconds);
+                bool objectifAtteint = !double.IsNaN(derniereErreurArcmin) && derniereErreurArcmin <= ToleranceArcmin;
+
+                if (objectifAtteint && silence > 30) {
+                    texte = "✅ TPPA a confirmé l'alignement et s'est arrêté. Ne touchez plus aux vis — cliquez sur TERMINER.";
+                    couleur = BrosseVertClair;
+                    bouton = "✓  TERMINER — ALIGNEMENT RÉUSSI";
+                } else if (silence > SilenceAjustementSecondes) {
+                    texte = "⚠ TPPA ne donne plus de nouvelles depuis " + silence.ToString("0")
+                        + " s : il s'est arrêté (fenêtre TPPA fermée ? erreur en bas de N.I.N.A. ?). "
+                        + "Les chiffres ci-dessus ne bougent plus. Cliquez sur TERMINER, puis relancez l'alignement.";
+                    couleur = BrosseOrangeClair;
+                } else if (ageMesure > 30) {
+                    texte = "⏳ Pas de nouvelle mesure depuis " + ageMesure.ToString("0")
+                        + " s — attendez le prochain chiffre avant de retoucher les vis.";
+                    couleur = BrosseOrangeClair;
+                } else {
+                    texte = "Mesure reçue il y a " + ageMesure.ToString("0") + " s";
+                }
+            }
+
+            if (texte != FraicheurTexte) { FraicheurTexte = texte; RaisePropertyChanged(nameof(FraicheurTexte)); }
+            if (!ReferenceEquals(couleur, CouleurFraicheur)) { CouleurFraicheur = couleur; RaisePropertyChanged(nameof(CouleurFraicheur)); }
+            if (bouton != TexteBoutonTerminer) { TexteBoutonTerminer = bouton; RaisePropertyChanged(nameof(TexteBoutonTerminer)); }
         }
 
         /// <summary>
@@ -994,6 +1215,7 @@ namespace ModeDebutant.AlignementPolaire {
             double azimut = azimutDeg * 60.0;
             double altitude = altitudeDeg * 60.0;
             double total = Math.Abs(totalDeg * 60.0);
+            derniereErreurArcmin = total;
 
             // Hémisphère : au sud de l'équateur, la consigne haut/bas s'inverse
             // (même logique exacte que dans le code de TPPA)
@@ -1087,29 +1309,18 @@ namespace ModeDebutant.AlignementPolaire {
         ///    convertie en secondes d'arc — 206265″ par radian)
         /// </summary>
         private void MettreAJourDerive(double erreurArcmin) {
-            double focale = profileService.ActiveProfile.TelescopeSettings.FocalLength;   // mm
-            double pixel = profileService.ActiveProfile.CameraSettings.PixelSize;         // µm
-
-            // Rappel : NaN répond FAUX à toute comparaison, on le teste à part
-            if (double.IsNaN(focale) || focale <= 0 || double.IsNaN(pixel) || pixel <= 0) {
+            if (!CalculerFile(erreurArcmin, out double derivePixels, out double pose, out _)) {
                 DeriveTexte = "";
                 DeriveVisible = false;
                 return;
             }
 
-            double pose = PoseReferenceSecondes;
-            if (double.IsNaN(pose) || pose <= 0) { pose = 60.0; }
-
-            double echelle = 206.265 * pixel / focale;               // ″ par pixel
-            double deriveArcsec = 0.0043752 * erreurArcmin * pose;   // ″ sur la pose
-            double derivePixels = deriveArcsec / echelle;
-
             string verdict;
             if (derivePixels < 0.5) {
                 verdict = "invisible — c'est déjà bon"; CouleurDerive = BrosseVert;
-            } else if (derivePixels < 1.5) {
+            } else if (derivePixels < SeuilFileInvisible) {
                 verdict = "sans conséquence — vous pouvez arrêter"; CouleurDerive = BrosseVert;
-            } else if (derivePixels < 3.0) {
+            } else if (derivePixels < SeuilFileVisible) {
                 verdict = "léger filé, encore acceptable"; CouleurDerive = BrosseOrange;
             } else {
                 verdict = "filé visible, continuez à régler"; CouleurDerive = BrosseRouge;
@@ -1120,6 +1331,63 @@ namespace ModeDebutant.AlignementPolaire {
                 + pose.ToString("0", CultureInfo.InvariantCulture) + " s"
                 + Environment.NewLine + verdict;
             DeriveVisible = true;
+        }
+
+        // En dessous de 1,5 pixel le filé ne se voit pas ; au-delà de 3, il se voit.
+        private const double SeuilFileInvisible = 1.5;
+        private const double SeuilFileVisible = 3.0;
+
+        // Dérive (″) = 0,0043752 × erreur(′) × durée(s) — voir plus haut
+        private const double DeriveParArcminSeconde = 0.0043752;
+
+        /// <summary>
+        /// Le filé (en pixels) que donne une erreur d'alignement sur la pose
+        /// de référence. Faux si la focale ou la taille des pixels manquent.
+        /// </summary>
+        private bool CalculerFile(double erreurArcmin, out double pixels, out double pose, out double arcsecParPixel) {
+            pixels = 0; arcsecParPixel = 0;
+            pose = PoseReferenceSecondes;
+            if (double.IsNaN(pose) || pose <= 0) { pose = 60.0; }
+
+            double focale = profileService.ActiveProfile.TelescopeSettings.FocalLength;   // mm
+            double pixel = profileService.ActiveProfile.CameraSettings.PixelSize;         // µm
+
+            // Rappel : NaN répond FAUX à toute comparaison, on le teste à part
+            if (double.IsNaN(focale) || focale <= 0 || double.IsNaN(pixel) || pixel <= 0) { return false; }
+
+            arcsecParPixel = 206.265 * pixel / focale;                              // ″ par pixel
+            pixels = DeriveParArcminSeconde * erreurArcmin * pose / arcsecParPixel; // pixels sur la pose
+            return true;
+        }
+
+        /// <summary>
+        /// Sous le curseur « Précision visée » : ce que ce choix donne en
+        /// pixels de filé avec VOTRE matériel et VOTRE pose — et, si c'est
+        /// trop, la valeur à viser. La minute d'arc ne parle à personne ;
+        /// le pixel, si. (Vide tant que focale et pixels ne sont pas connus.)
+        /// </summary>
+        public string ToleranceEffetTexte {
+            get {
+                if (!CalculerFile(ToleranceArcmin, out double pixels, out double pose, out double echelle)) { return ""; }
+
+                string debut = "→ Avec votre matériel, " + ToleranceArcmin.ToString("0.#") + "′ d'erreur = "
+                    + pixels.ToString("0.0") + (pixels >= 2 ? " pixels" : " pixel") + " de filé sur une pose de "
+                    + pose.ToString("0") + " s : ";
+                if (pixels < SeuilFileInvisible) { return debut + "invisible ✔"; }
+
+                // La plus grande erreur qui reste sous le seuil invisible
+                // (le curseur ne descend pas sous 0,5′)
+                double viser = Math.Max(0.5, Math.Floor(SeuilFileInvisible * echelle / (DeriveParArcminSeconde * pose) * 2) / 2);
+                return debut + (pixels < SeuilFileVisible ? "léger filé." : "filé visible ⚠")
+                    + " Pour qu'il disparaisse, visez " + viser.ToString("0.#") + "′ ou moins (ou des poses plus courtes).";
+            }
+        }
+
+        public Brush CouleurToleranceEffet {
+            get {
+                if (!CalculerFile(ToleranceArcmin, out double pixels, out _, out _)) { return BrosseGrisClair; }
+                return pixels < SeuilFileInvisible ? BrosseVertClair : BrosseOrangeClair;
+            }
         }
 
         // ------------------------------------------------------------------
@@ -1152,17 +1420,37 @@ namespace ModeDebutant.AlignementPolaire {
             // 20′ par défaut : à courte focale, c'est invisible sur les poses
             // (voir MettreAJourDerive). 1′ faisait perdre 30 min par séance.
             get => reglages.GetValueDouble(nameof(ToleranceArcmin), 20.0);
-            set { reglages.SetValueDouble(nameof(ToleranceArcmin), value); RaisePropertyChanged(); }
+            set {
+                reglages.SetValueDouble(nameof(ToleranceArcmin), value);
+                RaisePropertyChanged();
+                RaisePropertyChanged(nameof(ToleranceEffetTexte));
+                RaisePropertyChanged(nameof(CouleurToleranceEffet));
+            }
         }
 
         /// <summary>
         /// Durée de la pose que vous ferez réellement cette nuit (s). Sert
         /// uniquement à traduire l'erreur d'alignement en pixels de filé —
-        /// le seul chiffre qui dise si c'est « assez bon ». 60 s par défaut.
+        /// le seul chiffre qui dise si c'est « assez bon ».
+        /// Tant que vous n'avez rien saisi ici, c'est la pose réglée dans le
+        /// Séquenceur simplifié qui sert (même coffre à réglages) : une chose
+        /// de moins à recopier. À défaut, 60 s.
         /// </summary>
         public double PoseReferenceSecondes {
-            get => reglages.GetValueDouble(nameof(PoseReferenceSecondes), 60.0);
-            set { reglages.SetValueDouble(nameof(PoseReferenceSecondes), value); RaisePropertyChanged(); }
+            get {
+                double memorisee = reglages.GetValueDouble(nameof(PoseReferenceSecondes), double.NaN);
+                if (!double.IsNaN(memorisee) && memorisee > 0) { return memorisee; }
+                if (VersDouble(reglages.GetValueString("PoseSecondesTexte", "")) is double duSequenceur && duSequenceur > 0) {
+                    return duSequenceur;
+                }
+                return 60.0;
+            }
+            set {
+                reglages.SetValueDouble(nameof(PoseReferenceSecondes), value);
+                RaisePropertyChanged();
+                RaisePropertyChanged(nameof(ToleranceEffetTexte));
+                RaisePropertyChanged(nameof(CouleurToleranceEffet));
+            }
         }
 
         public string PoseReferenceTexte {
@@ -1229,7 +1517,20 @@ namespace ModeDebutant.AlignementPolaire {
         public ICommand DemarrerCommand { get; }
         public ICommand ArreterCommand { get; }
 
-        private async void Demarrer() {
+        // Un seul démarrage à la fois (le déparquage prend quelques secondes :
+        // un second clic pendant ce temps ne doit rien relancer)
+        private bool demarrageEnCours;
+
+        private async Task Demarrer() {
+            if (phase != Phase.Attente || modeReglage || demarrageEnCours) { return; }
+
+            // Un test de la monture la fait déjà bouger : pas deux pilotes à la fois
+            if (TestChargeEnCours || VerificationEnCours) {
+                Avertissement = "⚠ Un test de la monture est en cours. Attendez qu'il se termine (ou arrêtez-le dans son onglet) avant de démarrer l'alignement.";
+                RaisePropertyChanged(nameof(Avertissement));
+                return;
+            }
+
             // Contrôles avant de lancer quoi que ce soit : c'est plus clair
             // qu'un blocage silencieux ou une bulle d'erreur discrète
             if (!cameraMediator.GetInfo().Connected) {
@@ -1243,13 +1544,9 @@ namespace ModeDebutant.AlignementPolaire {
                 RaisePropertyChanged(nameof(Avertissement));
                 return;
             }
-            // Une monture "parquée" est verrouillée en position repos :
-            // elle refusera de bouger et TPPA échouera sans photo
-            if (monture.Connected && monture.AtPark) {
-                Avertissement = "⚠ La monture est parquée (position repos). Déparquez-la : onglet Équipement > Monture, bouton « Unpark », puis revenez cliquer sur Démarrer.";
-                RaisePropertyChanged(nameof(Avertissement));
-                return;
-            }
+            // (La monture parquée est traitée plus bas, une fois tous les
+            // contrôles passés : on ne la déparque pas pour rien.)
+
             // TPPA résout chaque photo par astrométrie. N.I.N.A. calcule la
             // taille du champ à partir de la focale ET de la taille de pixel :
             // si l'une des deux manque, le solveur cherche à la mauvaise
@@ -1268,42 +1565,75 @@ namespace ModeDebutant.AlignementPolaire {
                 return;
             }
 
-            Avertissement = "";
-            DetailTechnique = "";
-            tppaADonneSigneDeVie = false;
-            echecsConsecutifs = 0;
-            suiviRemisCetteFois = false;
-            SuiviRemisTexte = "";
-            // Pendant les mesures, TPPA fait tourner la monture lui-même :
-            // une surveillance restée active ne doit pas s'en mêler
-            try { surveillanceSuivi?.Cancel(); } catch { }
-            demarreLe = DateTime.UtcNow;
-            phase = Phase.Mesure;
-            NotifierToutChange();
+            // Une monture « parquée » est verrouillée en position repos : elle
+            // refuserait de bouger et TPPA échouerait sans photo. Avant, il
+            // fallait aller la déparquer dans l'onglet Équipement ; on le fait
+            // maintenant ici — vous venez de demander qu'elle travaille.
+            demarrageEnCours = true;
+            try {
+                if (monture.Connected && monture.AtPark) {
+                    Avertissement = "⏳ La monture était parquée : déparquage en cours…";
+                    RaisePropertyChanged(nameof(Avertissement));
+                    if (!await DeparquerMonture()) {
+                        Avertissement = "⚠ La monture est parquée (position repos) et n'a pas pu être déparquée automatiquement. Déparquez-la : onglet Équipement > Monture, bouton « Unpark », puis revenez cliquer sur Démarrer.";
+                        RaisePropertyChanged(nameof(Avertissement));
+                        return;
+                    }
+                }
 
-            // Le "bon de commande" pour TPPA : les 3 options principales
-            // toujours transmises, les réglages avancés seulement s'ils
-            // ont été remplis (null = TPPA garde son réglage habituel)
-            var contenu = new ContenuDemarrage {
-                ManualMode = !MontureGoto,
-                StopTrackingWhenDone = false,
-                StartFromCurrentPosition = DemarrerSurPlace,
-                AlignmentTolerance = ToleranceArcmin,
-                ExposureTime = VersDouble(PoseTexte),
-                Gain = VersEntier(GainTexte),
-                Offset = VersEntier(OffsetTexte),
-                Binning = VersPetitEntier(BinningTexte),
-                Filter = string.IsNullOrWhiteSpace(FiltreTexte) ? null : FiltreTexte.Trim(),
-                SearchRadius = VersDouble(RayonRechercheTexte),
-                TargetDistance = VersEntier(DistanceTexte),
-                MoveRate = VersEntier(VitesseTexte),
-                EastDirection = SensDeplacementIndex == 0 ? null : (object)(SensDeplacementIndex == 1)
-            };
+                Avertissement = "";
+                DetailTechnique = "";
+                tppaADonneSigneDeVie = false;
+                echecsConsecutifs = 0;
+                suiviRemisCetteFois = false;
+                SuiviRemisTexte = "";
+                derniereMesureLe = DateTime.MinValue;
+                derniereErreurArcmin = double.NaN;
+                // Pendant les mesures, TPPA fait tourner la monture lui-même :
+                // une surveillance restée active ne doit pas s'en mêler
+                try { surveillanceSuivi?.Cancel(); } catch { }
+                demarreLe = DateTime.UtcNow;
+                dernierSigneTppa = demarreLe;
+                phase = Phase.Mesure;
+                NotifierToutChange();
 
-            await messageBroker.Publish(new MessageDemarrerAlignement(contenu));
+                // Le "bon de commande" pour TPPA : les 3 options principales
+                // toujours transmises, les réglages avancés seulement s'ils
+                // ont été remplis (null = TPPA garde son réglage habituel)
+                var contenu = new ContenuDemarrage {
+                    ManualMode = !MontureGoto,
+                    StopTrackingWhenDone = false,
+                    StartFromCurrentPosition = DemarrerSurPlace,
+                    AlignmentTolerance = ToleranceArcmin,
+                    ExposureTime = VersDouble(PoseTexte),
+                    Gain = VersEntier(GainTexte),
+                    Offset = VersEntier(OffsetTexte),
+                    Binning = VersPetitEntier(BinningTexte),
+                    Filter = string.IsNullOrWhiteSpace(FiltreTexte) ? null : FiltreTexte.Trim(),
+                    SearchRadius = VersDouble(RayonRechercheTexte),
+                    TargetDistance = VersEntier(DistanceTexte),
+                    MoveRate = VersEntier(VitesseTexte),
+                    EastDirection = SensDeplacementIndex == 0 ? null : (object)(SensDeplacementIndex == 1)
+                };
+
+                try {
+                    // TPPA lance sa routine en tâche de fond et rend la main
+                    // aussitôt (vérifié dans son code) : ce « await » ne dure
+                    // qu'un instant, et une erreur ici veut dire que la
+                    // commande n'est PAS partie.
+                    await messageBroker.Publish(new MessageDemarrerAlignement(contenu));
+                } catch (Exception ex) {
+                    Logger.Error(ex);
+                    phase = Phase.Attente;
+                    Avertissement = "⚠ Impossible de lancer TPPA : " + ex.Message;
+                    NotifierToutChange();
+                }
+            } finally {
+                demarrageEnCours = false;
+            }
         }
 
-        private async void Arreter() {
+        private async Task Arreter() {
             phase = Phase.Attente;
             Avertissement = "";
             DetailTechnique = "";
@@ -1311,7 +1641,7 @@ namespace ModeDebutant.AlignementPolaire {
             try {
                 await messageBroker.Publish(new MessageArreterAlignement());
             } catch (Exception ex) {
-                // async void : une exception non rattrapée ici ferait tomber N.I.N.A.
+                Logger.Error(ex);
                 Avertissement = "⚠ Impossible de prévenir TPPA : " + ex.Message;
                 NotifierToutChange();
             }
@@ -1757,7 +2087,7 @@ namespace ModeDebutant.AlignementPolaire {
                             new PrepareImageParameters(true, false), arretTestCharge.Token, null);
 
                         var analyse = rendu?.RawImageData?.StarDetectionAnalysis;
-                        if (analyse == null || analyse.DetectedStars <= 0) {
+                        if (rendu != null && (analyse == null || analyse.DetectedStars <= 0)) {
                             var bis = await rendu.DetectStars(false, StarSensitivityEnum.Normal, NoiseReductionEnum.None);
                             analyse = bis?.RawImageData?.StarDetectionAnalysis;
                         }
@@ -1890,23 +2220,5 @@ namespace ModeDebutant.AlignementPolaire {
             brosse.Freeze();
             return brosse;
         }
-    }
-
-    /// <summary>
-    /// Une commande minimale pour relier un bouton de l'écran à une action C#.
-    /// (WPF impose ce petit emballage appelé ICommand.)
-    /// </summary>
-    public class CommandeSimple : ICommand {
-        private readonly Action action;
-
-        public CommandeSimple(Action action) {
-            this.action = action;
-        }
-
-        public event EventHandler CanExecuteChanged { add { } remove { } }
-
-        public bool CanExecute(object parameter) => true;
-
-        public void Execute(object parameter) => action();
     }
 }

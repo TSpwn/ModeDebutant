@@ -46,6 +46,8 @@ début de soirée.
 « ✓ immobile, suivi actif », « ■ suivi coupé », « ⏸ PARQUÉE ». Répond au doute classique
 « est-ce que ça bouge ou c'est planté ? », y compris après un Stop. Le mouvement est détecté par
 le pilote **et** par le changement réel de position (certains pilotes déclarent mal leur état).
+Quand c'est à vous d'agir, le geste est sur la même ligne : bouton **Déparquer** si elle est
+parquée, bouton **▶ Remettre le suivi** s'il est coupé (cachés pendant un alignement ou un test).
 
 **📍 Votre position d'observation** (en haut de l'écran d'attente)
 | Élément | À quoi ça sert |
@@ -59,32 +61,46 @@ le pilote **et** par le changement réel de position (certains pilotes déclaren
 **🔭 Votre matériel** — focale, ouverture (tapez le rapport f/ de votre objectif, ex. « 2,8 »,
 **ou** le diamètre en mm de votre tube, ex. « 72 ») et taille de pixel de la caméra. Le panneau
 en déduit votre échantillonnage (″/pixel) et votre champ de vision — dont se servent le cadrage
-et les suggestions de cibles du séquenceur. Alerte si la focale n'est pas renseignée.
+et les suggestions de cibles du séquenceur. Alerte si la focale n'est pas renseignée. La carte
+se met à jour toute seule quand la caméra se connecte ou que le profil change.
 
 **🔍 La mise au point** (à faire **avant** d'aligner : TPPA a besoin d'étoiles nettes) — visez
 une étoile brillante, lancez, et le panneau prend une photo toutes les quelques secondes en
 affichant la netteté (HFR) **en chiffres géants** avec une flèche de tendance : « ↘ ça
 s'améliore, continuez dans le même sens », « ↗ ça se dégrade, tournez dans l'autre sens »,
-« → stable et proche de votre record : c'est très bon ». Les photos de réglage ne sont pas
-enregistrées. (Avec un masque de Bahtinov : servez-vous de la vignette, et ignorez le chiffre
-HFR que les aigrettes faussent.)
+« → stable et proche de votre record : c'est très bon ». Sous le chiffre, les six dernières
+mesures (« 2,81 → 2,60 → 2,41 ») montrent la tendance d'un coup d'œil ; en dessous de 5 %
+d'écart entre deux photos, l'écran dit « stable » (c'est la turbulence, pas votre molette).
+Les photos de réglage ne sont pas enregistrées. (Avec un masque de Bahtinov : servez-vous de la
+vignette, et ignorez le chiffre HFR que les aigrettes faussent.)
 
 **Options de démarrage**
 | Option | Défaut | Explication |
 |---|---|---|
 | Ma monture bouge toute seule (GoTo) | ON | OFF = c'est vous qui tournez la monture à la main entre les photos |
 | Démarrer sur place | OFF | ON = mesurer là où pointe le télescope ; OFF = TPPA va d'abord à son point de départ |
-| Précision visée | 1,0′ | Sous ce seuil, l'alignement est déclaré terminé et s'arrête seul (1′ est très bien pour débuter) |
+| Précision visée | 20′ | Sous ce seuil, l'alignement est déclaré terminé et s'arrête seul. Sous le curseur, le panneau dit ce que ce choix donne **en pixels de filé avec votre matériel et votre pose** (« 20′ = 0,7 pixel sur 60 s : invisible ✔ ») et, si c'est trop, la valeur à viser |
+| Pose que vous ferez cette nuit | celle du séquenceur | Sert uniquement à ce calcul de filé. Tant que vous n'y touchez pas, c'est la pose réglée dans le Séquenceur simplifié |
 | 🔧 Tous les réglages | vides | Pose, gain, offset, binning, filtre, rayon de recherche, rotation, vitesse, sens Est/Ouest — vide = réglage TPPA conservé |
 
-**Pendant l'ajustement** : un gros cadran coloré (erreur totale + échelle Parfait / Presque /
-Un peu / Beaucoup / Énormément), et deux cartes de vis — une seule flèche active à la fois :
+**Pendant l'ajustement** : un gros cadran coloré (erreur totale), puis **le chiffre qui dit
+quand s'arrêter** — le filé en pixels sur votre pose (« 0,7 pixel de filé sur une pose de 60 s —
+sans conséquence, vous pouvez arrêter ») — et deux cartes de vis, toujours lisibles toutes les
+deux, celle à corriger en premier entourée en jaune :
 - « Vis du bas (gauche-droite) » = les molettes d'azimut de la base ;
 - « Vis du haut (monter-descendre) » = la vis de latitude.
 
-Tournez doucement, les chiffres se remettent à jour à chaque photo. Vignette + comptage
-d'étoiles + netteté (HFR) pour surveiller la qualité. Garde-fous : caméra/monture connectées,
-monture non parquée, chien de garde si TPPA ne répond pas.
+Tournez doucement, les chiffres se remettent à jour à chaque photo. Une ligne dit **si les
+chiffres sont frais** (« Mesure reçue il y a 4 s », ou « ⏳ pas de nouvelle mesure depuis 35 s —
+attendez avant de retoucher les vis »). Quand l'objectif est atteint et confirmé, elle annonce
+que TPPA a terminé et le bouton devient « ✓ TERMINER — ALIGNEMENT RÉUSSI ». Vignette + comptage
+d'étoiles + netteté (HFR) pour surveiller la qualité.
+
+**Garde-fous** : caméra/monture connectées, focale et pixels renseignés, **monture déparquée
+toute seule au démarrage**, pas de démarrage pendant un test de la monture. Chien de garde :
+TPPA muet au départ, TPPA qui s'arrête en route (il ne prévient pas : c'est son silence qui est
+détecté), astrométrie qui échoue en boucle — l'alerte s'affiche aussi pendant l'ajustement.
+À la fin, le suivi sidéral que TPPA coupe est remis en marche automatiquement.
 
 ---
 
@@ -102,8 +118,9 @@ prêt — réglez les lignes rouges ».
 bilan…) en conservant vos réglages. **📊 Revoir le bilan de la dernière série** juste en dessous.
 
 **☁️ Météo de la nuit** (bandeau d'info) — couverture nuageuse heure par heure pour chez vous :
-« Ciel dégagé de 22 h à 2 h, nuageux le reste de la nuit » + frise `21h☀ 22h🌤 23h⛅ 0h☁`.
-Bouton ⟳ pour actualiser. (Sans Internet, le bandeau disparaît.)
+« Ciel dégagé de 22 h à 2 h, nuageux le reste de la nuit » + frise `21h★ 22h★ 23h☆ 0h☁`
+(★ dégagé · ☆ voilé · ☁ nuageux · ☁☁ couvert). Rechargée toute seule toutes les 30 minutes,
+bouton ⟳ pour forcer. (Sans Internet, le bandeau disparaît.)
 
 **1 · La cible** *(facultatif : sans cible, on photographie là où pointe le télescope)*
 | Élément | Explication |
@@ -111,7 +128,8 @@ Bouton ⟳ pour actualiser. (Sans Internet, le bandeau disparaît.)
 | Champ + 🔍 Chercher | Tapez « M31 », « NGC 7000 », « Andromeda »… La liste montre magnitude et visibilité (✅ à 32° de haut / 🚫 sous l'horizon) |
 | 🌌 Proposer des cibles pour ce soir | Les 5 meilleures cibles du moment **pour votre position et votre matériel** : assez brillantes et étendues pour débuter, hautes plusieurs heures, loin de la Lune si elle est brillante, et qui tiennent dans votre cadre. « 🌟 au mieux 62° vers 23h · 🖼 remplit superbement votre cadre » |
 | Conseils de cadrage | Chaque objet (recherche comme suggestions) est comparé à **votre** champ : « 🖼 remplit superbement », « belle taille », « ⚠ déborde de votre cadre — visez le cœur », « ⚠ minuscule (timbre-poste) » |
-| 🔭 Pointer le télescope | GoTo sur la cible choisie (vérifie : monture connectée, déparquée, cible au-dessus de l'horizon) |
+| 🔭 Pointer le télescope | GoTo sur la cible choisie. La visibilité est recalculée **à l'instant du clic** (pas celle de la recherche, qui peut dater d'une heure), la monture est **déparquée toute seule**, et un bouton « ⏹ Annuler le pointage » arrête le télescope en route |
+| 🪟 Ma fenêtre de ciel | Pour un balcon, une terrasse, une cour : décrivez le morceau de ciel que vous voyez (azimut du bord gauche et du bord droit, hauteur mini et maxi). Les suggestions ne proposent alors que ce qui **passe dans la fenêtre** cette nuit (« 🪟 dans votre fenêtre à partir de 22h10, jusqu'à 0h40 (2 h 30) »), la recherche l'indique pour chaque objet, et le pointage refuse une cible hors fenêtre |
 
 **2 · La série de photos**
 | Réglage | Défaut | Explication |
@@ -126,6 +144,8 @@ Bouton ⟳ pour actualiser. (Sans Internet, le bandeau disparaît.)
 | 🔧 Tous les réglages | — | Offset, binning, filtre (nom exact), dithering toutes les X photos, nombre de darks |
 
 La **durée totale estimée** s'affiche en direct (« environ 1 h 05, fin vers 23 h 40 »).
+La touche Entrée lance la recherche ; le bouton vert reste **fixé en bas du panneau**, toujours
+visible quelle que soit la longueur de l'écran.
 
 **📱 Alertes sur le téléphone** *(en option, à régler une seule fois)*
 1. Installez l'application gratuite **ntfy** (Android/iPhone).
@@ -140,31 +160,43 @@ vous le savez depuis le canapé.
 
 **▶ LANCER LA SÉRIE** — le plugin fabrique une **vraie séquence dans le séquenceur avancé** de
 N.I.N.A. et la lance (bouton « voir le détail » pour apprendre comment c'est construit).
-Garde-fous avant départ : caméra connectée, monture non parquée, pas de séquence déjà en cours,
-puis les quatre pièges de la nuit (premier clic = la liste, second clic = on y va quand même) :
-**météo** (≥ 70 % de nuages avant la fin), **aube** (le Soleil sera trop haut à l'heure de fin —
-les dernières photos seraient délavées), **cible qui se couche** (sous l'horizon ou sous 20° en
-fin de série) et **espace disque** (poids estimé de la série contre la place restante).
+Contrôles bloquants : caméra connectée, pas de séquence déjà en cours, pas de pointage en cours.
+La monture parquée n'est plus un blocage : la séquence commence par la déparquer.
+Puis les pièges de la nuit — la liste s'affiche au-dessus du bouton, qui devient « ▶ LANCER
+QUAND MÊME » (un double-clic trop rapide ne passe pas outre, et la liste est redemandée si elle
+change) : **météo** (≥ 70 % de nuages avant la fin), **aube** (le Soleil sera trop haut à
+l'heure de fin), **cible qui se couche** (sous l'horizon ou sous 20° en fin de série),
+**fenêtre de ciel** (la cible en sort avant la fin : « il y a le temps pour environ 34 photos ») et
+**espace disque**. Si la cible vient d'être centrée (moins de 10 minutes, monture restée dessus),
+le centrage de départ n'est pas refait.
 
-**Pendant la série** : « Photo 12 sur 30 », barre de progression, temps restant et heure de fin,
-vignette de la dernière photo, « ⭐ 543 étoiles · HFR 2,1 » et le **verdict automatique** :
+**Pendant la série** : « Photo 12 sur 30 » — le compte des photos **réellement prises** (une
+pose ratée ne compte pas, la série la refait) —, barre de progression, temps restant calculé sur
+la cadence **mesurée** (téléchargement et dithering compris), vignette de la dernière photo,
+« ⭐ 543 étoiles · HFR 2,1 » et le **verdict automatique** :
 - ✅ Photo validée — netteté stable, étoiles au rendez-vous ;
-- ⚠ Mise au point à revoir — le HFR dépasse de 30 % le meilleur de la série ;
+- ⚠ Mise au point à revoir — le HFR dépasse de 30 % celui de vos meilleures photos ;
 - ⚠ Moins d'étoiles — nuages ou buée probables ;
 - ❌ Aucune étoile — bouchon ? gros souci ?
 
-Le verdict se calibre sur **votre** série (pas de seuil universel). Boutons : ■ ARRÊTER,
+Le verdict se calibre sur **votre** série (la médiane de vos cinq meilleures photos : une seule
+photo exceptionnelle ne fausse plus tout le reste). Deux alarmes, à l'écran et sur le
+téléphone : **plus rien n'avance** depuis trop longtemps (câble, pilote, monture bloquée), et
+**la caméra ne prend plus de photos** (trois poses ratées de suite : la série s'arrête
+proprement et le dit, au lieu d'annoncer « série terminée »). Boutons : ■ ARRÊTER (fixé en bas),
 📊 bilan provisoire (s'ouvre dans le navigateur), voir le séquenceur avancé.
 
 **🌡️ Les darks** (si activés) — quand les photos se terminent, le panneau demande de **couvrir
 le télescope** (+ alerte téléphone), explique à quoi servent les darks, puis enchaîne une série
 identique (même pose/gain/offset/binning, type DARK). 15 darks suffisent, quel que soit le
-nombre de photos. « Non merci » pour sauter.
+nombre de photos. « Non merci » pour sauter. Ils sont proposés **aussi quand vous arrêtez la
+série avant la fin** (c'est justement là qu'on les oubliait), dès qu'au moins une photo est prise.
 
 **📊 Le bilan de nuit** — écrit automatiquement à côté des photos (`Bilan 2026-07-19 2130 M 31.html`) :
 récolte (photos × pose = exposition totale, darks, gain), qualité (validées / à surveiller /
 sans étoiles, HFR meilleur-moyen-pire), **courbe de netteté de la nuit**, et guide d'empilement
-Siril en 4 étapes.
+Siril en 4 étapes. L'écran de fin affiche le dossier **réel** des photos et un bouton
+« 📂 Ouvrir le dossier des photos ».
 
 ---
 
@@ -177,7 +209,9 @@ Siril en 4 étapes.
 | « Position non réglée (0°, 0°) » | Carte 📍 → « Me localiser par Internet » ou « Modifier à la main » |
 | Pas de notification d'essai | Même nom de canal des deux côtés ? Internet ? Notifications autorisées pour l'app ntfy ? |
 | Pas de météo / pas de ville | Pas d'Internet — tout le reste fonctionne normalement |
-| « ⚠ TPPA ne répond pas » | Regardez les bulles d'erreur en bas de N.I.N.A. (matériel déconnecté ?) |
+| « ⚠ TPPA ne répond pas » / « ne donne plus de nouvelles » | Regardez les bulles d'erreur en bas de N.I.N.A. (matériel déconnecté ?), cliquez sur Annuler ou Terminer, puis relancez |
+| « ⚠ Aucune nouvelle photo depuis N minutes » pendant une série | La caméra ou la monture ne répond plus : regardez le séquenceur avancé et les bulles d'erreur ; ■ ARRÊTER puis relancer |
+| Aucune suggestion avec la fenêtre de ciel | Fenêtre trop étroite pour cette nuit : vérifiez les azimuts (bord gauche → bord droit, dans le sens des aiguilles d'une montre) ou désactivez-la |
 
 ---
 
@@ -200,21 +234,33 @@ Compilation : `dotnet build -c Release` (N.I.N.A. doit être fermé, sinon la DL
 ```
 ModeDebutant/
 ├── ModeDebutant.csproj              Projet SDK .NET 8 WPF + cible MSBuild "DeployToNina"
+│                                    (désactivable : -p:DeployToNina=false = compiler sans installer)
 ├── Properties/AssemblyInfo.cs       Manifeste du plugin (GUID 3d87e151-d363-4708-bce9-5db3356abccc,
-│                                    nom "Mode Debutant", version 0.1.0.0, métadonnées N.I.N.A.)
+│                                    nom "Mode Debutant", version, métadonnées N.I.N.A.)
 ├── ModeDebutantPlugin.cs            Point d'entrée : [Export(IPluginManifest)], hérite PluginBase
 │                                    (les métadonnées sont lues automatiquement dans AssemblyInfo)
-├── Options.xaml / .cs               Page d'options du plugin (onglet Plugins) — placeholder
+├── Options.xaml / .cs               Page du plugin dans l'onglet Plugins : mode d'emploi court
 │                                    DataTemplate "Mode Debutant_Options", [Export(ResourceDictionary)]
+├── Commandes.cs                     CommandeSimple / CommandeAsync, communes aux deux panneaux :
+│                                    toute exception d'un clic part au journal + en notification
+├── Calculs.cs                       Calculs purs, sans N.I.N.A. (hauteur/azimut, fenêtre de ciel,
+│                                    médianes de référence du verdict) — testables seuls
+├── AideImage.cs                     Vignette : ré-étirement de l'image (voir plus bas)
 ├── AlignementPolaire/
 │   ├── AlignementPolaireDockableVM.cs           ViewModel du panneau (toute la logique)
 │   ├── AlignementPolaireDockableTemplates.xaml  UI du panneau (DataTemplate
 │   │                                            "ModeDebutant.AlignementPolaire.AlignementPolaireDockableVM_Dockable")
 │   ├── AlignementPolaireDockableTemplates.xaml.cs  [Export(ResourceDictionary)]
-│   └── MessagesTppa.cs                          Messages sortants vers TPPA (IMessage)
+│   ├── MessagesTppa.cs                          Messages sortants vers TPPA (IMessage)
+│   ├── TestCharge.cs                            Test de la monture (alimentation, suivi réel)
+│   └── Controle.cs                              Une ligne de la vérification générale « Prêt ? »
 └── Sequenceur/
     ├── SequenceurDockableVM.cs                  ViewModel du panneau (recherche, GoTo, fabrication
-    │                                            de la séquence, avancement, bilan)
+    │                                            de la séquence, avancement, bilan) — classe partielle
+    ├── SequenceurFenetreCiel.cs                 « Ma fenêtre de ciel » + la nuit étudiée (crépuscule
+    │                                            réel → aube) pour les suggestions
+    ├── SequenceurSurveillance.cs                Compteur réel des photos, poses ratées, blocage,
+    │                                            dossier réel des images (ImageSaved)
     ├── SequenceurDockableTemplates.xaml         UI du panneau (DataTemplate
     │                                            "ModeDebutant.Sequenceur.SequenceurDockableVM_Dockable")
     └── SequenceurDockableTemplates.xaml.cs      [Export(ResourceDictionary)]
@@ -426,6 +472,60 @@ conclusions (topics, conventions de signes, TryGetValue) sont documentées ci-de
 - **Bilan de nuit** : rapport HTML à côté des photos (récolte, verdicts, HFR min/moy/max,
   courbe SVG, guide Siril), bouton d'ouverture dans l'écran de fin.
 
+## Version 0.6.0 (relecture complète, décembre 2026)
+
+Relecture de tout le plugin, mécanismes et écrans. **Compilé, mais non essayé sur le ciel** (la
+monture était en réparation) : voir « À valider » plus bas.
+
+**Séquenceur — corrigé**
+- **Compteur de photos réel.** `LoopCondition.CompletedIterations` avance aussi quand la pose
+  échoue (vérifié dans le code de N.I.N.A.) : une caméra débranchée donnait « 30 sur 30, série
+  terminée » sans une seule image. Le compte vient maintenant de `TakeExposure.ExposureCount` ;
+  un tour raté est rejoué (`Iterations` allongé d'autant) ; trois ratés de suite arrêtent la
+  série proprement, avec le bon message.
+- **Darks après un arrêt manuel** (ils n'étaient proposés qu'après une série complète).
+- **Bouton GO** : le « second clic = on y va quand même » se déclenchait sur un double-clic, et
+  ne redemandait rien si la liste des soucis changeait. Confirmation liée à la liste affichée
+  et à un délai de 1,5 s.
+- **Pointage** : visibilité recalculée à l'instant du clic, annulable (`StopSlew`), limité à
+  5 minutes, déparquage automatique.
+- **Verdict qualité** : référence = médiane des 5 meilleures photos, au lieu du record absolu
+  (une seule photo exceptionnelle rendait toutes les suivantes « à revoir »).
+- **Chien de garde de série** : plus aucune activité depuis max(15 min, 4 × pose + 5 min) →
+  alerte à l'écran et sur le téléphone.
+- Minuteurs d'écran protégés par try/catch, carnet de nuit verrouillé (il est écrit depuis un
+  thread de fond), tableau de bord redessiné seulement quand il change, météo rechargée toutes
+  les 30 minutes, temps restant calculé sur la cadence mesurée, dossier réel des images
+  (`IImageSaveMediator.ImageSaved`).
+
+**Séquenceur — ajouté**
+- **« Ma fenêtre de ciel »** (balcon, terrasse) : azimut gauche/droit + hauteur mini/maxi. Les
+  suggestions cherchent le plus long passage continu dans la fenêtre, entre le crépuscule réel
+  (Soleil sous −12°) et l'aube ; recherche, pointage et GO en tiennent compte.
+- Boutons GO / ARRÊTER fixés en bas du panneau, Entrée pour chercher, centrage de départ sauté
+  si la cible vient d'être centrée.
+
+**Alignement polaire — corrigé**
+- Commandes protégées (`Commandes.cs`) : `Demarrer` était un `async void` sans filet autour de
+  l'envoi à TPPA.
+- **Monture déparquée toute seule** au démarrage ; boutons « Déparquer » / « Remettre le suivi »
+  dans le bandeau.
+- **L'alerte n'était affichée que dans l'onglet « Aligner »** : « Commencer le réglage » sans
+  caméra ne montrait rien. Elle est maintenant sous les onglets, et aussi dans l'écran
+  d'ajustement (astrométrie qui échoue en boucle pendant qu'on tourne les vis).
+- **TPPA ne prévient pas quand il s'arrête** (aucun message sur le bus à la fin — vérifié dans
+  son code) : l'écran restait figé. Son silence est maintenant lu : « TPPA a confirmé
+  l'alignement » si l'objectif était atteint, alerte sinon ; âge de la dernière mesure affiché
+  en permanence pendant l'ajustement.
+- Un seul défilement (les `ScrollViewer` internes des onglets avalaient la molette), carte
+  matériel rafraîchie quand la caméra se connecte, pas de démarrage pendant un test de monture.
+
+**Alignement polaire — ajouté**
+- Sous « Précision visée » : l'effet réel en pixels de filé avec la focale, les pixels et la
+  pose, et la valeur à viser si c'est trop.
+- Pose de référence reprise du séquenceur tant qu'elle n'est pas saisie ; historique des six
+  derniers HFR dans l'aide à la mise au point (marge de bruit 5 % au lieu de 3 %).
+
 ## État et suite prévue
 - **Fait, testé de jour** : affichage des deux panneaux, options, persistance, alertes matériel
   (dont monture parquée), démarrage/annulation, alertes téléphone (essai), suggestions de cibles,
@@ -435,9 +535,12 @@ conclusions (topics, conventions de signes, TryGetValue) sont documentées ci-de
 - **À valider sur le ciel (séquenceur)** : recherche + GoTo réels, série complète GO → darks →
   bilan, avancement, dithering avec guidage, retournement au méridien, alertes en conditions
   réelles.
-- **Idées pour la suite** : centrage automatique sur la cible (plate-solving au GO), flats,
-  refroidissement caméra avant la série et réchauffage après, aide à la mise au point manuelle
-  (HFR en direct).
+- **À valider sur le ciel (v0.6.0)** : compteur réel et pose ratée rejouée (débrancher la caméra
+  en cours de série), darks après arrêt, annulation d'un pointage, fenêtre de ciel (suggestions
+  et heure de sortie), détection de la fin de TPPA, déparquage automatique des deux panneaux.
+- **Idées pour la suite** : assistant de flats (`AutoExposureFlat`), arrêt automatique de la
+  série quand la cible sort de la fenêtre de ciel (condition de boucle), test de réception de la
+  monture axe par axe, tests unitaires de `Calculs.cs`.
 
 ## Limites connues / risques assumés
 - Si TPPA change les noms de ses topics ou de ses propriétés de message dans une future version,
@@ -445,14 +548,16 @@ conclusions (topics, conventions de signes, TryGetValue) sont documentées ci-de
 - Les textes de statut relayés de TPPA (Capture, Solving…) restent en anglais.
 - Le comptage d'étoiles s'exécute sur toute image préparée pendant les phases actives, y compris
   une éventuelle capture manuelle simultanée (cas jugé marginal).
-- `async void` utilisé pour les handlers de commandes/événements (pattern WPF classique),
-  exceptions avalées volontairement dans le comptage d'étoiles.
+- `async void` ne subsiste que pour les handlers d'événements, chacun avec son try/catch ; les
+  commandes passent par `CommandeSimple` / `CommandeAsync` (`Commandes.cs`). Exceptions avalées
+  volontairement dans le comptage d'étoiles.
+- La fin de TPPA est déduite de son silence (30 s après une mesure sous la tolérance) : une
+  résolution astrométrique exceptionnellement lente peut l'annoncer un peu tôt — l'annonce
+  disparaît dès qu'un nouveau message arrive.
 - Le bouton GO **remplace** la séquence chargée dans l'onglet séquenceur avancé (comportement
   assumé de `SetAdvancedSequence` ; une séquence en cours d'exécution bloque le démarrage, mais
   une séquence simplement chargée est écrasée sans confirmation).
-- Le pointage est un GoTo simple, sans centrage par plate-solving : la cible peut être légèrement
-  décalée dans le champ (acceptable pour débuter ; le centrage automatique est une piste future).
-- L'estimation du temps restant utilise une marge fixe de 5 s/photo (téléchargement, dithering) :
-  purement indicative.
+- L'estimation de durée AVANT la série utilise une marge fixe par photo (téléchargement,
+  dithering) ; pendant la série, le temps restant suit la cadence réellement mesurée.
 - Si la validation N.I.N.A. de la séquence trouve des problèmes au démarrage, ses messages
   apparaissent dans l'interface N.I.N.A. en anglais (dialogues natifs).

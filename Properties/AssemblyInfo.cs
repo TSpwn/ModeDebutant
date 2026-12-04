@@ -11,8 +11,8 @@ using System.Runtime.InteropServices;
 [assembly: Guid("3d87e151-d363-4708-bce9-5db3356abccc")]
 
 // [OBLIGATOIRE] Version du plugin (à incrémenter à chaque nouvelle version)
-[assembly: AssemblyVersion("0.5.0.0")]
-[assembly: AssemblyFileVersion("0.5.0.0")]
+[assembly: AssemblyVersion("0.6.0.0")]
+[assembly: AssemblyFileVersion("0.6.0.0")]
 
 // [OBLIGATOIRE] Nom affiché dans la liste des plugins de N.I.N.A.
 [assembly: AssemblyTitle("Mode Debutant")]
@@ -39,17 +39,19 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyMetadata("LongDescription", @"Deux panneaux « débutant » dans l'onglet imagerie, tout en français, sans jargon :
 
 1. ALIGNEMENT POLAIRE SIMPLIFIÉ (nécessite le plugin TPPA)
-Lance la mesure en un clic, puis traduit les chiffres en consignes physiques : quelle vis tourner (bas ou haut), dans quel sens (grosses flèches), et une échelle simple (Parfait / Presque / Un peu / Beaucoup / Énormément) avec code couleur. S'arrête tout seul quand la précision visée est atteinte.
+Lance la mesure en un clic (monture déparquée toute seule), puis traduit les chiffres en consignes physiques : quelle vis tourner (bas ou haut), dans quel sens (grosses flèches), avec code couleur — et surtout ce que l'erreur donne en pixels de filé sur VOS poses, le seul chiffre qui dise quand s'arrêter. S'arrête tout seul quand la précision visée est atteinte, et remet le suivi sidéral que TPPA coupe.
+Avec aussi : aide à la mise au point à la main, test de la monture, et un contrôle général « Prêt ? » avant de lancer une série.
 
 2. SÉQUENCEUR SIMPLIFIÉ
 - Tapez le nom d'une cible (M31, NGC 7000…) : le plugin la trouve, dit si elle est visible, et pointe le télescope dessus.
+- « Ma fenêtre de ciel » : décrivez le morceau de ciel visible depuis votre balcon ou votre terrasse (de tel azimut à tel azimut, jusqu'à telle hauteur) ; les suggestions, la recherche et les avertissements en tiennent compte.
 - Trois réglages : nombre de photos, temps de pose, gain — et un gros bouton GO.
 - Le plugin fabrique alors une vraie séquence dans le séquenceur avancé de N.I.N.A. et la lance : dithering et retournement au méridien gérés automatiquement (ignorés si le matériel nécessaire n'est pas connecté).
-- Pendant la série : avancement (photo x sur N), temps restant, dernière photo à l'écran et verdict qualité automatique (✅ photo validée / ⚠ mise au point à revoir / ⚠ nuages ou buée probables).
+- Pendant la série : avancement (photos RÉELLEMENT prises sur N), temps restant mesuré, dernière photo à l'écran et verdict qualité automatique (✅ photo validée / ⚠ mise au point à revoir / ⚠ nuages ou buée probables). Si plus rien n'avance ou si la caméra ne répond plus, le plugin le dit (à l'écran et sur le téléphone) au lieu de laisser croire que tout va bien.
 - « Que photographier ce soir ? » : cinq cibles idéales calculées pour chez vous (hauteur, Lune, brillance).
 - Météo de la nuit intégrée (couverture nuageuse heure par heure) avec garde-fou avant de lancer une longue série.
 - Alertes sur votre téléphone (application gratuite ntfy) : série lancée, photo douteuse, série terminée.
-- Darks automatiques en fin de série : le plugin vous demande de couvrir le télescope, puis enchaîne tout seul.
+- Darks automatiques en fin de série, même si vous l'arrêtez avant la fin : le plugin vous demande de couvrir le télescope, puis enchaîne tout seul.
 - Bilan de nuit : un rapport HTML enregistré à côté des photos (qualité, courbe de netteté, guide Siril).
 - Une section « Tous les réglages » (offset, binning, filtre, fréquence du dithering, nombre de darks) pour aller plus loin, au besoin.
 

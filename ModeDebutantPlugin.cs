@@ -16,9 +16,12 @@ namespace ModeDebutant {
     ///   seule la carte d'identité écrite dans Properties\AssemblyInfo.cs
     ///   (nom, version, description...). Nous n'avons donc rien à recopier ici.
     ///
-    /// Pour l'instant la classe est vide : c'est le squelette de l'étape 1.
-    /// La logique TPPA (étape 3) et le séquenceur simplifié (étape 4)
-    /// viendront s'ajouter dans des fichiers séparés.
+    /// La classe est vide, et c'est voulu : tout le plugin vit dans ses
+    /// deux panneaux, que N.I.N.A. découvre de la même façon (prise
+    /// [Export(typeof(IDockableVM))]) :
+    ///   - AlignementPolaire\  : l'alignement polaire guidé (pilote TPPA) ;
+    ///   - Sequenceur\         : le séquenceur simplifié.
+    /// Commandes.cs et Calculs.cs sont partagés par les deux.
     /// </summary>
     [Export(typeof(IPluginManifest))]
     public class ModeDebutantPlugin : PluginBase {
