@@ -129,7 +129,7 @@ disappears.)
 | 🌌 Suggest tonight's targets | The 5 best targets right now **for your location and your gear**: bright and large enough for beginners, high for several hours, away from a bright Moon, and a good fit for your frame. "🌟 best 62° around 23h · 🖼 fills your frame nicely" |
 | Framing advice | Every object (search results and suggestions alike) is compared to **your** field of view: "🖼 fills your frame nicely", "good size", "⚠ larger than your frame — aim for the core", "⚠ tiny (postage stamp)" |
 | 🔭 Point the telescope | GoTo + plate-solve centering on the selected target. Visibility is recomputed **at click time** (not the search result's, which may be an hour old), the mount is **unparked automatically**, and a "⏹ Cancel pointing" button stops the scope midway |
-| 🪟 My sky window | For a balcony, a terrace, a courtyard: describe the patch of sky you can see (azimuth of its left and right edges, min and max altitude). Suggestions then only list what **crosses that window** tonight ("🪟 in your window from 22h10 until 0h40 (2 h 30)"), search results say so for each object, and pointing refuses a target outside it |
+| 🏠 My sky window | For a balcony, a terrace, a courtyard: describe the patch of sky you can see (azimuth of its left and right edges, min and max altitude). Suggestions then only list what **crosses that window** tonight ("🏠 in your window from 22h10 until 0h40 (2 h 30)"), search results say so for each object, and pointing refuses a target outside it |
 
 **2 · The imaging run**
 | Setting | Default | Meaning |
@@ -239,6 +239,10 @@ The short version:
 - Shared helpers: `Commandes.cs` (commands that always catch, log and notify — an exception
   escaping a click takes N.I.N.A. down) and `Calculs.cs` (pure math: alt/az, sky window,
   verdict reference medians).
+- Screen timers must be created with `MinuteurEcran.Demarrer` (`Commandes.cs`), never with a bare
+  `new DispatcherTimer()`: N.I.N.A. builds plugin panels on a worker thread during start-up, and
+  a `DispatcherTimer` created there is bound to a dispatcher that never runs, so it never ticks
+  (no error). Until 0.6.0 both panels therefore stayed frozen on their opening state.
 - Target search: N.I.N.A.'s local sky database (`NINA.Astrometry.DatabaseInteraction`).
   Suggestions: local altitude simulation + NOVAS Moon position/illumination.
   Weather & terrain elevation: open-meteo (free, no key). Geolocation: ipapi.co.

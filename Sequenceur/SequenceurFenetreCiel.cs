@@ -238,7 +238,7 @@ namespace ModeDebutant.Sequenceur {
             };
         }
 
-        /// <summary>« 🪟 dans votre fenêtre de 22h30 à 0h45 (2 h 15) ».</summary>
+        /// <summary>« 🏠 dans votre fenêtre de 22h30 à 0h45 (2 h 15) ».</summary>
         private static string DecrirePassage(Passage passage, NuitEtudiee nuit) {
             if (!passage.Existe || passage.Minutes < nuit.PasMinutes) {
                 return "🚫 ne passe pas dans votre fenêtre de ciel cette nuit";
@@ -247,7 +247,7 @@ namespace ModeDebutant.Sequenceur {
                 ? (nuit.CommenceMaintenant ? "dès maintenant" : "dès la nuit tombée (" + TexteHeure(passage.Entree) + ")")
                 : "à partir de " + TexteHeure(passage.Entree);
             string jusqua = passage.JusquALaFin && nuit.FinitALAube ? "jusqu'à l'aube" : "jusqu'à " + TexteHeure(passage.Sortie);
-            return "🪟 dans votre fenêtre " + depuis + ", " + jusqua
+            return "🏠 dans votre fenêtre " + depuis + ", " + jusqua
                 + " (" + FormatDuree(TimeSpan.FromMinutes(passage.Minutes)) + ")";
         }
 

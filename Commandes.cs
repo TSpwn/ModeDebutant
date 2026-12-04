@@ -62,4 +62,45 @@ namespace ModeDebutant {
             }
         }
     }
+
+    /// <summary>
+    /// Fabrique un minuteur d'écran : il « tique » sur le fil d'interface
+    /// de N.I.N.A., ce qui permet de toucher l'affichage sans précaution.
+    ///
+    /// ⚠ Pourquoi ne pas écrire simplement « new DispatcherTimer() » ?
+    /// Parce qu'un DispatcherTimer s'attache au fil qui le CRÉE. Or
+    /// N.I.N.A. construit les panneaux des plugins pendant son écran de
+    /// démarrage, sur un fil de travail qui n'affiche rien : un minuteur
+    /// créé là ne tique JAMAIS, sans aucune erreur. Le panneau restait
+    /// alors figé sur son état d'ouverture (caméra « non connectée »,
+    /// monture jamais mise à jour, surveillance de la série muette).
+    /// On le rattache donc explicitement au fil d'interface.
+    /// </summary>
+    public static class MinuteurEcran {
+
+        public static System.Windows.Threading.DispatcherTimer Demarrer(string nom, TimeSpan intervalle, Action tic) {
+            var filInterface = System.Windows.Application.Current?.Dispatcher
+                ?? System.Windows.Threading.Dispatcher.CurrentDispatcher;
+
+            var minuteur = new System.Windows.Threading.DispatcherTimer(
+                System.Windows.Threading.DispatcherPriority.Background, filInterface) {
+                Interval = intervalle
+            };
+
+            // Une ligne au journal au premier tic : la preuve qu'il tourne
+            bool premierTic = true;
+            minuteur.Tick += (s, e) => {
+                if (premierTic) {
+                    premierTic = false;
+                    Logger.Info("Mode Debutant : minuteur d'ecran '" + nom + "' actif");
+                }
+                tic();
+            };
+            minuteur.Start();
+
+            Logger.Info("Mode Debutant : minuteur d'ecran '" + nom + "' cree "
+                + (filInterface.CheckAccess() ? "sur le fil d'interface" : "hors du fil d'interface, rattache a celui-ci"));
+            return minuteur;
+        }
+    }
 }

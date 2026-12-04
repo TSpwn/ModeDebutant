@@ -129,7 +129,7 @@ bouton ⟳ pour forcer. (Sans Internet, le bandeau disparaît.)
 | 🌌 Proposer des cibles pour ce soir | Les 5 meilleures cibles du moment **pour votre position et votre matériel** : assez brillantes et étendues pour débuter, hautes plusieurs heures, loin de la Lune si elle est brillante, et qui tiennent dans votre cadre. « 🌟 au mieux 62° vers 23h · 🖼 remplit superbement votre cadre » |
 | Conseils de cadrage | Chaque objet (recherche comme suggestions) est comparé à **votre** champ : « 🖼 remplit superbement », « belle taille », « ⚠ déborde de votre cadre — visez le cœur », « ⚠ minuscule (timbre-poste) » |
 | 🔭 Pointer le télescope | GoTo sur la cible choisie. La visibilité est recalculée **à l'instant du clic** (pas celle de la recherche, qui peut dater d'une heure), la monture est **déparquée toute seule**, et un bouton « ⏹ Annuler le pointage » arrête le télescope en route |
-| 🪟 Ma fenêtre de ciel | Pour un balcon, une terrasse, une cour : décrivez le morceau de ciel que vous voyez (azimut du bord gauche et du bord droit, hauteur mini et maxi). Les suggestions ne proposent alors que ce qui **passe dans la fenêtre** cette nuit (« 🪟 dans votre fenêtre à partir de 22h10, jusqu'à 0h40 (2 h 30) »), la recherche l'indique pour chaque objet, et le pointage refuse une cible hors fenêtre |
+| 🏠 Ma fenêtre de ciel | Pour un balcon, une terrasse, une cour : décrivez le morceau de ciel que vous voyez (azimut du bord gauche et du bord droit, hauteur mini et maxi). Les suggestions ne proposent alors que ce qui **passe dans la fenêtre** cette nuit (« 🏠 dans votre fenêtre à partir de 22h10, jusqu'à 0h40 (2 h 30) »), la recherche l'indique pour chaque objet, et le pointage refuse une cible hors fenêtre |
 
 **2 · La série de photos**
 | Réglage | Défaut | Explication |
@@ -241,7 +241,7 @@ ModeDebutant/
 │                                    (les métadonnées sont lues automatiquement dans AssemblyInfo)
 ├── Options.xaml / .cs               Page du plugin dans l'onglet Plugins : mode d'emploi court
 │                                    DataTemplate "Mode Debutant_Options", [Export(ResourceDictionary)]
-├── Commandes.cs                     CommandeSimple / CommandeAsync, communes aux deux panneaux :
+├── Commandes.cs                     CommandeSimple / CommandeAsync + MinuteurEcran, communs aux deux panneaux :
 │                                    toute exception d'un clic part au journal + en notification
 ├── Calculs.cs                       Calculs purs, sans N.I.N.A. (hauteur/azimut, fenêtre de ciel,
 │                                    médianes de référence du verdict) — testables seuls
@@ -477,6 +477,20 @@ conclusions (topics, conventions de signes, TryGetValue) sont documentées ci-de
 Relecture de tout le plugin, mécanismes et écrans. **Compilé, mais non essayé sur le ciel** (la
 monture était en réparation) : voir « À valider » plus bas.
 
+**Les deux panneaux — corrigé (le plus important)**
+- **Les panneaux ne se rafraîchissaient pas tout seuls.** N.I.N.A. construit les panneaux des
+  plugins pendant son démarrage, sur un fil de travail ; or un `DispatcherTimer` s'attache au
+  fil qui le crée, et celui-là n'affiche rien : les deux minuteurs d'écran ne tiquaient
+  jamais, sans la moindre erreur. Tout ce qui en dépend restait figé sur l'état d'ouverture :
+  bandeau de la monture, tableau de bord « Tout est prêt ? », heure de fin, temps restant,
+  chien de garde de série, fraîcheur des mesures TPPA. Vu à l'écran en changeant de profil
+  (N.I.N.A. avait 127 mm, les panneaux affichaient encore « Focale non renseignée » cinq
+  minutes plus tard) et prouvé par le journal. Les minuteurs passent maintenant par
+  `MinuteurEcran.Demarrer` (`Commandes.cs`), rattaché d'office au fil d'interface ; le journal
+  de N.I.N.A. l'atteste à chaque démarrage (« minuteur d'ecran 'Alignement' actif »).
+- Place libre du disque des images lue en arrière-plan (au plus toutes les 30 s) : un lecteur
+  réseau débranché ne peut plus figer l'écran.
+
 **Séquenceur — corrigé**
 - **Compteur de photos réel.** `LoopCondition.CompletedIterations` avance aussi quand la pose
   échoue (vérifié dans le code de N.I.N.A.) : une caméra débranchée donnait « 30 sur 30, série
@@ -511,8 +525,9 @@ monture était en réparation) : voir « À valider » plus bas.
 - **Monture déparquée toute seule** au démarrage ; boutons « Déparquer » / « Remettre le suivi »
   dans le bandeau.
 - **L'alerte n'était affichée que dans l'onglet « Aligner »** : « Commencer le réglage » sans
-  caméra ne montrait rien. Elle est maintenant sous les onglets, et aussi dans l'écran
-  d'ajustement (astrométrie qui échoue en boucle pendant qu'on tourne les vis).
+  caméra ne montrait rien. Elle est maintenant au-dessus du bouton d'action de chaque onglet
+  concerné, et aussi dans l'écran d'ajustement (astrométrie qui échoue en boucle pendant qu'on
+  tourne les vis).
 - **TPPA ne prévient pas quand il s'arrête** (aucun message sur le bus à la fin — vérifié dans
   son code) : l'écran restait figé. Son silence est maintenant lu : « TPPA a confirmé
   l'alignement » si l'objectif était atteint, alerte sinon ; âge de la dernière mesure affiché
@@ -535,7 +550,8 @@ monture était en réparation) : voir « À valider » plus bas.
 - **À valider sur le ciel (séquenceur)** : recherche + GoTo réels, série complète GO → darks →
   bilan, avancement, dithering avec guidage, retournement au méridien, alertes en conditions
   réelles.
-- **À valider sur le ciel (v0.6.0)** : compteur réel et pose ratée rejouée (débrancher la caméra
+- **À valider sur le ciel (v0.6.0)** : panneaux qui suivent tout seuls la connexion de la caméra
+  et de la monture (minuteurs d'écran, jamais actifs avant cette version) ; compteur réel et pose ratée rejouée (débrancher la caméra
   en cours de série), darks après arrêt, annulation d'un pointage, fenêtre de ciel (suggestions
   et heure de sortie), détection de la fin de TPPA, déparquage automatique des deux panneaux.
 - **Idées pour la suite** : assistant de flats (`AutoExposureFlat`), arrêt automatique de la

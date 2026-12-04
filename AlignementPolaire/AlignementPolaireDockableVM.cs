@@ -572,11 +572,9 @@ namespace ModeDebutant.AlignementPolaire {
         private string derniereErreurMinuteur = "";
 
         private void SurveillerMonture() {
-            montureMinuteur = new System.Windows.Threading.DispatcherTimer {
-                Interval = TimeSpan.FromSeconds(1)
-            };
-            montureMinuteur.Tick += (s, e) => TicMinuteur();
-            montureMinuteur.Start();
+            // MinuteurEcran (Commandes.cs) et non « new DispatcherTimer() » :
+            // créé ici, pendant le démarrage de N.I.N.A., il ne tiquerait jamais
+            montureMinuteur = MinuteurEcran.Demarrer("Alignement", TimeSpan.FromSeconds(1), TicMinuteur);
             TicMinuteur();
         }
 

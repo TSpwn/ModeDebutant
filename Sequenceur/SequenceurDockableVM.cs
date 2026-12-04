@@ -253,13 +253,11 @@ namespace ModeDebutant.Sequenceur {
         public Brush CouleurTableauBord { get; private set; } = BrosseVert;
 
         private void DemarrerTableauBord() {
-            // DispatcherTimer = minuteur qui "tique" sur le fil d'interface :
-            // on peut toucher les listes affichées sans précaution
-            tableauBordMinuteur = new System.Windows.Threading.DispatcherTimer {
-                Interval = TimeSpan.FromSeconds(2)
-            };
-            tableauBordMinuteur.Tick += (s, e) => TicMinuteur();
-            tableauBordMinuteur.Start();
+            // Minuteur qui "tique" sur le fil d'interface : on peut toucher
+            // les listes affichées sans précaution. MinuteurEcran (Commandes.cs)
+            // et non « new DispatcherTimer() » : créé ici, pendant le
+            // démarrage de N.I.N.A., il ne tiquerait jamais
+            tableauBordMinuteur = MinuteurEcran.Demarrer("Sequenceur", TimeSpan.FromSeconds(2), TicMinuteur);
             RafraichirTableauBord();
         }
 
@@ -366,15 +364,17 @@ namespace ModeDebutant.Sequenceur {
             try {
                 var dossier = profileService.ActiveProfile.ImageFileSettings.FilePath;
                 if (!string.IsNullOrWhiteSpace(dossier)) {
-                    double libreGo = new System.IO.DriveInfo(System.IO.Path.GetPathRoot(dossier)).AvailableFreeSpace / 1e9;
-                    if (libreGo < 5) {
+                    double libreGo = LireEspaceLibreGo(dossier);
+                    if (double.IsNaN(libreGo)) {
+                        // pas encore lu, ou lecteur illisible : on n'affiche rien
+                    } else if (libreGo < 5) {
                         lignes.Add(new LigneEtat("⚠ Disque des images presque plein : " + libreGo.ToString("0.#") + " Go libres", BrosseOrangeClair));
                         remarque = true;
                     } else {
                         lignes.Add(new LigneEtat("✅ " + libreGo.ToString("0") + " Go libres pour les images", BrosseVertClair));
                     }
                 }
-            } catch { /* lecteur réseau exotique : on n'affiche rien */ }
+            } catch { /* chemin invalide : on n'affiche rien */ }
 
             // Le verdict global, façon feu tricolore
             if (bloquant) {
@@ -399,6 +399,37 @@ namespace ModeDebutant.Sequenceur {
             foreach (var ligne in lignes) { EtatsMateriel.Add(ligne); }
             RaisePropertyChanged(nameof(TableauBordTitre));
             RaisePropertyChanged(nameof(CouleurTableauBord));
+        }
+
+        // Place libre sur le disque des images, en Go (NaN = pas encore lue).
+        // Lue en arrière-plan, au plus toutes les 30 secondes : un lecteur
+        // réseau débranché peut mettre plusieurs secondes à répondre, et
+        // lu directement dans le tic d'écran il figerait N.I.N.A. à chaque fois.
+        private double espaceLibreGo = double.NaN;
+        private string espaceLibreDossier = "";
+        private DateTime espaceLibreLuLe;
+        private bool espaceLibreEnLecture;
+
+        private double LireEspaceLibreGo(string dossier) {
+            if (dossier != espaceLibreDossier) {
+                // Autre dossier d'images : l'ancienne valeur ne vaut plus rien
+                espaceLibreDossier = dossier;
+                espaceLibreGo = double.NaN;
+                espaceLibreLuLe = default;
+            }
+            if (!espaceLibreEnLecture && (DateTime.Now - espaceLibreLuLe).TotalSeconds >= 30) {
+                espaceLibreEnLecture = true;
+                espaceLibreLuLe = DateTime.Now;
+                Task.Run(() => {
+                    double valeur = double.NaN;
+                    try {
+                        valeur = new System.IO.DriveInfo(System.IO.Path.GetPathRoot(dossier)).AvailableFreeSpace / 1e9;
+                    } catch { /* lecteur réseau exotique ou débranché */ }
+                    if (dossier == espaceLibreDossier) { espaceLibreGo = valeur; }
+                    espaceLibreEnLecture = false;
+                });
+            }
+            return espaceLibreGo;
         }
 
         // ------------------------------------------------------------------
@@ -789,7 +820,7 @@ namespace ModeDebutant.Sequenceur {
                 string lune = " (Lune éclairée à " + (illumination * 100).ToString("0") + " %)";
                 if (suggestions.Count == 0) {
                     MessageCible = avecFenetre
-                        ? "Rien ne passe assez longtemps dans votre fenêtre de ciel cette nuit" + lune + ". Vérifiez ses réglages (« 🪟 Ma fenêtre de ciel »), ou réessayez à une autre saison : le ciel tourne !"
+                        ? "Rien ne passe assez longtemps dans votre fenêtre de ciel cette nuit" + lune + ". Vérifiez ses réglages (« 🏠 Ma fenêtre de ciel »), ou réessayez à une autre saison : le ciel tourne !"
                         : "Rien d'idéal en ce moment" + lune + " : objets trop bas ou trop près de la Lune. Réessayez à une autre heure.";
                 } else {
                     MessageCible = "Les " + suggestions.Count + " meilleures cibles de ce soir"
@@ -1053,7 +1084,7 @@ namespace ModeDebutant.Sequenceur {
             if (fenetre.Active && fenetre.HauteurMax > fenetre.HauteurMin && !fenetre.Contient(azimut, hauteur)) {
                 MessageCible = "⚠ « " + cible.Nom + " » est hors de votre fenêtre de ciel en ce moment (direction "
                     + NomDirection(azimut) + " " + azimut.ToString("0") + "°, hauteur " + hauteur.ToString("0")
-                    + "°) : le télescope viserait un mur ou un toit. Choisissez une cible marquée 🪟 — ou décochez « Ma fenêtre de ciel » si elle est mal réglée.";
+                    + "°) : le télescope viserait un mur ou un toit. Choisissez une cible marquée 🏠 — ou décochez « Ma fenêtre de ciel » si elle est mal réglée.";
                 RaisePropertyChanged(nameof(MessageCible));
                 return;
             }
