@@ -14,7 +14,8 @@ features:
 - 🌙 **Ma soirée ("My evening")** — a separate, very visual window showing the six steps of the
   night, where you are and what to do next. Since 0.8.0 the whole night is driven from it
   (connect, focus, polar-align, pick and slew to a target, run the series and the darks)
-  without going back to N.I.N.A. Made for coming back after months away from the hobby.
+  without going back to N.I.N.A.; since 0.9.0 it also lets you pick the camera and mount,
+  change the usual settings and park/disconnect at the end. Made for coming back after months away from the hobby.
 
 Written by Tom S (amateur astrophotographer) with the assistance of Claude (Anthropic).
 License: MPL-2.0.
@@ -213,6 +214,7 @@ folder and a "📂 Open the image folder" button.
 | No weather / no city | No internet — everything else keeps working |
 | "⚠ TPPA not responding" / "no news from TPPA" | Check the error toasts at the bottom of N.I.N.A. (hardware disconnected?), click Cancel or Finish, then start again |
 | "⚠ No new frame for N minutes" during a run | Camera or mount stopped answering: look at the advanced sequencer and the error toasts; ■ STOP, then restart |
+| Red "Failed to load plugin Mode Debutant" toast right after installing, with a Windows Security notification | Windows 11 Smart App Control blocked the unsigned DLL. Not a virus. See the 0.9.0 technical note below |
 | No suggestion with the sky window on | Window too narrow for tonight: check the azimuths (left edge → right edge, clockwise) or switch it off |
 
 ---
@@ -262,6 +264,18 @@ The short version:
   comes forward with it; the window re-activates itself 150 ms after losing activation unless
   a mouse button or Alt/Win is down, the cursor is over another process (taskbar), a modal
   dialog is waiting (`IsWindowEnabled` false), or the user clicked one of its "in N.I.N.A." links.
+- **Devices, settings and tidy-up in "Ma soirée" (0.9.0)**: N.I.N.A. only exposes "connect the
+  selected device" to plugins, so the device list is reached by reflection (the mediator's
+  `handler` field, then its `DeviceChooserVM`: `Devices`, `SelectedDevice`, `Rescan()`); if a
+  future N.I.N.A. renames it the "Change" links simply disappear. Each step has a collapsed
+  settings tile bound to the panels' own properties (GoTo mount, tolerance, sky window, gain,
+  darks, dithering, park at end). Step 6 parks the mount (`ParkTelescope`, cancellable) and
+  then disconnects camera and mount. A `PreviewMouseWheel` handler gives the wheel back to the
+  centre area, because a TextBox's inner ScrollViewer swallows it.
+- **Windows 11 Smart App Control**: the DLL is unsigned, and Smart App Control asks Microsoft's
+  cloud for a verdict on every single build. A fresh build may be refused ("an application
+  control policy has blocked this file", 0x800711C7; CodeIntegrity events 3077/3118) while the
+  next one is accepted. It is a reputation block, not a malware detection.
 - Target search: N.I.N.A.'s local sky database (`NINA.Astrometry.DatabaseInteraction`).
   Suggestions: local altitude simulation + NOVAS Moon position/illumination.
   Weather & terrain elevation: open-meteo (free, no key). Geolocation: ipapi.co.

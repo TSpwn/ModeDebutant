@@ -44,7 +44,9 @@ copie automatiquement au bon endroit.
 Une fenêtre indépendante (elle a sa case dans la barre des tâches, se déplace sur un second
 écran) qui s'ouvre au démarrage de N.I.N.A. — ou par le bouton « ⭐ Ouvrir Ma soirée » en haut
 des deux panneaux. Depuis la 0.8.0, **toute la soirée se fait d'ici** : ses boutons appuient
-sur ceux des deux panneaux, qui restent là pour les réglages avancés.
+sur ceux des deux panneaux. Depuis la 0.9.0 on y choisit aussi sa caméra et sa monture, on y
+change les réglages courants et on y range le matériel : l'onglet Équipement et les panneaux
+ne servent plus que pour le reste (focuseur, refroidissement, filtre, alerte téléphone…).
 
 - **À gauche, les six étapes** : brancher et connecter → mise au point → alignement polaire →
   choix de la cible → série de photos → darks et rangement. Une coche verte quand c'est fait
@@ -52,19 +54,25 @@ sur ceux des deux panneaux, qui restent là pour les réglages avancés.
   choisie…), un rond qui « respire » sur l'étape du moment. Un clic sur une étape l'affiche.
 - **Au centre, l'étape en grand** : ce qu'il faut faire, pourquoi, et les boutons qui le font,
   sur place :
-  1. *Connecter* la caméra et la monture du profil (un message dit laquelle n'a pas répondu) ;
+  1. *Connecter* la caméra et la monture affichées (un message dit laquelle n'a pas répondu) ;
+     « Changer de caméra » / « Changer de monture » ouvre la liste des appareils que N.I.N.A.
+     a trouvés — un clic choisit, l'ancien est déconnecté d'abord s'il le faut ;
   2. *Mise au point* : durée des photos de réglage, puis la netteté en direct, la tendance et
      la photo ;
   3. *Alignement* : démarrer, puis l'erreur et les vis à tourner, la photo de TPPA, terminer ;
+     options repliées : monture GoTo, démarrer sur place, précision visée (boutons − / +) ;
   4. *Cible* : chercher par nom ou demander les meilleures cibles de ce soir, choisir dans la
-     liste, pointer (et annuler), ou continuer sans pointer ;
+     liste, pointer (et annuler), ou continuer sans pointer ; replié : « Ma fenêtre de ciel »
+     (les quatre chiffres du morceau de ciel visible de chez vous) ;
   5. *Série* : nombre de photos, temps de pose, durée estimée, avertissements à confirmer,
      lancer, arrêter ; pendant la série, anneau de progression, temps restant, dernière photo ;
-  6. *Darks* : les lancer une fois le télescope couvert (ou terminer sans), puis le bilan.
+     replié : gain, darks et leur nombre, dithering, centrage précis, parquer à la fin ;
+  6. *Darks* : les lancer une fois le télescope couvert (ou terminer sans), puis le bilan ;
+     *Ranger* : un bouton parque la monture puis déconnecte la caméra et la monture.
 
   Les étapes 2 à 4 peuvent être passées (« les étoiles sont déjà nettes », « la monture n'a
   pas bougé »…). Sous les boutons, un petit lien mène au panneau complet de N.I.N.A. pour le
-  reste (gain, dithering, nombre de darks, monture GoTo, fenêtre de ciel, choix des appareils).
+  reste (refroidissement, filtre, alerte sur le téléphone, autres appareils).
 - **Elle reste devant** : quand N.I.N.A. ouvre une de ses boîtes (« Slew and center » pendant un
   pointage) et repasse devant, la fenêtre reprend sa place toute seule — sauf si c'est vous
   qui êtes allé voir N.I.N.A., ou si N.I.N.A. attend une réponse de votre part.
@@ -258,6 +266,7 @@ Siril en 4 étapes. L'écran de fin affiche le dossier **réel** des photos et u
 | Pas de météo / pas de ville | Pas d'Internet — tout le reste fonctionne normalement |
 | « ⚠ TPPA ne répond pas » / « ne donne plus de nouvelles » | Regardez les bulles d'erreur en bas de N.I.N.A. (matériel déconnecté ?), cliquez sur Annuler ou Terminer, puis relancez |
 | « ⚠ Aucune nouvelle photo depuis N minutes » pendant une série | La caméra ou la monture ne répond plus : regardez le séquenceur avancé et les bulles d'erreur ; ■ ARRÊTER puis relancer |
+| Bulle rouge « Failed to load plugin Mode Debutant » juste après une installation, avec une notification de Sécurité Windows | Le « Contrôle intelligent des applications » de Windows 11 a bloqué la DLL (elle n'est pas signée). Ce n'est pas un virus. Voir « Version 0.9.0 » plus bas |
 | Aucune suggestion avec la fenêtre de ciel | Fenêtre trop étroite pour cette nuit : vérifiez les azimuts (bord gauche → bord droit, dans le sens des aiguilles d'une montre) ou désactivez-la |
 
 ---
@@ -301,12 +310,14 @@ ModeDebutant/
 │   ├── MessagesTppa.cs                          Messages sortants vers TPPA (IMessage)
 │   ├── TestCharge.cs                            Test de la monture (alimentation, suivi réel)
 │   └── Controle.cs                              Une ligne de la vérification générale « Prêt ? »
-├── Soiree/                                      La fenêtre « Ma soirée » (v0.7.0, pilotage complet v0.8.0)
+├── Soiree/                                      La fenêtre « Ma soirée » (v0.7.0, pilotage complet v0.8.0, matériel et réglages v0.9.0)
 │   ├── SoireeLien.cs                            Registre statique : les deux panneaux s'y inscrivent ;
 │   │                                            ouvre la fenêtre, change d'onglet N.I.N.A., active un
 │   │                                            panneau (AvalonDock, par réflexion)
 │   ├── SoireeVM.cs                              Le « cerveau » : déduit l'étape du moment de l'état
 │   │                                            réel (1 tic/s), textes, Soleil et Lune de la nuit
+│   ├── SoireeMateriel.cs                        Suite du cerveau (classe partielle) : choix de la
+│   │                                            caméra et de la monture, rangement (v0.9.0)
 │   ├── SoireeFenetre.xaml / .cs                 La fenêtre : styles, ciel étoilé, fondu, pastille
 │   ├── SoireePastille.xaml / .cs                Le mini-rappel posé sur N.I.N.A.
 │   └── Dessins.cs                               Anneau de progression, frise de la nuit, Lune (OnRender)
@@ -654,7 +665,55 @@ simulateurs**, pas encore sur le ciel.
 - **Boutons toujours visibles** : ils sont sortis de la zone qui défile. Les textes des panneaux
   passent par `Nettoyer` (les émojis récents s'affichent en carrés dans cette fenêtre).
 
+## Version 0.9.0 (appareils, réglages et rangement dans « Ma soirée », décembre 2026)
+
+Demande : mettre dans la fenêtre les trois choses qui obligeaient encore à passer par N.I.N.A.
+**Essayée sur les simulateurs**, pas encore sur le ciel ni avec le vrai matériel.
+
+- **Choisir la caméra et la monture** (`Soiree/SoireeMateriel.cs`). N.I.N.A. ne donne aux plugins
+  que « connecter l'appareil choisi » ; la liste vit dans le sélecteur de l'onglet Équipement
+  (`IDeviceChooserVM` : `Devices`, `SelectedDevice`). On l'atteint par réflexion : champ
+  `handler` du médiateur (`DeviceMediator<,,>`), puis sa propriété `DeviceChooserVM`. Choisir une
+  ligne pose `SelectedDevice` (après `Disconnect()` si l'ancien est connecté) ; N.I.N.A. écrit
+  l'identifiant dans le profil à la première connexion réussie, comme depuis son onglet.
+  « Chercher à nouveau » appelle `Rescan()` du médiateur. Si une future version de N.I.N.A.
+  renomme ce champ, les sélecteurs valent `null` : les liens « Changer » disparaissent et le
+  reste marche comme avant (une ligne d'avertissement dans le journal).
+- **Réglages repliés** : un lien par étape déplie une tuile liée aux propriétés des panneaux —
+  étape 3 `Alignement.MontureGoto`, `DemarrerSurPlace`, `ToleranceArcmin` (deux boutons, pas de
+  0,5′, bornes 0,5–30 comme la réglette) ; étape 4 `Sequenceur.FenetreCielActive` et ses quatre
+  champs ; étape 5 `GainSerieTexte`, `DarksActif`, `NbDarksTexte`, `DitherActif`,
+  `DitherFrequenceTexte`, `CentrageActif`, `ParkFinActif`. Visible seulement tant que le réglage
+  peut encore changer (panneau en attente / en préparation). Déplié, l'explication de l'étape
+  s'efface pour laisser la place.
+- **Ranger** (étape 6) : `ParkTelescope` (5 minutes au plus, annulable), puis `Disconnect()` de
+  la caméra et de la monture. Parcage raté ou annulé : rien n'est déconnecté, on propose
+  « Réessayer de parquer » ou « Déconnecter sans parquer ». Monture qui ne sait pas se parquer
+  (`CanPark` faux) : déconnexion seule, avec la consigne de la replacer à la main. Caméra encore
+  refroidie (`CoolerOn`) : avertissement orange. La tuile n'apparaît que si rien ne tourne.
+  Pendant et après le rangement la fenêtre reste sur l'étape 6 (déconnecter ramènerait sinon
+  « l'étape du moment » à 1 avant qu'on ait lu « c'est rangé »).
+- **La molette** : un champ de saisie contient une zone de défilement qui avale la molette même
+  quand elle n'a rien à faire défiler ; le centre restait figé dès que la souris survolait un
+  champ. `SoireeFenetre.QuandLaMoletteTourne` (PreviewMouseWheel) la rend au centre, sauf si la
+  liste survolée peut encore défiler elle-même.
+- **Windows 11 et le « Contrôle intelligent des applications »** (Smart App Control). Vu le
+  2026-12-04 : après une recompilation, N.I.N.A. affiche « Failed to load plugin Mode Debutant…
+  Une stratégie de contrôle d'application a bloqué ce fichier (0x800711C7) » et Sécurité Windows
+  envoie une notification. La DLL n'est pas signée ; Windows demande un avis au service en ligne
+  de Microsoft pour CHAQUE fichier (donc chaque compilation), et l'avis n'est pas prévisible :
+  deux compilations ont été refusées, la suivante acceptée. Ce n'est pas une détection de virus
+  (aucune menace dans l'historique). Pour le voir : journal Windows
+  `Microsoft-Windows-CodeIntegrity/Operational`, événements 3077 et 3118. Les seules vraies
+  solutions sont de signer la DLL avec un certificat reconnu, ou que le propriétaire du PC
+  désactive lui-même ce contrôle (Sécurité Windows > Contrôle des applications et du navigateur)
+  — un choix de sécurité qui lui revient.
+
 ## État et suite prévue
+- **À valider avec le vrai matériel (v0.9.0)** : la SV405CC et la monture iEXOS-100 dans la
+  liste des appareils, le parcage réel de la monture (durée, position de repos), l'avertissement
+  « caméra encore refroidie », et la fenêtre de ciel de la terrasse (jamais renseignée jusqu'ici :
+  azimut 309 → 0, jusqu'à 30° de haut).
 - **À valider sur le ciel (v0.8.0)** : la soirée complète menée depuis « Ma soirée » avec de
   vraies étoiles — mise au point et alignement jusqu'au bout (sur simulateurs, seuls le
   démarrage, l'affichage et l'arrêt ont pu être joués), pointage réussi, « rester devant » quand

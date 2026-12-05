@@ -49,7 +49,7 @@ namespace ModeDebutant.Soiree {
     /// la fenêtre ; les panneaux de N.I.N.A. restent là pour les réglages
     /// avancés (un lien y mène à chaque étape).
     /// </summary>
-    public class SoireeVM : BaseINPC {
+    public partial class SoireeVM : BaseINPC {
 
         private readonly ICameraMediator camera;
         private readonly ITelescopeMediator monture;
@@ -90,6 +90,10 @@ namespace ModeDebutant.Soiree {
             ChoisirEtapeCommand = new CommandeParametre(ChoisirEtape);
             SuivreCommand = new CommandeSimple(() => { etapeChoisie = 0; Rafraichir(); });
             NouvelleSoireeCommand = new CommandeSimple(() => { passees.Clear(); etapeChoisie = 0; Rafraichir(); });
+            BasculerReglagesCommand = new CommandeSimple(() => { reglagesOuverts = !reglagesOuverts; Rafraichir(); });
+            ToleranceMoinsCommand = new CommandeSimple(() => ChangerTolerance(-1));
+            TolerancePlusCommand = new CommandeSimple(() => ChangerTolerance(+1));
+            InitialiserMateriel();
 
             animations = SoireeLien.Animations;
             toujoursAuDessus = SoireeLien.ToujoursAuDessus;
@@ -152,6 +156,20 @@ namespace ModeDebutant.Soiree {
         public Brush CouleurMessageCible { get; private set; } = Gris;
         public string DureeSerieTexte { get; private set; } = "";
 
+        // Les réglages qu'on change rarement : repliés sous un lien, à chaque étape
+        private bool reglagesOuverts;
+        public string ReglagesLienTexte { get; private set; } = "";
+        public bool ReglagesLienVisible => !string.IsNullOrEmpty(ReglagesLienTexte);
+        /// <summary>Étape 3 : monture GoTo, démarrer sur place, précision visée.</summary>
+        public bool MontrerOptionsAlignement { get; private set; }
+        /// <summary>Étape 4 : le morceau de ciel visible de chez vous.</summary>
+        public bool MontrerFenetreCiel { get; private set; }
+        /// <summary>Étape 5 : gain, darks, dithering, fin de série.</summary>
+        public bool MontrerPlusReglages { get; private set; }
+        public string ToleranceTexte { get; private set; } = "";
+        public string ToleranceEffet { get; private set; } = "";
+        public string FenetreResume { get; private set; } = "";
+
         public string CameraTexte { get; private set; } = "";
         public bool CameraOk { get; private set; }
         public string MontureTexte { get; private set; } = "";
@@ -193,6 +211,9 @@ namespace ModeDebutant.Soiree {
         public ICommand ChoisirEtapeCommand { get; }
         public ICommand SuivreCommand { get; }
         public ICommand NouvelleSoireeCommand { get; }
+        public ICommand BasculerReglagesCommand { get; }
+        public ICommand ToleranceMoinsCommand { get; }
+        public ICommand TolerancePlusCommand { get; }
 
         // ---- Réglages de la fenêtre ----
 
@@ -281,8 +302,10 @@ namespace ModeDebutant.Soiree {
                 }
             }
 
-            // Si l'étape du moment change, on y revient : c'est là que ça se passe
-            if (moment != EtapeDuMoment) { etapeChoisie = 0; }
+            // Si l'étape du moment change, on y revient : c'est là que ça se passe.
+            // Sauf pendant le rangement : déconnecter ramène « le moment » à
+            // l'étape 1, alors que vous lisez « c'est rangé » à l'étape 6.
+            if (moment != EtapeDuMoment && !(etapeChoisie == 6 && RangementAffiche)) { etapeChoisie = 0; }
             int affichee = etapeChoisie != 0 ? etapeChoisie : Math.Min(moment, 6);
             bool suivi = etapeChoisie == 0 || etapeChoisie == Math.Min(moment, 6);
 
@@ -318,13 +341,24 @@ namespace ModeDebutant.Soiree {
                 etape.Affichee = n == affichee;
             }
 
-            // ---- Le matériel (tuiles de l'étape 1) ----
-            Poser(nameof(CameraOk), CameraOk, cam.Connected, v => CameraOk = v);
-            Poser(nameof(CameraTexte), CameraTexte, cam.Connected ? (cam.Name ?? "connectée") : "non connectée", v => CameraTexte = v);
-            Poser(nameof(MontureOk), MontureOk, mont.Connected, v => MontureOk = v);
-            Poser(nameof(MontureTexte), MontureTexte,
-                !mont.Connected ? "non connectée" : mont.AtPark ? "connectée — parquée" : mont.TrackingEnabled ? "connectée — suivi actif" : "connectée — suivi coupé",
-                v => MontureTexte = v);
+            // ---- Le matériel : tuiles de l'étape 1, rangement de l'étape 6
+            // (voir SoireeMateriel.cs) ----
+            if (affichee != EtapeAffichee) { reglagesOuverts = false; }
+            RafraichirMateriel(cam, mont, affichee);
+
+            // ---- Les réglages repliés de l'étape (seulement tant qu'on peut encore les changer) ----
+            string lienReglages = affichee == 3 && al.EnAttente ? "Options de l'alignement (monture GoTo, précision visée)"
+                : affichee == 4 && seq.EnPreparation ? "Ma fenêtre de ciel (si vous ne voyez qu'un morceau du ciel)"
+                : affichee == 5 && seq.EnPreparation ? "Plus de réglages (gain, darks, dithering, fin de série)" : "";
+            if (lienReglages == "") { reglagesOuverts = false; }
+            else { lienReglages = (reglagesOuverts ? "▾  " : "▸  ") + lienReglages; }
+            if (ReglagesLienTexte != lienReglages) { ReglagesLienTexte = lienReglages; RaisePropertyChanged(nameof(ReglagesLienTexte)); RaisePropertyChanged(nameof(ReglagesLienVisible)); }
+            Poser(nameof(MontrerOptionsAlignement), MontrerOptionsAlignement, reglagesOuverts && affichee == 3, v => MontrerOptionsAlignement = v);
+            Poser(nameof(MontrerFenetreCiel), MontrerFenetreCiel, reglagesOuverts && affichee == 4, v => MontrerFenetreCiel = v);
+            Poser(nameof(MontrerPlusReglages), MontrerPlusReglages, reglagesOuverts && affichee == 5, v => MontrerPlusReglages = v);
+            Poser(nameof(ToleranceTexte), ToleranceTexte, al.ToleranceArcmin.ToString("0.#", Francais) + "′", v => ToleranceTexte = v);
+            Poser(nameof(ToleranceEffet), ToleranceEffet, Nettoyer(al.ToleranceEffetTexte), v => ToleranceEffet = v);
+            Poser(nameof(FenetreResume), FenetreResume, Nettoyer(seq.FenetreCielResume), v => FenetreResume = v);
 
             // ---- « Tout est prêt ? » : le tableau de bord du séquenceur, sans
             // les lignes vertes (ici on ne garde que ce qui reste à régler) ----
@@ -361,7 +395,7 @@ namespace ModeDebutant.Soiree {
             // ---- Le centre ----
             ConstruireHero(affichee, moment, fait, serie, darks);
 
-            Poser(nameof(MontrerConnexion), MontrerConnexion, affichee == 1, v => MontrerConnexion = v);
+            Poser(nameof(MontrerConnexion), MontrerConnexion, affichee == 1 && !ListeAppareilsVisible, v => MontrerConnexion = v);
             Poser(nameof(MontrerPoseReglage), MontrerPoseReglage, affichee == 2 && al.EnAttente, v => MontrerPoseReglage = v);
             Poser(nameof(MontrerNettete), MontrerNettete, affichee == 2 && al.EnReglage, v => MontrerNettete = v);
             Poser(nameof(MontrerAlignement), MontrerAlignement, affichee == 3 && (al.EnMesure || al.EnAjustement), v => MontrerAlignement = v);
@@ -409,22 +443,26 @@ namespace ModeDebutant.Soiree {
 
             switch (n) {
                 case 1:
-                    if (fait[1]) {
+                    if (choixOuvert != "") {
+                        // La liste des appareils prend la place des deux tuiles (voir SoireeMateriel.cs)
+                        texte = "Cliquez sur l'appareil à utiliser. Si l'ancien est encore connecté, il est d'abord déconnecté.";
+                        etat = choixOuvert == "camera" ? "Choix de la caméra" : "Choix de la monture"; couleur = Turquoise;
+                    } else if (fait[1]) {
                         texte = "La caméra et la monture répondent. Rien d'autre à faire ici.";
                         etat = "✓ Tout est connecté"; couleur = Vert;
                         echecConnexion = "";
                     } else if (connexionEnCours) {
-                        texte = "N.I.N.A. interroge le matériel enregistré dans votre profil. Comptez quelques secondes par appareil.";
+                        texte = "N.I.N.A. interroge les deux appareils. Comptez quelques secondes pour chacun.";
                         etat = "Connexion en cours…"; couleur = Turquoise;
                     } else {
                         texte = "Branchez la caméra et la monture (câbles USB et alimentations), puis cliquez : le bouton connecte, "
-                            + "sans quitter cette fenêtre, le matériel enregistré dans votre profil N.I.N.A.";
+                            + "sans quitter cette fenêtre, les deux appareils affichés ci-dessous.";
                         etat = "À faire maintenant"; couleur = Turquoise;
                         b1 = CameraOk ? "Connecter ma monture" : MontureOk ? "Connecter ma caméra" : "Connecter ma caméra et ma monture";
                         a1 = () => { _ = Connecter(); };
                         alerte = echecConnexion;
                     }
-                    lien = "Changer d'appareil, déconnecter : onglet Équipement de N.I.N.A.";
+                    lien = "Autres appareils (focuseur, roue à filtres…) : onglet Équipement de N.I.N.A.";
                     aLien = () => SoireeLien.VersOnglet(ApplicationTab.EQUIPMENT);
                     break;
 
@@ -474,7 +512,7 @@ namespace ModeDebutant.Soiree {
                         a1 = () => { al.OngletIndex = 2; al.DemarrerCommand.Execute(null); };
                     }
                     if (!fait[3] && al.EnAttente && !passees.Contains(3)) { passer = "La monture n'a pas bougé depuis le dernier alignement — passer"; }
-                    lien = "Options (monture GoTo, précision visée…) : panneau dans N.I.N.A.";
+                    lien = "Voir le panneau complet dans N.I.N.A.";
                     aLien = () => { al.OngletIndex = 2; SoireeLien.VersPanneau(al); };
                     alerte = al.TppaAbsent
                         ? "Le plugin « Three Point Polar Alignment » n'est pas installé dans N.I.N.A. : l'alignement ne peut pas démarrer. Le panneau de N.I.N.A. explique comment l'installer."
@@ -514,7 +552,7 @@ namespace ModeDebutant.Soiree {
                         if (cible != null) { passer = "Finalement, pas de cible : photographier là où pointe déjà le télescope"; }
                         else if (!passees.Contains(4)) { passer = "Photographier là où pointe déjà le télescope — passer"; }
                     }
-                    lien = "Fenêtre de ciel et autres options : panneau dans N.I.N.A.";
+                    lien = "Voir le panneau complet dans N.I.N.A.";
                     aLien = () => SoireeLien.VersPanneau(seq);
                     break;
                 }
@@ -542,7 +580,7 @@ namespace ModeDebutant.Soiree {
                         a1 = () => seq.DemarrerCommand.Execute(null);
                         // Le panneau cite son propre bouton, en capitales : ici il s'appelle autrement
                         alerte = Nettoyer(seq.Avertissement).Replace("LANCER QUAND MÊME", "Lancer quand même");
-                        lien = "Tous les réglages (gain, darks, dithering…) : panneau dans N.I.N.A.";
+                        lien = "Le reste (refroidissement, filtre, alerte sur le téléphone…) : panneau dans N.I.N.A.";
                     }
                     aLien = () => SoireeLien.VersPanneau(seq);
                     break;
@@ -550,8 +588,8 @@ namespace ModeDebutant.Soiree {
                 default:
                     if (seq.EstTerminee) {
                         titre = "Soirée terminée";
-                        texte = "Pour ranger : parquez la monture, déconnectez le matériel dans l'onglet Équipement, remettez le bouchon, "
-                            + "puis coupez les alimentations. Le bilan résume la nuit et explique comment assembler les photos.";
+                        texte = "Le bilan résume la nuit et explique comment assembler les photos. "
+                            + "Pour ranger : le bouton ci-dessous s'occupe de la monture et des connexions ; ensuite le bouchon, puis les alimentations.";
                         etat = SansPicto(seq.TitreBilan); couleur = seq.CouleurBilan ?? Vert;
                         if (seq.BilanDisponible) { b1 = "Ouvrir le bilan de la nuit"; a1 = () => seq.OuvrirBilanCommand.Execute(null); }
                         b2 = "Ouvrir le dossier des photos";
@@ -587,6 +625,9 @@ namespace ModeDebutant.Soiree {
             action1 = a1;
             action2 = a2;
             actionLien = aLien;
+
+            // Réglages dépliés : l'explication leur laisse la place
+            if (reglagesOuverts) { texte = ""; }
 
             Poser(nameof(HeroNumero), HeroNumero, "ÉTAPE " + n + " SUR 6", v => HeroNumero = v);
             Poser(nameof(HeroChiffre), HeroChiffre, n.ToString(), v => HeroChiffre = v);
@@ -635,6 +676,7 @@ namespace ModeDebutant.Soiree {
             foreach (char c in texte) {
                 if (c == '\u2705') { propre.Append('\u2713'); continue; }
                 if (c == '\u274c') { propre.Append('\u2717'); continue; }
+                if (c == '\u2714') { propre.Append('\u2713'); continue; }
                 if (c == '\u26a0' || c == '\u2713' || c == '\u2717') { propre.Append(c); continue; }
                 if (char.IsSurrogate(c) || c == '\ufe0f' || c == '\u200d') { continue; }       // émojis récents
                 if ((c >= '\u2300' && c <= '\u23ff') || (c >= '\u2600' && c <= '\u27bf')      // sabliers, pictos
@@ -693,7 +735,7 @@ namespace ModeDebutant.Soiree {
                 connexionEnCours = false;
                 if (rates.Count > 0) {
                     echecConnexion = "Pas de réponse de " + string.Join(" ni de ", rates) + ". Vérifiez le câble USB et l'alimentation, puis recliquez. "
-                        + "Si ce n'est pas le bon appareil qui est choisi, le lien ci-dessous ouvre l'onglet Équipement.";
+                        + "Si ce n'est pas le bon appareil qui est affiché, cliquez sur « Changer » dans sa tuile.";
                 }
                 Rafraichir();
             }
@@ -708,6 +750,16 @@ namespace ModeDebutant.Soiree {
             }
             // Soirée terminée : le même lien sert à repartir pour une autre série
             else if (n == 6 && Sequenceur.EstTerminee) { Sequenceur.NouvelleSerieCommand.Execute(null); etapeChoisie = 0; Rafraichir(); }
+        }
+
+        /// <summary>
+        /// La précision visée de l'alignement, par pas d'une demi-minute
+        /// d'arc (mêmes bornes que la réglette du panneau : 0,5 à 30).
+        /// </summary>
+        private void ChangerTolerance(int sens) {
+            double valeur = Math.Round(Alignement.ToleranceArcmin * 2) / 2 + 0.5 * sens;
+            Alignement.ToleranceArcmin = Math.Max(0.5, Math.Min(30, valeur));
+            Rafraichir();
         }
 
         private void ChoisirEtape(object numero) {

@@ -325,6 +325,25 @@
             </Style.Triggers>
         </Style>
 
+        <!-- ───────── Les rangées de réglages ─────────
+             Un libellé à gauche, un interrupteur ou un petit champ à droite. -->
+        <Style x:Key="TReglage" TargetType="TextBlock" BasedOn="{StaticResource T}">
+            <Setter Property="FontSize" Value="13.5" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+        <Style x:Key="ChampPetit" TargetType="TextBox" BasedOn="{StaticResource Champ}">
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Padding" Value="8,5" />
+            <Setter Property="Width" Value="84" />
+            <Setter Property="TextAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="14,0,0,0" />
+        </Style>
+        <Style x:Key="InterrupteurSeul" TargetType="CheckBox" BasedOn="{StaticResource Interrupteur}">
+            <Setter Property="Margin" Value="14,0,0,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+
         <!-- ───────── Une étape, dans la liste de gauche ─────────
              Un rond numéroté relié au suivant par un trait ; le rond
              devient une coche verte quand l'étape est faite, et celui
@@ -527,7 +546,9 @@
                                         Foreground="#6F7B96" FontSize="12" HorizontalAlignment="Left" Margin="-4,2,0,0"
                                         Visibility="{Binding LienNinaVisible, Converter={StaticResource Vis}}" />
                             </StackPanel>
-                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                            <!-- PreviewMouseWheel : voir QuandLaMoletteTourne (un champ de saisie avale la molette) -->
+                            <ScrollViewer x:Name="ZoneCentre" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                          PreviewMouseWheel="QuandLaMoletteTourne">
                                 <Grid Margin="32,24,32,6">
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto" />
@@ -535,6 +556,7 @@
                                         <RowDefinition Height="Auto" />
                                         <RowDefinition Height="Auto" />
                                         <RowDefinition Height="*" />
+                                        <RowDefinition Height="Auto" />
                                         <RowDefinition Height="Auto" />
                                     </Grid.RowDefinitions>
 
@@ -551,7 +573,7 @@
                                     <TextBlock Grid.Row="2" Style="{StaticResource TSiPresent}" Text="{Binding HeroEtat}"
                                                Foreground="{Binding CouleurHeroEtat}" FontSize="17" FontWeight="SemiBold" Margin="0,6,0,0" />
 
-                                    <TextBlock Grid.Row="3" Style="{StaticResource TDoux}" Text="{Binding HeroTexte}" FontSize="15"
+                                    <TextBlock Grid.Row="3" Style="{StaticResource TSiPresent}" Foreground="#A9B4CC" Text="{Binding HeroTexte}" FontSize="15"
                                                LineHeight="23" Margin="0,14,0,0" MaxWidth="640" HorizontalAlignment="Left" />
 
                                     <!-- La zone « en direct » : une seule de ces vues à la fois -->
@@ -575,7 +597,11 @@
                                                     </Ellipse>
                                                     <StackPanel>
                                                         <TextBlock Style="{StaticResource TDiscret}" Text="CAMÉRA" FontWeight="Bold" />
-                                                        <TextBlock Style="{StaticResource T}" Text="{Binding CameraTexte}" FontSize="15" FontWeight="SemiBold" />
+                                                        <TextBlock Style="{StaticResource T}" Text="{Binding CameraNom}" FontSize="15" FontWeight="SemiBold" />
+                                                        <TextBlock Style="{StaticResource TDoux}" Text="{Binding CameraTexte}" FontSize="12.5" />
+                                                        <Button Style="{StaticResource BoutonLien}" Content="Changer de caméra" Foreground="#2DD4BF" FontSize="12.5"
+                                                                HorizontalAlignment="Left" Margin="-4,3,0,0" Command="{Binding ChangerCameraCommand}"
+                                                                Visibility="{Binding ChangerVisible, Converter={StaticResource Vis}}" />
                                                     </StackPanel>
                                                 </DockPanel>
                                             </Border>
@@ -595,11 +621,46 @@
                                                     </Ellipse>
                                                     <StackPanel>
                                                         <TextBlock Style="{StaticResource TDiscret}" Text="MONTURE" FontWeight="Bold" />
-                                                        <TextBlock Style="{StaticResource T}" Text="{Binding MontureTexte}" FontSize="15" FontWeight="SemiBold" />
+                                                        <TextBlock Style="{StaticResource T}" Text="{Binding MontureNom}" FontSize="15" FontWeight="SemiBold" />
+                                                        <TextBlock Style="{StaticResource TDoux}" Text="{Binding MontureTexte}" FontSize="12.5" />
+                                                        <Button Style="{StaticResource BoutonLien}" Content="Changer de monture" Foreground="#2DD4BF" FontSize="12.5"
+                                                                HorizontalAlignment="Left" Margin="-4,3,0,0" Command="{Binding ChangerMontureCommand}"
+                                                                Visibility="{Binding ChangerVisible, Converter={StaticResource Vis}}" />
                                                     </StackPanel>
                                                 </DockPanel>
                                             </Border>
                                         </UniformGrid>
+
+                                        <!-- Étape 1 : la liste des caméras (ou des montures) que N.I.N.A. a trouvées -->
+                                        <Border Style="{StaticResource Tuile}" Visibility="{Binding ListeAppareilsVisible, Converter={StaticResource Vis}}">
+                                            <StackPanel>
+                                                <DockPanel>
+                                                    <Button DockPanel.Dock="Right" Style="{StaticResource BoutonLien}" Content="Fermer"
+                                                            Command="{Binding FermerListeAppareilsCommand}" />
+                                                    <TextBlock Style="{StaticResource TDiscret}" Text="{Binding ListeAppareilsTitre}" FontWeight="Bold"
+                                                               VerticalAlignment="Center" />
+                                                </DockPanel>
+                                                <ListBox Style="{StaticResource ListeCibles}" MaxHeight="230" Margin="0,8,0,0"
+                                                         ItemsSource="{Binding Appareils}" SelectedItem="{Binding AppareilChoisi}">
+                                                    <ListBox.ItemTemplate>
+                                                        <DataTemplate>
+                                                            <DockPanel>
+                                                                <TextBlock DockPanel.Dock="Right" Text="{Binding Famille}" Foreground="#A9B4CC" FontSize="12"
+                                                                           VerticalAlignment="Center" Margin="12,0,0,0" />
+                                                                <TextBlock Text="{Binding Nom}" Foreground="#F1F4FB" FontSize="13.5" TextWrapping="Wrap" />
+                                                            </DockPanel>
+                                                        </DataTemplate>
+                                                    </ListBox.ItemTemplate>
+                                                </ListBox>
+                                                <TextBlock Style="{StaticResource TSiPresent}" Text="{Binding ListeAppareilsInfo}" Foreground="#A9B4CC"
+                                                           FontSize="13" Margin="0,8,0,0" />
+                                                <Button Style="{StaticResource BoutonLien}" Foreground="#2DD4BF" HorizontalAlignment="Left" Margin="-4,6,0,0"
+                                                        Content="Votre appareil n'est pas dans la liste ? Chercher à nouveau"
+                                                        Command="{Binding ActualiserAppareilsCommand}" />
+                                                <TextBlock Style="{StaticResource TDiscret}" Margin="0,4,0,0"
+                                                           Text="Le choix est retenu pour les prochaines soirées dès la première connexion réussie." />
+                                            </StackPanel>
+                                        </Border>
 
                                         <!-- Étape 2, avant de commencer : la durée des photos de réglage -->
                                         <Border Style="{StaticResource Tuile}" Visibility="{Binding MontrerPoseReglage, Converter={StaticResource Vis}}">
@@ -786,7 +847,185 @@
                                         </Border>
                                     </Grid>
 
-                                    <StackPanel Grid.Row="5">
+                                    <!-- Ce qu'on règle rarement : le choix des appareils (étape 1), les
+                                         options repliées (étapes 3, 4, 5), le rangement (étape 6).
+                                         Mêmes propriétés que dans les panneaux : changer ici ou là-bas,
+                                         c'est pareil. -->
+                                    <StackPanel Grid.Row="5" Margin="0,0,0,12">
+
+                                        <!-- Le lien qui déplie les réglages de l'étape -->
+                                        <Button Style="{StaticResource BoutonLien}" Content="{Binding ReglagesLienTexte}"
+                                                Command="{Binding BasculerReglagesCommand}" Foreground="#2DD4BF"
+                                                HorizontalAlignment="Left" Margin="-4,0,0,0"
+                                                Visibility="{Binding ReglagesLienVisible, Converter={StaticResource Vis}}" />
+
+                                        <!-- Étape 3 : les options de l'alignement -->
+                                        <Border Style="{StaticResource Tuile}" Margin="0,8,0,0"
+                                                Visibility="{Binding MontrerOptionsAlignement, Converter={StaticResource Vis}}">
+                                            <StackPanel>
+                                                <DockPanel>
+                                                    <CheckBox DockPanel.Dock="Right" Style="{StaticResource InterrupteurSeul}"
+                                                              IsChecked="{Binding Alignement.MontureGoto}" />
+                                                    <StackPanel>
+                                                        <TextBlock Style="{StaticResource TReglage}" Text="Ma monture bouge toute seule (GoTo)" />
+                                                        <TextBlock Style="{StaticResource TDiscret}"
+                                                                   Text="Éteint = c'est vous qui tournez la monture à la main entre les photos." />
+                                                    </StackPanel>
+                                                </DockPanel>
+                                                <DockPanel Margin="0,12,0,0">
+                                                    <CheckBox DockPanel.Dock="Right" Style="{StaticResource InterrupteurSeul}"
+                                                              IsChecked="{Binding Alignement.DemarrerSurPlace}" />
+                                                    <StackPanel>
+                                                        <TextBlock Style="{StaticResource TReglage}" Text="Démarrer sur place" />
+                                                        <TextBlock Style="{StaticResource TDiscret}"
+                                                                   Text="Allumé = mesurer là où pointe le télescope. Éteint = le télescope va d'abord à son point de départ." />
+                                                    </StackPanel>
+                                                </DockPanel>
+                                                <DockPanel Margin="0,12,0,0">
+                                                    <!-- Deux boutons plutôt qu'une réglette : un pas d'une demi-minute d'arc par clic -->
+                                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
+                                                        <Button Style="{StaticResource BoutonSecondaire}" Content="−" Padding="13,4" FontSize="16"
+                                                                Command="{Binding ToleranceMoinsCommand}" ToolTip="Plus serré (plus long à obtenir)" />
+                                                        <TextBlock Style="{StaticResource T}" Text="{Binding ToleranceTexte}" FontSize="17" FontWeight="Bold"
+                                                                   Width="58" TextAlignment="Center" VerticalAlignment="Center" TextWrapping="NoWrap" />
+                                                        <Button Style="{StaticResource BoutonSecondaire}" Content="+" Padding="12,4" FontSize="16"
+                                                                Command="{Binding TolerancePlusCommand}" ToolTip="Plus large (plus vite fini)" />
+                                                    </StackPanel>
+                                                    <StackPanel>
+                                                        <TextBlock Style="{StaticResource TReglage}" Text="Précision visée (minutes d'arc)" />
+                                                        <TextBlock Style="{StaticResource TDiscret}"
+                                                                   Text="Sous ce seuil, l'alignement est considéré réussi et s'arrête tout seul. Inutile de viser plus serré que nécessaire." />
+                                                    </StackPanel>
+                                                </DockPanel>
+                                                <!-- Ce que ce choix donne vraiment sur VOS photos (vide si le matériel n'est pas renseigné) -->
+                                                <TextBlock Style="{StaticResource TSiPresent}" Text="{Binding ToleranceEffet}"
+                                                           Foreground="{Binding Alignement.CouleurToleranceEffet}" FontSize="12.5" FontWeight="SemiBold"
+                                                           Margin="0,8,0,0" />
+                                            </StackPanel>
+                                        </Border>
+
+                                        <!-- Étape 4 : le morceau de ciel visible de chez vous -->
+                                        <Border Style="{StaticResource Tuile}" Margin="0,8,0,0"
+                                                Visibility="{Binding MontrerFenetreCiel, Converter={StaticResource Vis}}">
+                                            <StackPanel>
+                                                <DockPanel>
+                                                    <CheckBox DockPanel.Dock="Right" Style="{StaticResource InterrupteurSeul}"
+                                                              IsChecked="{Binding Sequenceur.FenetreCielActive}" />
+                                                    <StackPanel>
+                                                        <TextBlock Style="{StaticResource TReglage}" Text="Tenir compte de ma fenêtre de ciel" />
+                                                        <TextBlock Style="{StaticResource TDiscret}"
+                                                                   Text="Les suggestions, la recherche, le pointage et le lancement en tiennent compte. Éteint = ciel dégagé de partout." />
+                                                    </StackPanel>
+                                                </DockPanel>
+                                                <UniformGrid Columns="2" Margin="0,10,0,0">
+                                                    <DockPanel Margin="0,0,10,6">
+                                                        <TextBox DockPanel.Dock="Right" Style="{StaticResource ChampPetit}"
+                                                                 Text="{Binding Sequenceur.FenetreAzimutDeTexte, UpdateSourceTrigger=PropertyChanged}" />
+                                                        <TextBlock Style="{StaticResource TDoux}" FontSize="13" Text="Bord gauche (azimut, °)" VerticalAlignment="Center" />
+                                                    </DockPanel>
+                                                    <DockPanel Margin="10,0,0,6">
+                                                        <TextBox DockPanel.Dock="Right" Style="{StaticResource ChampPetit}"
+                                                                 Text="{Binding Sequenceur.FenetreAzimutATexte, UpdateSourceTrigger=PropertyChanged}" />
+                                                        <TextBlock Style="{StaticResource TDoux}" FontSize="13" Text="Bord droit (azimut, °)" VerticalAlignment="Center" />
+                                                    </DockPanel>
+                                                    <DockPanel Margin="0,0,10,0">
+                                                        <TextBox DockPanel.Dock="Right" Style="{StaticResource ChampPetit}"
+                                                                 Text="{Binding Sequenceur.FenetreHauteurMinTexte, UpdateSourceTrigger=PropertyChanged}" />
+                                                        <TextBlock Style="{StaticResource TDoux}" FontSize="13" Text="Hauteur minimale (°)" VerticalAlignment="Center" />
+                                                    </DockPanel>
+                                                    <DockPanel Margin="10,0,0,0">
+                                                        <TextBox DockPanel.Dock="Right" Style="{StaticResource ChampPetit}"
+                                                                 Text="{Binding Sequenceur.FenetreHauteurMaxTexte, UpdateSourceTrigger=PropertyChanged}" />
+                                                        <TextBlock Style="{StaticResource TDoux}" FontSize="13" Text="Hauteur maximale (°)" VerticalAlignment="Center" />
+                                                    </DockPanel>
+                                                </UniformGrid>
+                                                <TextBlock Style="{StaticResource TSiPresent}" Text="{Binding FenetreResume}" FontSize="13" FontWeight="SemiBold"
+                                                           Margin="0,10,0,0" />
+                                                <TextBlock Style="{StaticResource TDiscret}" Margin="0,4,0,0"
+                                                           Text="Azimut : 0 = nord, 90 = est, 180 = sud, 270 = ouest (la boussole d'un téléphone suffit). Placez-vous face à votre ouverture : bord gauche, puis bord droit." />
+                                            </StackPanel>
+                                        </Border>
+
+                                        <!-- Étape 5 : les réglages de la série qu'on touche rarement -->
+                                        <Border Style="{StaticResource Tuile}" Margin="0,8,0,0"
+                                                Visibility="{Binding MontrerPlusReglages, Converter={StaticResource Vis}}">
+                                            <StackPanel>
+                                                <DockPanel>
+                                                    <TextBox DockPanel.Dock="Right" Style="{StaticResource ChampPetit}"
+                                                             Text="{Binding Sequenceur.GainSerieTexte, UpdateSourceTrigger=PropertyChanged}" />
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <TextBlock Style="{StaticResource TReglage}" Text="Gain / ISO" />
+                                                        <TextBlock Style="{StaticResource TDiscret}" Text="Vide = garder le réglage actuel de la caméra." />
+                                                    </StackPanel>
+                                                </DockPanel>
+                                                <DockPanel Margin="0,12,0,0">
+                                                    <CheckBox DockPanel.Dock="Right" Style="{StaticResource InterrupteurSeul}"
+                                                              IsChecked="{Binding Sequenceur.DarksActif}" />
+                                                    <StackPanel>
+                                                        <TextBlock Style="{StaticResource TReglage}" Text="Darks à la fin de la série" />
+                                                        <TextBlock Style="{StaticResource TDiscret}"
+                                                                   Text="On vous demandera de couvrir le télescope, puis les images de calibration s'enchaînent toutes seules." />
+                                                    </StackPanel>
+                                                </DockPanel>
+                                                <DockPanel Margin="18,6,0,0">
+                                                    <TextBox DockPanel.Dock="Right" Style="{StaticResource ChampPetit}"
+                                                             Text="{Binding Sequenceur.NbDarksTexte, UpdateSourceTrigger=PropertyChanged}" />
+                                                    <TextBlock Style="{StaticResource TDoux}" FontSize="13" Text="Nombre de darks" VerticalAlignment="Center" />
+                                                </DockPanel>
+                                                <DockPanel Margin="0,12,0,0">
+                                                    <CheckBox DockPanel.Dock="Right" Style="{StaticResource InterrupteurSeul}"
+                                                              IsChecked="{Binding Sequenceur.DitherActif}" />
+                                                    <StackPanel>
+                                                        <TextBlock Style="{StaticResource TReglage}" Text="Dithering (décaler un peu entre les photos)" />
+                                                        <TextBlock Style="{StaticResource TDiscret}" Text="Améliore l'empilement. Nécessite le guidage — ignoré sinon." />
+                                                    </StackPanel>
+                                                </DockPanel>
+                                                <DockPanel Margin="18,6,0,0">
+                                                    <TextBox DockPanel.Dock="Right" Style="{StaticResource ChampPetit}"
+                                                             Text="{Binding Sequenceur.DitherFrequenceTexte, UpdateSourceTrigger=PropertyChanged}" />
+                                                    <TextBlock Style="{StaticResource TDoux}" FontSize="13" Text="Dithering : toutes les X photos" VerticalAlignment="Center" />
+                                                </DockPanel>
+                                                <DockPanel Margin="0,12,0,0">
+                                                    <CheckBox DockPanel.Dock="Right" Style="{StaticResource InterrupteurSeul}"
+                                                              IsChecked="{Binding Sequenceur.CentrageActif}" />
+                                                    <StackPanel>
+                                                        <TextBlock Style="{StaticResource TReglage}" Text="Centrage précis au démarrage" />
+                                                        <TextBlock Style="{StaticResource TDiscret}"
+                                                                   Text="La cible est recalée pile au centre (analyse d'image) avant la 1ʳᵉ photo — cible choisie et monture requises." />
+                                                    </StackPanel>
+                                                </DockPanel>
+                                                <DockPanel Margin="0,12,0,0">
+                                                    <CheckBox DockPanel.Dock="Right" Style="{StaticResource InterrupteurSeul}"
+                                                              IsChecked="{Binding Sequenceur.ParkFinActif}" />
+                                                    <StackPanel>
+                                                        <TextBlock Style="{StaticResource TReglage}" Text="Parquer la monture à la fin" />
+                                                        <TextBlock Style="{StaticResource TDiscret}"
+                                                                   Text="Elle se remet en position de repos toute seule une fois la série terminée." />
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </StackPanel>
+                                        </Border>
+
+                                        <!-- Étape 6 : ranger (parquer la monture, puis tout déconnecter) -->
+                                        <Border Style="{StaticResource Tuile}"
+                                                Visibility="{Binding MontrerRangement, Converter={StaticResource Vis}}">
+                                            <StackPanel>
+                                                <TextBlock Style="{StaticResource TDiscret}" Text="RANGER LE MATÉRIEL" FontWeight="Bold" />
+                                                <TextBlock Style="{StaticResource T}" Text="{Binding RangementTexte}" Foreground="{Binding CouleurRangement}"
+                                                           FontSize="13.5" Margin="0,4,0,0" />
+                                                <WrapPanel Margin="0,10,0,0">
+                                                    <Button Style="{StaticResource BoutonSecondaire}" Content="{Binding RangementBouton}" Padding="18,9"
+                                                            Command="{Binding RangerCommand}"
+                                                            Visibility="{Binding RangementBoutonVisible, Converter={StaticResource Vis}}" />
+                                                    <Button Style="{StaticResource BoutonLien}" Content="Réessayer de parquer" Foreground="#2DD4BF"
+                                                            VerticalAlignment="Center" Margin="12,0,0,0" Command="{Binding ReparquerCommand}"
+                                                            Visibility="{Binding ReparquerVisible, Converter={StaticResource Vis}}" />
+                                                </WrapPanel>
+                                            </StackPanel>
+                                        </Border>
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Row="6">
                                         <!-- Ce qui empêche d'avancer (le refus d'un panneau, un avertissement à confirmer) -->
                                         <Border CornerRadius="10" Background="#33FFB74D" BorderBrush="#FFB74D" BorderThickness="1"
                                                 Padding="14,10" Margin="0,0,0,14"

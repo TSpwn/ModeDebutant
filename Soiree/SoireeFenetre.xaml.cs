@@ -40,6 +40,35 @@ namespace ModeDebutant.Soiree {
         private bool pastilleRenvoyee;
         private int ticsCachee;
 
+        /// <summary>
+        /// La molette au-dessus d'un champ de saisie ou d'une liste.
+        ///
+        /// Piège WPF : toute zone qui sait défiler (et un champ de saisie en
+        /// cache une) avale la molette, même quand elle n'a rien à faire
+        /// défiler. Le centre de la fenêtre resterait donc figé dès que la
+        /// souris survole un champ. On rend ici la molette au centre, sauf
+        /// si la petite zone survolée (la liste des cibles) peut encore
+        /// défiler elle-même dans ce sens.
+        /// </summary>
+        private void QuandLaMoletteTourne(object sender, System.Windows.Input.MouseWheelEventArgs e) {
+            // On remonte de l'élément survolé jusqu'à la première zone qui défile
+            ScrollViewer interieur = null;
+            for (var element = e.OriginalSource as DependencyObject; element != null && element != ZoneCentre;) {
+                if (element is ScrollViewer zone) { interieur = zone; break; }
+                // Un morceau de texte (Run) n'est pas un « Visual » : on passe par l'arbre logique
+                element = element is Visual ? VisualTreeHelper.GetParent(element) : LogicalTreeHelper.GetParent(element);
+            }
+            if (interieur == null) { return; }   // rien de spécial : le centre défile tout seul
+
+            bool versLeBas = e.Delta < 0;
+            bool peutEncore = versLeBas ? interieur.VerticalOffset < interieur.ScrollableHeight - 0.5 : interieur.VerticalOffset > 0.5;
+            if (peutEncore) { return; }           // la liste défile d'abord
+
+            // 48 pixels par cran : le pas habituel de WPF
+            ZoneCentre.ScrollToVerticalOffset(ZoneCentre.VerticalOffset - e.Delta * 48.0 / 120.0);
+            e.Handled = true;
+        }
+
         public SoireeFenetre(SoireeVM cerveau) {
             this.cerveau = cerveau;
             InitializeComponent();
