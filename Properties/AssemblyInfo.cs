@@ -18,7 +18,7 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyTitle("Mode Debutant")]
 
 // [OBLIGATOIRE] Description courte affichée sous le nom
-[assembly: AssemblyDescription("L'astrophoto sans jargon : alignement polaire guidé (TPPA) et séquenceur en 3 réglages, avec de gros boutons et des consignes en français.")]
+[assembly: AssemblyDescription("Astrophotography without the jargon (English / Français): guided polar alignment (TPPA), a 3-setting sequencer and a step-by-step evening window. — L'astrophoto sans jargon : alignement polaire guidé (TPPA) et séquenceur en 3 réglages, avec de gros boutons et des consignes en français.")]
 
 // Auteur du plugin
 [assembly: AssemblyCompany("Tom S")]
@@ -32,11 +32,18 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyMetadata("License", "MPL-2.0")]
 [assembly: AssemblyMetadata("LicenseURL", "https://www.mozilla.org/en-US/MPL/2.0/")]
 
+// Où trouver le code source et la page du plugin (demandé par le dépôt des plugins de N.I.N.A.)
+[assembly: AssemblyMetadata("Repository", "https://github.com/TSpwn/ModeDebutant")]
+[assembly: AssemblyMetadata("Homepage", "https://github.com/TSpwn/ModeDebutant")]
+[assembly: AssemblyMetadata("ChangelogURL", "https://github.com/TSpwn/ModeDebutant/releases")]
+
 // Mots-clés de recherche
 [assembly: AssemblyMetadata("Tags", "beginner,debutant,polar alignment,sequencer,simplifie")]
 
 // Description longue affichée sur la page du plugin
-[assembly: AssemblyMetadata("LongDescription", @"Deux panneaux « débutant » dans l'onglet imagerie, tout en français, sans jargon :
+[assembly: AssemblyMetadata("LongDescription", @"ENGLISH — The whole plugin is available in English: open « Ma soirée », click « English » at the bottom, restart N.I.N.A. It adds a guided polar alignment panel (needs the Three Point Polar Alignment plugin), a simplified sequencer (target, number of photos, exposure, gain, one GO button) and a step-by-step evening window that drives both.
+
+FRANÇAIS — Deux panneaux « débutant » dans l'onglet imagerie, tout en français, sans jargon :
 
 1. ALIGNEMENT POLAIRE SIMPLIFIÉ (nécessite le plugin TPPA)
 Lance la mesure en un clic (monture déparquée toute seule), puis traduit les chiffres en consignes physiques : quelle vis tourner (bas ou haut), dans quel sens (grosses flèches), avec code couleur — et surtout ce que l'erreur donne en pixels de filé sur VOS poses, le seul chiffre qui dise quand s'arrêter. S'arrête tout seul quand la précision visée est atteinte, et remet le suivi sidéral que TPPA coupe.
