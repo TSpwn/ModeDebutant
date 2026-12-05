@@ -68,14 +68,14 @@ namespace ModeDebutant.Sequenceur {
         public string FenetreCielResume {
             get {
                 var f = LireFenetre();
-                if (!f.Active) { return "Désactivée : le plugin considère que vous voyez tout le ciel."; }
-                if (f.HauteurMax <= f.HauteurMin) { return "⚠ La hauteur maximale doit être plus grande que la minimale."; }
+                if (!f.Active) { return Langue.T("Désactivée : le plugin considère que vous voyez tout le ciel."); }
+                if (f.HauteurMax <= f.HauteurMin) { return Langue.T("⚠ La hauteur maximale doit être plus grande que la minimale."); }
                 string directions = f.ToutLHorizon
-                    ? "tout le tour d'horizon"
-                    : "du " + NomDirection(f.AzimutDe) + " (" + f.AzimutDe.ToString("0") + "°) au "
-                        + NomDirection(f.AzimutA) + " (" + f.AzimutA.ToString("0") + "°), en tournant vers la droite";
-                return "✅ Vous voyez : " + directions + ", entre " + f.HauteurMin.ToString("0") + "° et "
-                    + f.HauteurMax.ToString("0") + "° de haut.";
+                    ? Langue.T("tout le tour d'horizon")
+                    : Langue.T("du ") + NomDirection(f.AzimutDe) + " (" + f.AzimutDe.ToString("0") + Langue.T("°) au ")
+                        + NomDirection(f.AzimutA) + " (" + f.AzimutA.ToString("0") + Langue.T("°), en tournant vers la droite");
+                return Langue.T("✅ Vous voyez : ") + directions + Langue.T(", entre ") + f.HauteurMin.ToString("0") + Langue.T("° et ")
+                    + f.HauteurMax.ToString("0") + Langue.T("° de haut.");
             }
         }
 
@@ -108,7 +108,7 @@ namespace ModeDebutant.Sequenceur {
         }
 
         private static string NomDirection(double azimut) {
-            string[] noms = { "nord", "nord-est", "est", "sud-est", "sud", "sud-ouest", "ouest", "nord-ouest" };
+            string[] noms = { Langue.T("nord"), Langue.T("nord-est"), Langue.T("est"), Langue.T("sud-est"), Langue.T("sud"), Langue.T("sud-ouest"), Langue.T("ouest"), Langue.T("nord-ouest") };
             int index = (int)Math.Round(Calculs.Normaliser360(azimut) / 45.0) % 8;
             return noms[index];
         }
@@ -241,13 +241,13 @@ namespace ModeDebutant.Sequenceur {
         /// <summary>« 🏠 dans votre fenêtre de 22h30 à 0h45 (2 h 15) ».</summary>
         private static string DecrirePassage(Passage passage, NuitEtudiee nuit) {
             if (!passage.Existe || passage.Minutes < nuit.PasMinutes) {
-                return "🚫 ne passe pas dans votre fenêtre de ciel cette nuit";
+                return Langue.T("🚫 ne passe pas dans votre fenêtre de ciel cette nuit");
             }
             string depuis = passage.DesLeDebut
-                ? (nuit.CommenceMaintenant ? "dès maintenant" : "dès la nuit tombée (" + TexteHeure(passage.Entree) + ")")
-                : "à partir de " + TexteHeure(passage.Entree);
-            string jusqua = passage.JusquALaFin && nuit.FinitALAube ? "jusqu'à l'aube" : "jusqu'à " + TexteHeure(passage.Sortie);
-            return "🏠 dans votre fenêtre " + depuis + ", " + jusqua
+                ? (nuit.CommenceMaintenant ? Langue.T("dès maintenant") : Langue.T("dès la nuit tombée (") + TexteHeure(passage.Entree) + ")")
+                : Langue.T("à partir de ") + TexteHeure(passage.Entree);
+            string jusqua = passage.JusquALaFin && nuit.FinitALAube ? Langue.T("jusqu'à l'aube") : Langue.T("jusqu'à ") + TexteHeure(passage.Sortie);
+            return Langue.T("🏠 dans votre fenêtre ") + depuis + ", " + jusqua
                 + " (" + FormatDuree(TimeSpan.FromMinutes(passage.Minutes)) + ")";
         }
 
@@ -283,9 +283,9 @@ namespace ModeDebutant.Sequenceur {
 
             Calculs.HauteurAzimut(cible.RADegrees, cible.Dec, tsl0, lat, out double hauteur, out double azimut);
             if (!fenetre.Contient(azimut, hauteur)) {
-                return "Fenêtre de ciel : la cible est HORS de votre fenêtre en ce moment (direction "
-                    + NomDirection(azimut) + " " + azimut.ToString("0") + "°, hauteur " + hauteur.ToString("0")
-                    + "°) — vous photographieriez un mur ou un toit.";
+                return Langue.T("Fenêtre de ciel : la cible est HORS de votre fenêtre en ce moment (direction ")
+                    + NomDirection(azimut) + " " + azimut.ToString("0") + Langue.T("°, hauteur ") + hauteur.ToString("0")
+                    + Langue.T("°) — vous photographieriez un mur ou un toit.");
             }
 
             // Dedans maintenant : jusqu'à quand ? (pas de 5 minutes, 24 h au plus)
@@ -296,9 +296,9 @@ namespace ModeDebutant.Sequenceur {
                 if (!fenetre.Contient(azimut, hauteur)) {
                     var sortie = maintenant.AddMinutes(m - 5); // dernier instant encore dedans
                     int photosPossibles = secondesParPhoto > 0 ? (int)((m - 5) * 60 / secondesParPhoto) : 0;
-                    return "Fenêtre de ciel : la cible sortira de votre fenêtre vers " + TexteHeure(sortie)
-                        + ", avant la fin de la série (" + TexteHeure(finPrevue) + "). Les photos suivantes seraient perdues"
-                        + (photosPossibles > 0 ? " — il y a le temps pour environ " + photosPossibles + " photos." : ".");
+                    return Langue.T("Fenêtre de ciel : la cible sortira de votre fenêtre vers ") + TexteHeure(sortie)
+                        + Langue.T(", avant la fin de la série (") + TexteHeure(finPrevue) + Langue.T("). Les photos suivantes seraient perdues")
+                        + (photosPossibles > 0 ? Langue.T(" — il y a le temps pour environ ") + photosPossibles + Langue.T(" photos.") : ".");
                 }
             }
             return "";

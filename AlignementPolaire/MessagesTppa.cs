@@ -17,7 +17,7 @@ namespace ModeDebutant.AlignementPolaire {
 
         // Identité de l'expéditeur : notre plugin (le GUID de AssemblyInfo.cs)
         public Guid SenderId => Guid.Parse("3d87e151-d363-4708-bce9-5db3356abccc");
-        public string Sender => "Mode Debutant";
+        public string Sender => Langue.T("Mode Debutant");
 
         // Horodatage et numéro unique du message
         public DateTimeOffset SentAt => DateTimeOffset.UtcNow;

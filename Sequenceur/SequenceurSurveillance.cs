@@ -108,9 +108,9 @@ namespace ModeDebutant.Sequenceur {
                         echecsPhotos = true;
                         boucleActuelle.Iterations = tours;
                         Logger.Warning("Mode Débutant : 3 poses de suite ont échoué, série écourtée à " + reelles + " photo(s) réelle(s).");
-                        EnvoyerAlerte("Serie interrompue - camera muette",
-                            "❌ Trois poses de suite ont échoué : caméra déconnectée (câble USB ? alimentation ?) ou refus de la caméra. "
-                            + "La série s'arrête avec " + reelles + " " + (darksEnCours ? "dark(s)" : "photo(s)") + " réellement pris.", true);
+                        EnvoyerAlerte(Langue.T("Serie interrompue - camera muette"),
+                            Langue.T("❌ Trois poses de suite ont échoué : caméra déconnectée (câble USB ? alimentation ?) ou refus de la caméra. ")
+                            + Langue.T("La série s'arrête avec ") + reelles + " " + (darksEnCours ? Langue.T("dark(s)") : Langue.T("photo(s)")) + Langue.T(" réellement pris."), true);
                     } else if (!echecsPhotos) {
                         // Un raté isolé (téléchargement perdu…) : un tour de
                         // plus, pour avoir quand même le nombre de photos demandé
@@ -148,20 +148,20 @@ namespace ModeDebutant.Sequenceur {
             if (silence >= seuilMinutes) {
                 if (blocageSignale) { return; }
                 blocageSignale = true;
-                AlerteBlocage = "⚠ Aucune nouvelle photo depuis " + silence.ToString("0") + " minutes. "
-                    + "N.I.N.A. attend peut-être quelque chose : retournement au méridien (normal, patience), "
-                    + "centrage qui n'aboutit pas (nuages ?), fenêtre de N.I.N.A. en attente d'une réponse, caméra figée. "
-                    + "Regardez « Voir le détail dans le séquenceur avancé ».";
+                AlerteBlocage = Langue.T("⚠ Aucune nouvelle photo depuis ") + silence.ToString("0") + Langue.T(" minutes. ")
+                    + Langue.T("N.I.N.A. attend peut-être quelque chose : retournement au méridien (normal, patience), ")
+                    + Langue.T("centrage qui n'aboutit pas (nuages ?), fenêtre de N.I.N.A. en attente d'une réponse, caméra figée. ")
+                    + Langue.T("Regardez « Voir le détail dans le séquenceur avancé ».");
                 RaisePropertyChanged(nameof(AlerteBlocage));
-                EnvoyerAlerte("Serie bloquee ?",
-                    "⚠ Aucune nouvelle photo depuis " + silence.ToString("0") + " min (" + PhotosFaites + "/" + nbPhotosTotal
-                    + "). Retournement au méridien en cours ? centrage impossible (nuages) ? caméra figée ? À vérifier.", true);
+                EnvoyerAlerte(Langue.T("Serie bloquee ?"),
+                    Langue.T("⚠ Aucune nouvelle photo depuis ") + silence.ToString("0") + Langue.T(" min (") + PhotosFaites + "/" + nbPhotosTotal
+                    + Langue.T("). Retournement au méridien en cours ? centrage impossible (nuages) ? caméra figée ? À vérifier."), true);
             } else if (blocageSignale) {
                 blocageSignale = false;
                 AlerteBlocage = "";
                 RaisePropertyChanged(nameof(AlerteBlocage));
-                EnvoyerAlerte("Serie repartie",
-                    "✅ La série a repris (" + PhotosFaites + "/" + nbPhotosTotal + ").");
+                EnvoyerAlerte(Langue.T("Serie repartie"),
+                    Langue.T("✅ La série a repris (") + PhotosFaites + "/" + nbPhotosTotal + ").");
             }
         }
 
@@ -208,7 +208,7 @@ namespace ModeDebutant.Sequenceur {
         public string DossierImagesTexte {
             get {
                 var dossier = DossierImages;
-                return string.IsNullOrWhiteSpace(dossier) ? "" : "Vos fichiers sont dans : " + dossier;
+                return string.IsNullOrWhiteSpace(dossier) ? "" : Langue.T("Vos fichiers sont dans : ") + dossier;
             }
         }
 

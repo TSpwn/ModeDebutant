@@ -33,7 +33,7 @@ namespace ModeDebutant {
                 action();
             } catch (Exception ex) {
                 Logger.Error(ex);
-                Notification.ShowError("Mode Débutant : " + ex.Message);
+                Notification.ShowError(Langue.T("Mode Débutant : ") + ex.Message);
             }
         }
     }
@@ -58,7 +58,7 @@ namespace ModeDebutant {
                 await action();
             } catch (Exception ex) {
                 Logger.Error(ex);
-                Notification.ShowError("Mode Débutant : " + ex.Message);
+                Notification.ShowError(Langue.T("Mode Débutant : ") + ex.Message);
             }
         }
     }
@@ -99,7 +99,7 @@ namespace ModeDebutant {
             minuteur.Start();
 
             Logger.Info("Mode Debutant : minuteur d'ecran '" + nom + "' cree "
-                + (filInterface.CheckAccess() ? "sur le fil d'interface" : "hors du fil d'interface, rattache a celui-ci"));
+                + (filInterface.CheckAccess() ? Langue.T("sur le fil d'interface") : Langue.T("hors du fil d'interface, rattache a celui-ci")));
             return minuteur;
         }
     }

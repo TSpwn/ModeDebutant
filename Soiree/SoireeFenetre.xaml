@@ -27,8 +27,9 @@
     x:Class="ModeDebutant.Soiree.SoireeFenetre"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:md="clr-namespace:ModeDebutant"
     xmlns:local="clr-namespace:ModeDebutant.Soiree"
-    Title="Ma soirée — Mode Débutant"
+    Title="{md:Tr 'Ma soirée — Mode Débutant'}"
     Width="1200" Height="780" MinWidth="1000" MinHeight="640"
     WindowStartupLocation="CenterScreen"
     Background="#070B18" Foreground="#F1F4FB"
@@ -484,7 +485,7 @@
                     <local:DessinLune Width="38" Height="38" Illumination="{Binding LuneIllumination}"
                                       Croissante="{Binding LuneCroissante}" VerticalAlignment="Center" />
                     <StackPanel Margin="14,0,0,0" VerticalAlignment="Center">
-                        <TextBlock Style="{StaticResource T}" Text="Ma soirée" FontSize="27" FontWeight="SemiBold"
+                        <TextBlock Style="{StaticResource T}" Text="{md:Tr 'Ma soirée'}" FontSize="27" FontWeight="SemiBold"
                                    FontFamily="Segoe UI Variable Display, Segoe UI" />
                         <TextBlock Style="{StaticResource TDoux}" Text="{Binding DateTexte}" FontSize="13" Margin="1,-2,0,0" />
                     </StackPanel>
@@ -508,10 +509,10 @@
                 <!-- ───── À gauche : les six étapes ───── -->
                 <Border Style="{StaticResource Carte}" Padding="12,18,12,10">
                     <DockPanel>
-                        <TextBlock DockPanel.Dock="Top" Style="{StaticResource TEtiquette}" Text="LES ÉTAPES DE LA SOIRÉE" Margin="10,0,0,12" />
-                        <Button DockPanel.Dock="Bottom" Style="{StaticResource BoutonLien}" Content="↺  Nouvelle soirée (tout reprendre)"
+                        <TextBlock DockPanel.Dock="Top" Style="{StaticResource TEtiquette}" Text="{md:Tr 'LES ÉTAPES DE LA SOIRÉE'}" Margin="10,0,0,12" />
+                        <Button DockPanel.Dock="Bottom" Style="{StaticResource BoutonLien}" Content="{md:Tr '↺  Nouvelle soirée (tout reprendre)'}"
                                 Command="{Binding NouvelleSoireeCommand}" HorizontalAlignment="Left" Margin="6,4,0,0"
-                                ToolTip="Oublie les étapes que vous avez passées ce soir." />
+                                ToolTip="{md:Tr 'Oublie les étapes que vous avez passées ce soir.'}" />
                         <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                             <ItemsControl ItemsSource="{Binding Etapes}" ItemTemplate="{StaticResource ModeleEtape}" />
                         </ScrollViewer>
@@ -562,7 +563,7 @@
 
                                     <DockPanel>
                                         <Button DockPanel.Dock="Right" Style="{StaticResource BoutonLien}"
-                                                Content="←  Revenir à l'étape en cours" Command="{Binding SuivreCommand}"
+                                                Content="{md:Tr '←  Revenir à l’étape en cours'}" Command="{Binding SuivreCommand}"
                                                 Visibility="{Binding RetourVisible, Converter={StaticResource Vis}}" />
                                         <TextBlock Style="{StaticResource TEtiquette}" Text="{Binding HeroNumero}" VerticalAlignment="Center" />
                                     </DockPanel>
@@ -596,10 +597,10 @@
                                                         </Ellipse.Style>
                                                     </Ellipse>
                                                     <StackPanel>
-                                                        <TextBlock Style="{StaticResource TDiscret}" Text="CAMÉRA" FontWeight="Bold" />
+                                                        <TextBlock Style="{StaticResource TDiscret}" Text="{md:Tr 'CAMÉRA'}" FontWeight="Bold" />
                                                         <TextBlock Style="{StaticResource T}" Text="{Binding CameraNom}" FontSize="15" FontWeight="SemiBold" />
                                                         <TextBlock Style="{StaticResource TDoux}" Text="{Binding CameraTexte}" FontSize="12.5" />
-                                                        <Button Style="{StaticResource BoutonLien}" Content="Changer de caméra" Foreground="#2DD4BF" FontSize="12.5"
+                                                        <Button Style="{StaticResource BoutonLien}" Content="{md:Tr 'Changer de caméra'}" Foreground="#2DD4BF" FontSize="12.5"
                                                                 HorizontalAlignment="Left" Margin="-4,3,0,0" Command="{Binding ChangerCameraCommand}"
                                                                 Visibility="{Binding ChangerVisible, Converter={StaticResource Vis}}" />
                                                     </StackPanel>
@@ -620,10 +621,10 @@
                                                         </Ellipse.Style>
                                                     </Ellipse>
                                                     <StackPanel>
-                                                        <TextBlock Style="{StaticResource TDiscret}" Text="MONTURE" FontWeight="Bold" />
+                                                        <TextBlock Style="{StaticResource TDiscret}" Text="{md:Tr 'MONTURE'}" FontWeight="Bold" />
                                                         <TextBlock Style="{StaticResource T}" Text="{Binding MontureNom}" FontSize="15" FontWeight="SemiBold" />
                                                         <TextBlock Style="{StaticResource TDoux}" Text="{Binding MontureTexte}" FontSize="12.5" />
-                                                        <Button Style="{StaticResource BoutonLien}" Content="Changer de monture" Foreground="#2DD4BF" FontSize="12.5"
+                                                        <Button Style="{StaticResource BoutonLien}" Content="{md:Tr 'Changer de monture'}" Foreground="#2DD4BF" FontSize="12.5"
                                                                 HorizontalAlignment="Left" Margin="-4,3,0,0" Command="{Binding ChangerMontureCommand}"
                                                                 Visibility="{Binding ChangerVisible, Converter={StaticResource Vis}}" />
                                                     </StackPanel>
@@ -635,7 +636,7 @@
                                         <Border Style="{StaticResource Tuile}" Visibility="{Binding ListeAppareilsVisible, Converter={StaticResource Vis}}">
                                             <StackPanel>
                                                 <DockPanel>
-                                                    <Button DockPanel.Dock="Right" Style="{StaticResource BoutonLien}" Content="Fermer"
+                                                    <Button DockPanel.Dock="Right" Style="{StaticResource BoutonLien}" Content="{md:Tr 'Fermer'}"
                                                             Command="{Binding FermerListeAppareilsCommand}" />
                                                     <TextBlock Style="{StaticResource TDiscret}" Text="{Binding ListeAppareilsTitre}" FontWeight="Bold"
                                                                VerticalAlignment="Center" />
@@ -655,10 +656,10 @@
                                                 <TextBlock Style="{StaticResource TSiPresent}" Text="{Binding ListeAppareilsInfo}" Foreground="#A9B4CC"
                                                            FontSize="13" Margin="0,8,0,0" />
                                                 <Button Style="{StaticResource BoutonLien}" Foreground="#2DD4BF" HorizontalAlignment="Left" Margin="-4,6,0,0"
-                                                        Content="Votre appareil n'est pas dans la liste ? Chercher à nouveau"
+                                                        Content="{md:Tr 'Votre appareil n’est pas dans la liste ? Chercher à nouveau'}"
                                                         Command="{Binding ActualiserAppareilsCommand}" />
                                                 <TextBlock Style="{StaticResource TDiscret}" Margin="0,4,0,0"
-                                                           Text="Le choix est retenu pour les prochaines soirées dès la première connexion réussie." />
+                                                           Text="{md:Tr 'Le choix est retenu pour les prochaines soirées dès la première connexion réussie.'}" />
                                             </StackPanel>
                                         </Border>
 
@@ -669,9 +670,9 @@
                                                          VerticalAlignment="Center" Margin="16,0,0,0"
                                                          Text="{Binding Alignement.PoseReglageTexte, UpdateSourceTrigger=PropertyChanged}" />
                                                 <StackPanel VerticalAlignment="Center">
-                                                    <TextBlock Style="{StaticResource TDiscret}" Text="DURÉE DE CHAQUE PHOTO DE RÉGLAGE (secondes)" FontWeight="Bold" />
+                                                    <TextBlock Style="{StaticResource TDiscret}" Text="{md:Tr 'DURÉE DE CHAQUE PHOTO DE RÉGLAGE (secondes)'}" FontWeight="Bold" />
                                                     <TextBlock Style="{StaticResource TDoux}" FontSize="13" Margin="0,3,0,0"
-                                                               Text="2 s conviennent presque toujours. Montez à 4 ou 5 si aucune étoile n'apparaît." />
+                                                               Text="{md:Tr '2 s conviennent presque toujours. Montez à 4 ou 5 si aucune étoile n’apparaît.'}" />
                                                 </StackPanel>
                                             </DockPanel>
                                         </Border>
@@ -684,7 +685,7 @@
                                                     <ColumnDefinition Width="Auto" />
                                                 </Grid.ColumnDefinitions>
                                                 <StackPanel VerticalAlignment="Center">
-                                                    <TextBlock Style="{StaticResource TDiscret}" Text="NETTETÉ — plus c'est petit, plus c'est net" FontWeight="Bold" />
+                                                    <TextBlock Style="{StaticResource TDiscret}" Text="{md:Tr 'NETTETÉ — plus c’est petit, plus c’est net'}" FontWeight="Bold" />
                                                     <TextBlock Style="{StaticResource T}" Text="{Binding Alignement.HfrGeantTexte}" FontSize="68" FontWeight="Bold"
                                                                FontFamily="Segoe UI Variable Display, Segoe UI" Margin="0,-6,0,0" TextWrapping="NoWrap" />
                                                     <DockPanel>
@@ -718,7 +719,7 @@
                                                         <ColumnDefinition Width="*" />
                                                     </Grid.ColumnDefinitions>
                                                     <StackPanel VerticalAlignment="Center">
-                                                        <TextBlock Style="{StaticResource TDiscret}" Text="ERREUR TOTALE" FontWeight="Bold" />
+                                                        <TextBlock Style="{StaticResource TDiscret}" Text="{md:Tr 'ERREUR TOTALE'}" FontWeight="Bold" />
                                                         <TextBlock Style="{StaticResource T}" Text="{Binding Alignement.ErreurTotaleTexte}"
                                                                    Foreground="{Binding Alignement.CouleurEtat}" FontSize="58" FontWeight="Bold"
                                                                    FontFamily="Segoe UI Variable Display, Segoe UI" TextWrapping="NoWrap" />
@@ -762,11 +763,11 @@
                                         <!-- Étape 4 : chercher une cible, la choisir -->
                                         <StackPanel Visibility="{Binding MontrerCible, Converter={StaticResource Vis}}">
                                             <DockPanel>
-                                                <Button DockPanel.Dock="Right" Style="{StaticResource BoutonSecondaire}" Content="Chercher"
+                                                <Button DockPanel.Dock="Right" Style="{StaticResource BoutonSecondaire}" Content="{md:Tr 'Chercher'}"
                                                         Padding="18,9" Margin="10,0,0,0" Command="{Binding Sequenceur.RechercherCommand}" />
                                                 <TextBox Style="{StaticResource Champ}"
                                                          Text="{Binding Sequenceur.CibleTexte, UpdateSourceTrigger=PropertyChanged}"
-                                                         ToolTip="Le nom d'un objet du ciel : M31, NGC 7000, Orion Nebula… puis Entrée.">
+                                                         ToolTip="{md:Tr 'Le nom d’un objet du ciel : M31, NGC 7000, Orion Nebula… puis Entrée.'}">
                                                     <TextBox.InputBindings>
                                                         <!-- Entrée dans le champ = clic sur « Chercher » -->
                                                         <KeyBinding Key="Return" Command="{Binding Sequenceur.RechercherCommand}" />
@@ -774,7 +775,7 @@
                                                 </TextBox>
                                             </DockPanel>
                                             <Button Style="{StaticResource BoutonLien}" Foreground="#2DD4BF" HorizontalAlignment="Left" Margin="-4,6,0,0"
-                                                    Content="Pas d'idée ? Proposer les meilleures cibles de ce soir"
+                                                    Content="{md:Tr 'Pas d’idée ? Proposer les meilleures cibles de ce soir'}"
                                                     Command="{Binding Sequenceur.ProposerCiblesCommand}" />
                                             <ListBox Style="{StaticResource ListeCibles}" MaxHeight="190" Margin="0,8,0,0"
                                                      ItemsSource="{Binding Sequenceur.Resultats}"
@@ -794,14 +795,14 @@
                                             <UniformGrid Columns="2">
                                                 <Border Style="{StaticResource Tuile}" Margin="0,0,8,0">
                                                     <StackPanel>
-                                                        <TextBlock Style="{StaticResource TDiscret}" Text="NOMBRE DE PHOTOS" FontWeight="Bold" />
+                                                        <TextBlock Style="{StaticResource TDiscret}" Text="{md:Tr 'NOMBRE DE PHOTOS'}" FontWeight="Bold" />
                                                         <TextBox Style="{StaticResource Champ}" FontSize="22" Margin="0,8,0,0"
                                                                  Text="{Binding Sequenceur.NbPhotosTexte, UpdateSourceTrigger=PropertyChanged}" />
                                                     </StackPanel>
                                                 </Border>
                                                 <Border Style="{StaticResource Tuile}" Margin="8,0,0,0">
                                                     <StackPanel>
-                                                        <TextBlock Style="{StaticResource TDiscret}" Text="TEMPS DE POSE (secondes)" FontWeight="Bold" />
+                                                        <TextBlock Style="{StaticResource TDiscret}" Text="{md:Tr 'TEMPS DE POSE (secondes)'}" FontWeight="Bold" />
                                                         <TextBox Style="{StaticResource Champ}" FontSize="22" Margin="0,8,0,0"
                                                                  Text="{Binding Sequenceur.PoseSecondesTexte, UpdateSourceTrigger=PropertyChanged}" />
                                                     </StackPanel>
@@ -827,7 +828,7 @@
                                             </Grid>
                                             <Border Grid.Column="1" Style="{StaticResource Tuile}" Margin="24,0,0,0" VerticalAlignment="Center">
                                                 <StackPanel>
-                                                    <TextBlock Style="{StaticResource TDiscret}" Text="DERNIÈRE PHOTO" FontWeight="Bold" />
+                                                    <TextBlock Style="{StaticResource TDiscret}" Text="{md:Tr 'DERNIÈRE PHOTO'}" FontWeight="Bold" />
                                                     <Border CornerRadius="8" BorderBrush="#26FFFFFF" BorderThickness="1" Background="#05070F"
                                                             Margin="0,8,0,0" HorizontalAlignment="Left">
                                                         <Image Source="{Binding Sequenceur.DerniereImage}" Stretch="Uniform" MaxHeight="100" MinHeight="60" MinWidth="90" />
@@ -867,34 +868,34 @@
                                                     <CheckBox DockPanel.Dock="Right" Style="{StaticResource InterrupteurSeul}"
                                                               IsChecked="{Binding Alignement.MontureGoto}" />
                                                     <StackPanel>
-                                                        <TextBlock Style="{StaticResource TReglage}" Text="Ma monture bouge toute seule (GoTo)" />
+                                                        <TextBlock Style="{StaticResource TReglage}" Text="{md:Tr 'Ma monture bouge toute seule (GoTo)'}" />
                                                         <TextBlock Style="{StaticResource TDiscret}"
-                                                                   Text="Éteint = c'est vous qui tournez la monture à la main entre les photos." />
+                                                                   Text="{md:Tr 'Éteint = c’est vous qui tournez la monture à la main entre les photos.'}" />
                                                     </StackPanel>
                                                 </DockPanel>
                                                 <DockPanel Margin="0,12,0,0">
                                                     <CheckBox DockPanel.Dock="Right" Style="{StaticResource InterrupteurSeul}"
                                                               IsChecked="{Binding Alignement.DemarrerSurPlace}" />
                                                     <StackPanel>
-                                                        <TextBlock Style="{StaticResource TReglage}" Text="Démarrer sur place" />
+                                                        <TextBlock Style="{StaticResource TReglage}" Text="{md:Tr 'Démarrer sur place'}" />
                                                         <TextBlock Style="{StaticResource TDiscret}"
-                                                                   Text="Allumé = mesurer là où pointe le télescope. Éteint = le télescope va d'abord à son point de départ." />
+                                                                   Text="{md:Tr 'Allumé = mesurer là où pointe le télescope. Éteint = le télescope va d’abord à son point de départ.'}" />
                                                     </StackPanel>
                                                 </DockPanel>
                                                 <DockPanel Margin="0,12,0,0">
                                                     <!-- Deux boutons plutôt qu'une réglette : un pas d'une demi-minute d'arc par clic -->
                                                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="14,0,0,0">
                                                         <Button Style="{StaticResource BoutonSecondaire}" Content="−" Padding="13,4" FontSize="16"
-                                                                Command="{Binding ToleranceMoinsCommand}" ToolTip="Plus serré (plus long à obtenir)" />
+                                                                Command="{Binding ToleranceMoinsCommand}" ToolTip="{md:Tr 'Plus serré (plus long à obtenir)'}" />
                                                         <TextBlock Style="{StaticResource T}" Text="{Binding ToleranceTexte}" FontSize="17" FontWeight="Bold"
                                                                    Width="58" TextAlignment="Center" VerticalAlignment="Center" TextWrapping="NoWrap" />
                                                         <Button Style="{StaticResource BoutonSecondaire}" Content="+" Padding="12,4" FontSize="16"
-                                                                Command="{Binding TolerancePlusCommand}" ToolTip="Plus large (plus vite fini)" />
+                                                                Command="{Binding TolerancePlusCommand}" ToolTip="{md:Tr 'Plus large (plus vite fini)'}" />
                                                     </StackPanel>
                                                     <StackPanel>
-                                                        <TextBlock Style="{StaticResource TReglage}" Text="Précision visée (minutes d'arc)" />
+                                                        <TextBlock Style="{StaticResource TReglage}" Text="{md:Tr 'Précision visée (minutes d’arc)'}" />
                                                         <TextBlock Style="{StaticResource TDiscret}"
-                                                                   Text="Sous ce seuil, l'alignement est considéré réussi et s'arrête tout seul. Inutile de viser plus serré que nécessaire." />
+                                                                   Text="{md:Tr 'Sous ce seuil, l’alignement est considéré réussi et s’arrête tout seul. Inutile de viser plus serré que nécessaire.'}" />
                                                     </StackPanel>
                                                 </DockPanel>
                                                 <!-- Ce que ce choix donne vraiment sur VOS photos (vide si le matériel n'est pas renseigné) -->
@@ -912,37 +913,37 @@
                                                     <CheckBox DockPanel.Dock="Right" Style="{StaticResource InterrupteurSeul}"
                                                               IsChecked="{Binding Sequenceur.FenetreCielActive}" />
                                                     <StackPanel>
-                                                        <TextBlock Style="{StaticResource TReglage}" Text="Tenir compte de ma fenêtre de ciel" />
+                                                        <TextBlock Style="{StaticResource TReglage}" Text="{md:Tr 'Tenir compte de ma fenêtre de ciel'}" />
                                                         <TextBlock Style="{StaticResource TDiscret}"
-                                                                   Text="Les suggestions, la recherche, le pointage et le lancement en tiennent compte. Éteint = ciel dégagé de partout." />
+                                                                   Text="{md:Tr 'Les suggestions, la recherche, le pointage et le lancement en tiennent compte. Éteint = ciel dégagé de partout.'}" />
                                                     </StackPanel>
                                                 </DockPanel>
                                                 <UniformGrid Columns="2" Margin="0,10,0,0">
                                                     <DockPanel Margin="0,0,10,6">
                                                         <TextBox DockPanel.Dock="Right" Style="{StaticResource ChampPetit}"
                                                                  Text="{Binding Sequenceur.FenetreAzimutDeTexte, UpdateSourceTrigger=PropertyChanged}" />
-                                                        <TextBlock Style="{StaticResource TDoux}" FontSize="13" Text="Bord gauche (azimut, °)" VerticalAlignment="Center" />
+                                                        <TextBlock Style="{StaticResource TDoux}" FontSize="13" Text="{md:Tr 'Bord gauche (azimut, °)'}" VerticalAlignment="Center" />
                                                     </DockPanel>
                                                     <DockPanel Margin="10,0,0,6">
                                                         <TextBox DockPanel.Dock="Right" Style="{StaticResource ChampPetit}"
                                                                  Text="{Binding Sequenceur.FenetreAzimutATexte, UpdateSourceTrigger=PropertyChanged}" />
-                                                        <TextBlock Style="{StaticResource TDoux}" FontSize="13" Text="Bord droit (azimut, °)" VerticalAlignment="Center" />
+                                                        <TextBlock Style="{StaticResource TDoux}" FontSize="13" Text="{md:Tr 'Bord droit (azimut, °)'}" VerticalAlignment="Center" />
                                                     </DockPanel>
                                                     <DockPanel Margin="0,0,10,0">
                                                         <TextBox DockPanel.Dock="Right" Style="{StaticResource ChampPetit}"
                                                                  Text="{Binding Sequenceur.FenetreHauteurMinTexte, UpdateSourceTrigger=PropertyChanged}" />
-                                                        <TextBlock Style="{StaticResource TDoux}" FontSize="13" Text="Hauteur minimale (°)" VerticalAlignment="Center" />
+                                                        <TextBlock Style="{StaticResource TDoux}" FontSize="13" Text="{md:Tr 'Hauteur minimale (°)'}" VerticalAlignment="Center" />
                                                     </DockPanel>
                                                     <DockPanel Margin="10,0,0,0">
                                                         <TextBox DockPanel.Dock="Right" Style="{StaticResource ChampPetit}"
                                                                  Text="{Binding Sequenceur.FenetreHauteurMaxTexte, UpdateSourceTrigger=PropertyChanged}" />
-                                                        <TextBlock Style="{StaticResource TDoux}" FontSize="13" Text="Hauteur maximale (°)" VerticalAlignment="Center" />
+                                                        <TextBlock Style="{StaticResource TDoux}" FontSize="13" Text="{md:Tr 'Hauteur maximale (°)'}" VerticalAlignment="Center" />
                                                     </DockPanel>
                                                 </UniformGrid>
                                                 <TextBlock Style="{StaticResource TSiPresent}" Text="{Binding FenetreResume}" FontSize="13" FontWeight="SemiBold"
                                                            Margin="0,10,0,0" />
                                                 <TextBlock Style="{StaticResource TDiscret}" Margin="0,4,0,0"
-                                                           Text="Azimut : 0 = nord, 90 = est, 180 = sud, 270 = ouest (la boussole d'un téléphone suffit). Placez-vous face à votre ouverture : bord gauche, puis bord droit." />
+                                                           Text="{md:Tr 'Azimut : 0 = nord, 90 = est, 180 = sud, 270 = ouest (la boussole d’un téléphone suffit). Placez-vous face à votre ouverture : bord gauche, puis bord droit.'}" />
                                             </StackPanel>
                                         </Border>
 
@@ -954,53 +955,53 @@
                                                     <TextBox DockPanel.Dock="Right" Style="{StaticResource ChampPetit}"
                                                              Text="{Binding Sequenceur.GainSerieTexte, UpdateSourceTrigger=PropertyChanged}" />
                                                     <StackPanel VerticalAlignment="Center">
-                                                        <TextBlock Style="{StaticResource TReglage}" Text="Gain / ISO" />
-                                                        <TextBlock Style="{StaticResource TDiscret}" Text="Vide = garder le réglage actuel de la caméra." />
+                                                        <TextBlock Style="{StaticResource TReglage}" Text="{md:Tr 'Gain / ISO'}" />
+                                                        <TextBlock Style="{StaticResource TDiscret}" Text="{md:Tr 'Vide = garder le réglage actuel de la caméra.'}" />
                                                     </StackPanel>
                                                 </DockPanel>
                                                 <DockPanel Margin="0,12,0,0">
                                                     <CheckBox DockPanel.Dock="Right" Style="{StaticResource InterrupteurSeul}"
                                                               IsChecked="{Binding Sequenceur.DarksActif}" />
                                                     <StackPanel>
-                                                        <TextBlock Style="{StaticResource TReglage}" Text="Darks à la fin de la série" />
+                                                        <TextBlock Style="{StaticResource TReglage}" Text="{md:Tr 'Darks à la fin de la série'}" />
                                                         <TextBlock Style="{StaticResource TDiscret}"
-                                                                   Text="On vous demandera de couvrir le télescope, puis les images de calibration s'enchaînent toutes seules." />
+                                                                   Text="{md:Tr 'On vous demandera de couvrir le télescope, puis les images de calibration s’enchaînent toutes seules.'}" />
                                                     </StackPanel>
                                                 </DockPanel>
                                                 <DockPanel Margin="18,6,0,0">
                                                     <TextBox DockPanel.Dock="Right" Style="{StaticResource ChampPetit}"
                                                              Text="{Binding Sequenceur.NbDarksTexte, UpdateSourceTrigger=PropertyChanged}" />
-                                                    <TextBlock Style="{StaticResource TDoux}" FontSize="13" Text="Nombre de darks" VerticalAlignment="Center" />
+                                                    <TextBlock Style="{StaticResource TDoux}" FontSize="13" Text="{md:Tr 'Nombre de darks'}" VerticalAlignment="Center" />
                                                 </DockPanel>
                                                 <DockPanel Margin="0,12,0,0">
                                                     <CheckBox DockPanel.Dock="Right" Style="{StaticResource InterrupteurSeul}"
                                                               IsChecked="{Binding Sequenceur.DitherActif}" />
                                                     <StackPanel>
-                                                        <TextBlock Style="{StaticResource TReglage}" Text="Dithering (décaler un peu entre les photos)" />
-                                                        <TextBlock Style="{StaticResource TDiscret}" Text="Améliore l'empilement. Nécessite le guidage — ignoré sinon." />
+                                                        <TextBlock Style="{StaticResource TReglage}" Text="{md:Tr 'Dithering (décaler un peu entre les photos)'}" />
+                                                        <TextBlock Style="{StaticResource TDiscret}" Text="{md:Tr 'Améliore l’empilement. Nécessite le guidage — ignoré sinon.'}" />
                                                     </StackPanel>
                                                 </DockPanel>
                                                 <DockPanel Margin="18,6,0,0">
                                                     <TextBox DockPanel.Dock="Right" Style="{StaticResource ChampPetit}"
                                                              Text="{Binding Sequenceur.DitherFrequenceTexte, UpdateSourceTrigger=PropertyChanged}" />
-                                                    <TextBlock Style="{StaticResource TDoux}" FontSize="13" Text="Dithering : toutes les X photos" VerticalAlignment="Center" />
+                                                    <TextBlock Style="{StaticResource TDoux}" FontSize="13" Text="{md:Tr 'Dithering : toutes les X photos'}" VerticalAlignment="Center" />
                                                 </DockPanel>
                                                 <DockPanel Margin="0,12,0,0">
                                                     <CheckBox DockPanel.Dock="Right" Style="{StaticResource InterrupteurSeul}"
                                                               IsChecked="{Binding Sequenceur.CentrageActif}" />
                                                     <StackPanel>
-                                                        <TextBlock Style="{StaticResource TReglage}" Text="Centrage précis au démarrage" />
+                                                        <TextBlock Style="{StaticResource TReglage}" Text="{md:Tr 'Centrage précis au démarrage'}" />
                                                         <TextBlock Style="{StaticResource TDiscret}"
-                                                                   Text="La cible est recalée pile au centre (analyse d'image) avant la 1ʳᵉ photo — cible choisie et monture requises." />
+                                                                   Text="{md:Tr 'La cible est recalée pile au centre (analyse d’image) avant la 1ʳᵉ photo — cible choisie et monture requises.'}" />
                                                     </StackPanel>
                                                 </DockPanel>
                                                 <DockPanel Margin="0,12,0,0">
                                                     <CheckBox DockPanel.Dock="Right" Style="{StaticResource InterrupteurSeul}"
                                                               IsChecked="{Binding Sequenceur.ParkFinActif}" />
                                                     <StackPanel>
-                                                        <TextBlock Style="{StaticResource TReglage}" Text="Parquer la monture à la fin" />
+                                                        <TextBlock Style="{StaticResource TReglage}" Text="{md:Tr 'Parquer la monture à la fin'}" />
                                                         <TextBlock Style="{StaticResource TDiscret}"
-                                                                   Text="Elle se remet en position de repos toute seule une fois la série terminée." />
+                                                                   Text="{md:Tr 'Elle se remet en position de repos toute seule une fois la série terminée.'}" />
                                                     </StackPanel>
                                                 </DockPanel>
                                             </StackPanel>
@@ -1010,14 +1011,14 @@
                                         <Border Style="{StaticResource Tuile}"
                                                 Visibility="{Binding MontrerRangement, Converter={StaticResource Vis}}">
                                             <StackPanel>
-                                                <TextBlock Style="{StaticResource TDiscret}" Text="RANGER LE MATÉRIEL" FontWeight="Bold" />
+                                                <TextBlock Style="{StaticResource TDiscret}" Text="{md:Tr 'RANGER LE MATÉRIEL'}" FontWeight="Bold" />
                                                 <TextBlock Style="{StaticResource T}" Text="{Binding RangementTexte}" Foreground="{Binding CouleurRangement}"
                                                            FontSize="13.5" Margin="0,4,0,0" />
                                                 <WrapPanel Margin="0,10,0,0">
                                                     <Button Style="{StaticResource BoutonSecondaire}" Content="{Binding RangementBouton}" Padding="18,9"
                                                             Command="{Binding RangerCommand}"
                                                             Visibility="{Binding RangementBoutonVisible, Converter={StaticResource Vis}}" />
-                                                    <Button Style="{StaticResource BoutonLien}" Content="Réessayer de parquer" Foreground="#2DD4BF"
+                                                    <Button Style="{StaticResource BoutonLien}" Content="{md:Tr 'Réessayer de parquer'}" Foreground="#2DD4BF"
                                                             VerticalAlignment="Center" Margin="12,0,0,0" Command="{Binding ReparquerCommand}"
                                                             Visibility="{Binding ReparquerVisible, Converter={StaticResource Vis}}" />
                                                 </WrapPanel>
@@ -1061,19 +1062,19 @@
                     <StackPanel>
                         <Border Style="{StaticResource Carte}">
                             <StackPanel>
-                                <TextBlock Style="{StaticResource TEtiquette}" Text="LE CIEL CETTE NUIT" />
+                                <TextBlock Style="{StaticResource TEtiquette}" Text="{md:Tr 'LE CIEL CETTE NUIT'}" />
                                 <!-- La frise : de midi à midi, avec le curseur « maintenant » -->
                                 <local:BarreNuit Margin="0,16,0,0" Altitudes="{Binding AltitudesSoleil}" Debut="{Binding DebutBarre}"
                                                  Maintenant="{Binding Maintenant}" Nuages="{Binding Nuages}" />
                                 <WrapPanel Margin="0,4,0,0">
                                     <Rectangle Width="9" Height="9" RadiusX="2" RadiusY="2" Fill="#4F8FD9" VerticalAlignment="Center" />
-                                    <TextBlock Style="{StaticResource TDiscret}" Text="jour" FontSize="11" Margin="4,0,10,0" />
+                                    <TextBlock Style="{StaticResource TDiscret}" Text="{md:Tr 'jour'}" FontSize="11" Margin="4,0,10,0" />
                                     <Rectangle Width="9" Height="9" RadiusX="2" RadiusY="2" Fill="#D9824A" VerticalAlignment="Center" />
-                                    <TextBlock Style="{StaticResource TDiscret}" Text="crépuscule" FontSize="11" Margin="4,0,10,0" />
+                                    <TextBlock Style="{StaticResource TDiscret}" Text="{md:Tr 'crépuscule'}" FontSize="11" Margin="4,0,10,0" />
                                     <Rectangle Width="9" Height="9" RadiusX="2" RadiusY="2" Fill="#0A1028" Stroke="#55FFFFFF" StrokeThickness="1" VerticalAlignment="Center" />
-                                    <TextBlock Style="{StaticResource TDiscret}" Text="nuit noire" FontSize="11" Margin="4,0,10,0" />
+                                    <TextBlock Style="{StaticResource TDiscret}" Text="{md:Tr 'nuit noire'}" FontSize="11" Margin="4,0,10,0" />
                                     <Rectangle Width="9" Height="5" RadiusX="2" RadiusY="2" Fill="#B0FFFFFF" VerticalAlignment="Center" />
-                                    <TextBlock Style="{StaticResource TDiscret}" Text="nuages" FontSize="11" Margin="4,0,0,0" />
+                                    <TextBlock Style="{StaticResource TDiscret}" Text="{md:Tr 'nuages'}" FontSize="11" Margin="4,0,0,0" />
                                 </WrapPanel>
                                 <TextBlock Style="{StaticResource T}" Text="{Binding NuitTexte}" FontWeight="SemiBold" Margin="0,12,0,0" />
 
@@ -1096,7 +1097,7 @@
                                         </Style>
                                     </StackPanel.Style>
                                     <Rectangle Height="1" Fill="#1AFFFFFF" Margin="0,14,0,14" />
-                                    <TextBlock Style="{StaticResource TDiscret}" Text="MÉTÉO" FontWeight="Bold" />
+                                    <TextBlock Style="{StaticResource TDiscret}" Text="{md:Tr 'MÉTÉO'}" FontWeight="Bold" />
                                     <TextBlock Style="{StaticResource TDoux}" Text="{Binding Sequenceur.MeteoTexte}" FontSize="13.5" Margin="0,3,0,0" />
                                 </StackPanel>
                             </StackPanel>
@@ -1104,7 +1105,7 @@
 
                         <Border Style="{StaticResource Carte}" Margin="0,16,0,0">
                             <StackPanel>
-                                <TextBlock Style="{StaticResource TEtiquette}" Text="TOUT EST PRÊT ?" />
+                                <TextBlock Style="{StaticResource TEtiquette}" Text="{md:Tr 'TOUT EST PRÊT ?'}" />
                                 <TextBlock Style="{StaticResource TSiPresent}" Text="{Binding PretTitre}"
                                            Foreground="{Binding Sequenceur.CouleurTableauBord}" FontWeight="SemiBold" Margin="0,10,0,4" />
                                 <ItemsControl ItemsSource="{Binding Soucis}">
@@ -1126,11 +1127,14 @@
             <!-- ═══════════ LE BAS : les réglages de la fenêtre ═══════════ -->
             <DockPanel Grid.Row="2" Margin="6,14,6,0">
                 <TextBlock DockPanel.Dock="Right" Style="{StaticResource TDiscret}" VerticalAlignment="Center"
-                           Text="Fermer cette fenêtre ne ferme pas N.I.N.A. — elle se rouvre depuis les deux panneaux." />
+                           Text="{md:Tr 'Fermer cette fenêtre ne ferme pas N.I.N.A. — elle se rouvre depuis les deux panneaux.'}" />
                 <StackPanel Orientation="Horizontal">
-                    <CheckBox Style="{StaticResource Interrupteur}" Content="Animations" IsChecked="{Binding Animations}" />
-                    <CheckBox Style="{StaticResource Interrupteur}" Content="Toujours au-dessus" IsChecked="{Binding ToujoursAuDessus}" />
-                    <CheckBox Style="{StaticResource Interrupteur}" Content="Ouvrir au démarrage de N.I.N.A." IsChecked="{Binding OuvrirAuDemarrage}" />
+                    <CheckBox Style="{StaticResource Interrupteur}" Content="{md:Tr 'Animations'}" IsChecked="{Binding Animations}" />
+                    <CheckBox Style="{StaticResource Interrupteur}" Content="{md:Tr 'Toujours au-dessus'}" IsChecked="{Binding ToujoursAuDessus}" />
+                    <CheckBox Style="{StaticResource Interrupteur}" Content="{md:Tr 'Ouvrir au démarrage de N.I.N.A.'}" IsChecked="{Binding OuvrirAuDemarrage}" />
+                    <Button Content="{Binding LangueBoutonTexte}" Command="{Binding ChangerLangueCommand}" Margin="18,0,0,0" Padding="10,2" Cursor="Hand"
+                            Background="Transparent" Foreground="#9FB3D9" BorderBrush="#33466E" BorderThickness="1" VerticalAlignment="Center"
+                            ToolTip="Français / English" />
                 </StackPanel>
             </DockPanel>
         </Grid>

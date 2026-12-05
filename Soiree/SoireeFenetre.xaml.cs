@@ -103,11 +103,17 @@ namespace ModeDebutant.Soiree {
             minuteurPastille.Start();
         }
 
-        /// <summary>Affiche la fenêtre et la met devant (même si elle était réduite).</summary>
-        public void Montrer(bool insister = false) {
+        /// <summary>
+        /// Affiche la fenêtre et la met devant (même si elle était réduite).
+        /// « pleinEcran » : le raccourci du bureau la veut sur tout l'écran.
+        /// </summary>
+        public void Montrer(bool insister = false, bool pleinEcran = false) {
+            // Agrandie AVANT d'être affichée : pas de saut de taille à l'écran
+            if (pleinEcran) { WindowState = WindowState.Maximized; }
             if (!IsVisible) { Show(); }
             if (WindowState == WindowState.Minimized) { WindowState = WindowState.Normal; }
             Activate();
+            if (pleinEcran) { PasserDevant(); }
             pastilleRenvoyee = false;
             ticsCachee = 0;
 
@@ -175,6 +181,26 @@ namespace ModeDebutant.Soiree {
             if (!IsWindowEnabled(new WindowInteropHelper(this).Handle)) { return; }
             minuteurDevant.Stop();
             Activate();
+        }
+
+        /// <summary>
+        /// Pose la fenêtre au-dessus des autres, sans réclamer le clavier.
+        ///
+        /// Piège Windows : un programme qui n'est pas au premier plan n'a pas
+        /// le droit de s'y mettre tout seul (Activate() fait seulement
+        /// clignoter la barre des tâches). Or le raccourci du bureau nous
+        /// réveille justement quand N.I.N.A. est derrière. On passe donc un
+        /// instant « toujours au-dessus », puis on rend la place — sauf si
+        /// vous avez demandé que la fenêtre y reste.
+        /// </summary>
+        private void PasserDevant() {
+            try {
+                IntPtr moi = new WindowInteropHelper(this).Handle;
+                if (moi == IntPtr.Zero) { return; }
+                const uint sansBouger = 0x0001 | 0x0002 | 0x0010;   // ni taille, ni place, ni clavier
+                SetWindowPos(moi, new IntPtr(-1), 0, 0, 0, 0, sansBouger);                    // -1 : toujours au-dessus
+                if (!Topmost) { SetWindowPos(moi, new IntPtr(-2), 0, 0, 0, 0, sansBouger); }  // -2 : fenêtre ordinaire
+            } catch (Exception ex) { Logger.Debug("Mode Debutant : passer devant - " + ex.Message); }
         }
 
         /// <summary>true si cette touche (ou ce bouton de souris) est enfoncée en ce moment.</summary>
@@ -459,6 +485,10 @@ namespace ModeDebutant.Soiree {
 
         [DllImport("user32.dll")]
         private static extern IntPtr GetForegroundWindow();
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool SetWindowPos(IntPtr fenetre, IntPtr apres, int x, int y, int largeur, int hauteur, uint options);
 
         [DllImport("user32.dll")]
         [return: MarshalAs(UnmanagedType.Bool)]

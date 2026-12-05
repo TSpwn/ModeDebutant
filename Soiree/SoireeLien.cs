@@ -11,6 +11,7 @@ using NINA.WPF.Base.ViewModel;
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Threading;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -51,6 +52,7 @@ namespace ModeDebutant.Soiree {
             Monture = monture;
             Profil = profil;
             reglages = new PluginOptionsAccessor(profil, Guid.Parse("3d87e151-d363-4708-bce9-5db3356abccc"));
+            EcouterLeRaccourci();
         }
 
         // ---- Les trois réglages de la fenêtre (gardés dans le profil) ----
@@ -79,22 +81,22 @@ namespace ModeDebutant.Soiree {
         /// <summary>Ouvre la fenêtre (ou la ramène devant si elle existe déjà).</summary>
         public static void Ouvrir() { Ouvrir(false); }
 
-        private static void Ouvrir(bool auDemarrage) {
+        private static void Ouvrir(bool auDemarrage, bool pleinEcran = false) {
             var fil = Application.Current?.Dispatcher;
             if (fil == null) { return; }
-            if (!fil.CheckAccess()) { fil.BeginInvoke(new Action(() => Ouvrir(auDemarrage))); return; }
+            if (!fil.CheckAccess()) { fil.BeginInvoke(new Action(() => Ouvrir(auDemarrage, pleinEcran))); return; }
 
             try {
                 if (Alignement == null || Sequenceur == null) {
-                    Notification.ShowWarning("Mode Débutant : « Ma soirée » n'est pas encore prête, réessayez dans un instant.");
+                    Notification.ShowWarning(Langue.T("Mode Débutant : « Ma soirée » n'est pas encore prête, réessayez dans un instant."));
                     return;
                 }
                 if (cerveau == null) { cerveau = new SoireeVM(Alignement, Sequenceur, Camera, Monture, Profil); }
                 if (fenetre == null) { fenetre = new SoireeFenetre(cerveau); }
-                fenetre.Montrer(auDemarrage);
+                fenetre.Montrer(auDemarrage, pleinEcran);
             } catch (Exception ex) {
                 Logger.Error(ex);
-                Notification.ShowError("Mode Débutant : impossible d'ouvrir « Ma soirée » — " + ex.Message);
+                Notification.ShowError(Langue.T("Mode Débutant : impossible d'ouvrir « Ma soirée » — ") + ex.Message);
             }
         }
 
@@ -118,7 +120,44 @@ namespace ModeDebutant.Soiree {
             if (place != dernierePlaceNina) { dernierePlaceNina = place; ticsFenetrePrete = 0; return; }
             if (++ticsFenetrePrete < 2) { return; }
             demarrageTraite = true;
-            if (OuvrirAuDemarrage) { Ouvrir(true); }
+            if (LanceParLeRaccourci || OuvrirAuDemarrage) { Ouvrir(true, LanceParLeRaccourci); }
+        }
+
+        // ------------------------------------------------------------------
+        // Le raccourci du bureau : « Ma soirée » en plein écran d'un double-clic
+        //
+        // Un raccourci ne peut pas « appuyer sur un bouton » d'un programme.
+        // Il nous parle donc de deux façons, selon que N.I.N.A. tourne ou non :
+        //  - N.I.N.A. est fermé : le raccourci le démarre en lui glissant un
+        //    petit mot (une « variable d'environnement »), qu'on lit au
+        //    démarrage ;
+        //  - N.I.N.A. est déjà ouvert : le raccourci tire une sonnette que
+        //    Windows tient pour nous (un « événement nommé »). On l'entend
+        //    ici, et on ouvre la fenêtre. Pas de deuxième N.I.N.A. !
+        // Le raccourci lui-même est décrit dans le README (« Raccourci du bureau »).
+        // ------------------------------------------------------------------
+
+        private const string MotDuRaccourci = "MODEDEBUTANT_SOIREE";   // valeur attendue : « plein »
+        private const string NomSonnette = "ModeDebutant.MaSoiree";
+        private static EventWaitHandle sonnette;
+        private static RegisteredWaitHandle ecoute;
+
+        /// <summary>true = N.I.N.A. a été démarré par le raccourci « Ma soirée ».</summary>
+        private static bool LanceParLeRaccourci =>
+            string.Equals(Environment.GetEnvironmentVariable(MotDuRaccourci), "plein", StringComparison.OrdinalIgnoreCase);
+
+        private static void EcouterLeRaccourci() {
+            if (sonnette != null) { return; }
+            try {
+                // AutoReset : la sonnette se remet en place toute seule après chaque coup
+                sonnette = new EventWaitHandle(false, EventResetMode.AutoReset, NomSonnette);
+                // Windows nous rappelle sur un fil de travail ; Ouvrir() repasse
+                // de lui-même sur le fil d'interface.
+                ecoute = ThreadPool.RegisterWaitForSingleObject(sonnette,
+                    (etat, delaiDepasse) => Ouvrir(false, true), null, Timeout.Infinite, false);
+            } catch (Exception ex) {
+                Logger.Debug("Mode Debutant : raccourci du bureau - " + ex.Message);
+            }
         }
 
         // ------------------------------------------------------------------

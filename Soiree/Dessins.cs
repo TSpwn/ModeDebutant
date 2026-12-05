@@ -193,7 +193,7 @@ namespace ModeDebutant.Soiree {
 
             // Les heures, toutes les 3 h
             double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
-            var police = new Typeface("Segoe UI");
+            var police = new Typeface(Langue.T("Segoe UI"));
             double yTexte = yNuages + hauteurNuages + 3;
             for (int h = 3; h < 24; h += 3) {
                 var instant = Debut.AddHours(h);

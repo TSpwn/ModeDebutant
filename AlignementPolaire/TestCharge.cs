@@ -73,8 +73,8 @@ namespace ModeDebutant.AlignementPolaire {
             /// <summary>Durée des poses de la caméra, en secondes.</summary>
             public double PoseCamera = 2.0;
 
-            public string Nom => NbCycles == 0 ? "verification du suivi"
-                : AvecCamera ? "DUR (moteurs + caméra)" : "normal";
+            public string Nom => NbCycles == 0 ? Langue.T("verification du suivi")
+                : AvecCamera ? Langue.T("DUR (moteurs + caméra)") : "normal";
 
             /// <summary>Vrai quand on ne fait que mesurer la dérive au repos.</summary>
             public bool SuiviSeulement => NbCycles == 0;
@@ -198,12 +198,12 @@ namespace ModeDebutant.AlignementPolaire {
 
         public async Task<Resultat> Lancer(Options o, Action<string> dire, CancellationToken jeton) {
             var r = new Resultat();
-            r.Noter("Test " + o.Nom + " — vitesse " + o.Vitesse.ToString("0.0", CultureInfo.InvariantCulture)
-                + " deg/s, poussees de " + (o.DureeMouvementMs / 1000.0).ToString("0.0", CultureInfo.InvariantCulture)
-                + " s, " + o.NbCycles + " cycles");
+            r.Noter(Langue.T("Test ") + o.Nom + Langue.T(" — vitesse ") + o.Vitesse.ToString("0.0", CultureInfo.InvariantCulture)
+                + Langue.T(" deg/s, poussees de ") + (o.DureeMouvementMs / 1000.0).ToString("0.0", CultureInfo.InvariantCulture)
+                + " s, " + o.NbCycles + Langue.T(" cycles"));
 
             if (!Connectee()) {
-                r.Noter("ARRET : monture non connectee");
+                r.Noter(Langue.T("ARRET : monture non connectee"));
                 return r;
             }
 
@@ -220,17 +220,17 @@ namespace ModeDebutant.AlignementPolaire {
                 if (o.AvecCamera && prendreUnePhoto != null) {
                     arretCamera = CancellationTokenSource.CreateLinkedTokenSource(jeton);
                     boucleCamera = BoucleCamera(o.PoseCamera, r, arretCamera.Token);
-                    r.Noter("Camera lancee en boucle (poses de "
+                    r.Noter(Langue.T("Camera lancee en boucle (poses de ")
                         + o.PoseCamera.ToString("0.0", CultureInfo.InvariantCulture) + " s)");
                 } else if (o.AvecCamera) {
-                    r.Noter("Camera indisponible : test des moteurs seuls");
+                    r.Noter(Langue.T("Camera indisponible : test des moteurs seuls"));
                 }
 
                 // ---- Phase 1 : dérive au repos (la référence) ---------------
-                dire("Phase 1/3 — mesure au repos (" + DureeReposSec + " s), ne touchez à rien…");
+                dire(Langue.T("Phase 1/3 — mesure au repos (") + DureeReposSec + Langue.T(" s), ne touchez à rien…"));
                 r.DeriveReposDegParSec = await MesurerDerive(DureeReposSec, r, jeton);
-                r.Noter("Derive au repos : " + (r.DeriveReposDegParSec * 3600).ToString("0.0", CultureInfo.InvariantCulture)
-                    + " arcsec/s");
+                r.Noter(Langue.T("Derive au repos : ") + (r.DeriveReposDegParSec * 3600).ToString("0.0", CultureInfo.InvariantCulture)
+                    + Langue.T(" arcsec/s"));
 
                 double seuil = r.DeriveReposDegParSec + MargeDegParSec;
                 double attendu = o.Vitesse * (o.DureeMouvementMs / 1000.0);
@@ -240,8 +240,8 @@ namespace ModeDebutant.AlignementPolaire {
                     foreach (var sens in new[] { 1.0, -1.0 }) {
                         if (jeton.IsCancellationRequested) { break; }
 
-                        string etiquette = "cycle " + cycle + "/" + o.NbCycles + (sens > 0 ? " aller" : " retour");
-                        dire("Phase 2/3 — " + etiquette + "…");
+                        string etiquette = Langue.T("cycle ") + cycle + "/" + o.NbCycles + (sens > 0 ? Langue.T(" aller") : Langue.T(" retour"));
+                        dire(Langue.T("Phase 2/3 — ") + etiquette + "…");
 
                         var depart = Position();
 
@@ -257,7 +257,7 @@ namespace ModeDebutant.AlignementPolaire {
 
                         // On laisse largement le temps à la monture de freiner
                         // ET à N.I.N.A. de rafraîchir sa copie de la position
-                        dire("Phase 2/3 — " + etiquette + " : contrôle de l'arrêt…");
+                        dire(Langue.T("Phase 2/3 — ") + etiquette + Langue.T(" : contrôle de l'arrêt…"));
                         await Task.Delay(AttenteApresStopMs, jeton);
 
                         double deriveApres = await MesurerDerive(FenetreControleSec, r, jeton);
@@ -270,21 +270,21 @@ namespace ModeDebutant.AlignementPolaire {
 
                         r.Noter(etiquette
                             + " | parcouru " + parcouru.ToString("0.00", CultureInfo.InvariantCulture)
-                            + " deg (attendu ~" + attendu.ToString("0.0", CultureInfo.InvariantCulture) + ")"
-                            + " | apres arret " + (deriveApres * 3600).ToString("0.0", CultureInfo.InvariantCulture)
-                            + " arcsec/s (seuil " + (seuil * 3600).ToString("0.0", CultureInfo.InvariantCulture) + ")"
-                            + (aBouge ? "" : "  >> N'A PAS BOUGE")
-                            + (sestArrete ? "" : "  >> NE S'EST PAS ARRETE"));
+                            + Langue.T(" deg (attendu ~") + attendu.ToString("0.0", CultureInfo.InvariantCulture) + ")"
+                            + Langue.T(" | apres arret ") + (deriveApres * 3600).ToString("0.0", CultureInfo.InvariantCulture)
+                            + Langue.T(" arcsec/s (seuil ") + (seuil * 3600).ToString("0.0", CultureInfo.InvariantCulture) + ")"
+                            + (aBouge ? "" : Langue.T("  >> N'A PAS BOUGE"))
+                            + (sestArrete ? "" : Langue.T("  >> NE S'EST PAS ARRETE")));
                     }
                 }
 
-                dire("Phase 3/3 — arrêt des axes…");
+                dire(Langue.T("Phase 3/3 — arrêt des axes…"));
             } catch (OperationCanceledException) {
                 r.Interrompu = true;
-                r.Noter("Test interrompu");
+                r.Noter(Langue.T("Test interrompu"));
             } catch (Exception ex) {
                 r.Erreurs++;
-                r.Noter("EXCEPTION : " + ex.Message);
+                r.Noter(Langue.T("EXCEPTION : ") + ex.Message);
             } finally {
                 // ⚠ MoveAxis(axe, 0) n'est PAS anodin sur cette monture : il
                 // arrete l'axe pour de bon, SUIVI SIDERAL COMPRIS. Constate le
@@ -303,9 +303,9 @@ namespace ModeDebutant.AlignementPolaire {
                     try { Bouger(1, 0); } catch { }
                     try {
                         telescopeMediator.SetTrackingEnabled(suiviAuDepart);
-                        r.Noter("Suivi remis dans son etat initial : " + suiviAuDepart);
+                        r.Noter(Langue.T("Suivi remis dans son etat initial : ") + suiviAuDepart);
                     } catch (Exception ex) {
-                        r.Noter("Impossible de remettre le suivi : " + ex.Message);
+                        r.Noter(Langue.T("Impossible de remettre le suivi : ") + ex.Message);
                     }
                 }
 
@@ -314,9 +314,9 @@ namespace ModeDebutant.AlignementPolaire {
                     try { if (boucleCamera != null) { await boucleCamera; } } catch { }
                     arretCamera.Dispose();
                 }
-                r.Noter("Fin — " + r.Mesures + " mesures, " + r.PasArrete + " sans arret, "
-                    + r.PasBouge + " sans mouvement, " + r.Deconnexions + " coupures, "
-                    + r.PhotosPrises + " photos");
+                r.Noter(Langue.T("Fin — ") + r.Mesures + Langue.T(" mesures, ") + r.PasArrete + Langue.T(" sans arret, ")
+                    + r.PasBouge + Langue.T(" sans mouvement, ") + r.Deconnexions + Langue.T(" coupures, ")
+                    + r.PhotosPrises + Langue.T(" photos"));
             }
 
             return r;
@@ -335,7 +335,7 @@ namespace ModeDebutant.AlignementPolaire {
             } catch (OperationCanceledException) {
                 // arrêt normal en fin de test
             } catch (Exception ex) {
-                r.Noter("Camera arretee sur erreur : " + ex.Message);
+                r.Noter(Langue.T("Camera arretee sur erreur : ") + ex.Message);
             }
         }
     }

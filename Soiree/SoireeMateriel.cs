@@ -191,14 +191,14 @@ namespace ModeDebutant.Soiree {
             if (rechercheEnCours || choixOuvert == "") { return; }
             rechercheEnCours = true;
             string pour = choixOuvert;
-            ListeAppareilsInfo = "Recherche des appareils branchés… (quelques secondes)";
+            ListeAppareilsInfo = Langue.T("Recherche des appareils branchés… (quelques secondes)");
             RaisePropertyChanged(nameof(ListeAppareilsInfo));
             string info = "";
             try {
                 if (pour == "camera") { await camera.Rescan(); } else { await monture.Rescan(); }
             } catch (Exception ex) {
                 Logger.Error(ex);
-                info = "⚠ La recherche a échoué. Vérifiez le câble, puis réessayez.";
+                info = Langue.T("⚠ La recherche a échoué. Vérifiez le câble, puis réessayez.");
             } finally {
                 rechercheEnCours = false;
             }
@@ -206,7 +206,7 @@ namespace ModeDebutant.Soiree {
             if (choixOuvert == pour) {
                 RemplirListe();
                 if (info == "" && Appareils.Count == 0) {
-                    info = "Aucun appareil trouvé. Vérifiez le câble USB et l'alimentation, puis cherchez à nouveau.";
+                    info = Langue.T("Aucun appareil trouvé. Vérifiez le câble USB et l'alimentation, puis cherchez à nouveau.");
                 }
             }
             ListeAppareilsInfo = info;
@@ -231,7 +231,7 @@ namespace ModeDebutant.Soiree {
             try {
                 bool connecte = cestLaCamera ? camera.GetInfo().Connected : monture.GetInfo().Connected;
                 if (connecte) {
-                    ListeAppareilsInfo = "Déconnexion de l'appareil précédent…";
+                    ListeAppareilsInfo = Langue.T("Déconnexion de l'appareil précédent…");
                     RaisePropertyChanged(nameof(ListeAppareilsInfo));
                     if (cestLaCamera) { await camera.Disconnect(); } else { await monture.Disconnect(); }
                 }
@@ -240,7 +240,7 @@ namespace ModeDebutant.Soiree {
                 choixOuvert = "";
             } catch (Exception ex) {
                 Logger.Error(ex);
-                ListeAppareilsInfo = "⚠ Le changement n'a pas abouti : " + ex.Message;
+                ListeAppareilsInfo = Langue.T("⚠ Le changement n'a pas abouti : ") + ex.Message;
                 RaisePropertyChanged(nameof(ListeAppareilsInfo));
             } finally {
                 changementEnCours = false;
@@ -324,17 +324,17 @@ namespace ModeDebutant.Soiree {
             string camChoisie = NomChoisi(selecteurCamera), montChoisie = NomChoisi(selecteurMonture);
             Poser(nameof(CameraOk), CameraOk, cam.Connected, v => CameraOk = v);
             Poser(nameof(CameraNom), CameraNom,
-                cam.Connected ? (string.IsNullOrWhiteSpace(cam.Name) ? "Caméra" : cam.Name)
-                    : camChoisie != "" ? camChoisie : choixPossible ? "Aucune caméra choisie" : "Caméra du profil",
+                cam.Connected ? (string.IsNullOrWhiteSpace(cam.Name) ? Langue.T("Caméra") : cam.Name)
+                    : camChoisie != "" ? camChoisie : choixPossible ? Langue.T("Aucune caméra choisie") : Langue.T("Caméra du profil"),
                 v => CameraNom = v);
-            Poser(nameof(CameraTexte), CameraTexte, cam.Connected ? "connectée" : "non connectée", v => CameraTexte = v);
+            Poser(nameof(CameraTexte), CameraTexte, cam.Connected ? Langue.T("connectée") : Langue.T("non connectée"), v => CameraTexte = v);
             Poser(nameof(MontureOk), MontureOk, mont.Connected, v => MontureOk = v);
             Poser(nameof(MontureNom), MontureNom,
-                mont.Connected ? (string.IsNullOrWhiteSpace(mont.Name) ? "Monture" : mont.Name)
-                    : montChoisie != "" ? montChoisie : choixPossible ? "Aucune monture choisie" : "Monture du profil",
+                mont.Connected ? (string.IsNullOrWhiteSpace(mont.Name) ? Langue.T("Monture") : mont.Name)
+                    : montChoisie != "" ? montChoisie : choixPossible ? Langue.T("Aucune monture choisie") : Langue.T("Monture du profil"),
                 v => MontureNom = v);
             Poser(nameof(MontureTexte), MontureTexte,
-                !mont.Connected ? "non connectée" : mont.AtPark ? "connectée — parquée" : mont.TrackingEnabled ? "connectée — suivi actif" : "connectée — suivi coupé",
+                !mont.Connected ? Langue.T("non connectée") : mont.AtPark ? Langue.T("connectée — parquée") : mont.TrackingEnabled ? Langue.T("connectée — suivi actif") : Langue.T("connectée — suivi coupé"),
                 v => MontureTexte = v);
 
             // ---- La liste des appareils ----
@@ -342,7 +342,7 @@ namespace ModeDebutant.Soiree {
             Poser(nameof(ChangerVisible), ChangerVisible, affichee == 1 && choixPossible && !Occupe, v => ChangerVisible = v);
             Poser(nameof(ListeAppareilsVisible), ListeAppareilsVisible, choixOuvert != "", v => ListeAppareilsVisible = v);
             Poser(nameof(ListeAppareilsTitre), ListeAppareilsTitre,
-                choixOuvert == "camera" ? "QUELLE CAMÉRA UTILISER ?" : choixOuvert == "monture" ? "QUELLE MONTURE UTILISER ?" : "",
+                choixOuvert == "camera" ? Langue.T("QUELLE CAMÉRA UTILISER ?") : choixOuvert == "monture" ? Langue.T("QUELLE MONTURE UTILISER ?") : "",
                 v => ListeAppareilsTitre = v);
 
             // ---- Le rangement (étape 6) ----
@@ -359,33 +359,33 @@ namespace ModeDebutant.Soiree {
             if (rangementEnCours) {
                 couleur = Turquoise;
                 if (parcageEnCours) {
-                    texte = "La monture rejoint sa position de repos… Ne la touchez pas.";
-                    bouton = "Annuler le parcage";
+                    texte = Langue.T("La monture rejoint sa position de repos… Ne la touchez pas.");
+                    bouton = Langue.T("Annuler le parcage");
                 } else {
-                    texte = "Déconnexion de la caméra et de la monture…";
+                    texte = Langue.T("Déconnexion de la caméra et de la monture…");
                 }
             } else if (rangementFait) {
                 couleur = Vert;
-                texte = "✓ Matériel déconnecté. Remettez le bouchon, puis coupez les alimentations. Bonne nuit !";
+                texte = Langue.T("✓ Matériel déconnecté. Remettez le bouchon, puis coupez les alimentations. Bonne nuit !");
             } else if (parcageRate) {
                 couleur = Orange;
-                texte = "⚠ La monture n'est pas arrivée à sa position de repos (parcage annulé, refusé ou trop long). "
-                    + "Rien n'a été déconnecté. Vous pouvez réessayer, ou déconnecter quand même et la remettre en place à la main.";
-                bouton = "Déconnecter sans parquer";
+                texte = Langue.T("⚠ La monture n'est pas arrivée à sa position de repos (parcage annulé, refusé ou trop long). ")
+                    + Langue.T("Rien n'a été déconnecté. Vous pouvez réessayer, ou déconnecter quand même et la remettre en place à la main.");
+                bouton = Langue.T("Déconnecter sans parquer");
                 reparquer = true;
             } else {
                 bool aParquer = mont.Connected && mont.CanPark && !mont.AtPark;
                 texte = aParquer
-                    ? "Fini pour ce soir ? Un clic : la monture rejoint sa position de repos (elle est « parquée »), puis la caméra et la monture sont déconnectées."
-                    : mont.Connected && mont.AtPark ? "La monture est déjà parquée : il ne reste qu'à déconnecter."
-                    : mont.Connected ? "Votre monture ne sait pas se parquer toute seule : après la déconnexion, remettez-la à la main en position de départ."
-                    : "Il ne reste qu'à déconnecter la caméra.";
+                    ? Langue.T("Fini pour ce soir ? Un clic : la monture rejoint sa position de repos (elle est « parquée »), puis la caméra et la monture sont déconnectées.")
+                    : mont.Connected && mont.AtPark ? Langue.T("La monture est déjà parquée : il ne reste qu'à déconnecter.")
+                    : mont.Connected ? Langue.T("Votre monture ne sait pas se parquer toute seule : après la déconnexion, remettez-la à la main en position de départ.")
+                    : Langue.T("Il ne reste qu'à déconnecter la caméra.");
                 // Couper d'un coup une caméra encore froide la brusque : mieux vaut attendre la fin du réchauffement
                 if (cam.Connected && cam.CoolerOn) {
                     couleur = Orange;
-                    texte += " ⚠ Le refroidissement de la caméra est encore en marche : attendez qu'elle soit revenue à température (quelques minutes) avant de ranger.";
+                    texte += Langue.T(" ⚠ Le refroidissement de la caméra est encore en marche : attendez qu'elle soit revenue à température (quelques minutes) avant de ranger.");
                 }
-                bouton = aParquer ? "Parquer la monture et déconnecter" : "Déconnecter le matériel";
+                bouton = aParquer ? Langue.T("Parquer la monture et déconnecter") : Langue.T("Déconnecter le matériel");
             }
 
             Poser(nameof(MontrerRangement), MontrerRangement,

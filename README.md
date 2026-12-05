@@ -264,6 +264,18 @@ The short version:
   comes forward with it; the window re-activates itself 150 ms after losing activation unless
   a mouse button or Alt/Win is down, the cursor is over another process (taskbar), a modal
   dialog is waiting (`IsWindowEnabled` false), or the user clicked one of its "in N.I.N.A." links.
+- **French / English (0.9.1)**: the whole UI is available in both languages. Use the
+  "English / Français" button at the bottom of the "Ma soirée" window, then restart N.I.N.A.
+  The code is written in French; every displayed string goes through `Langue.T("…")` (or
+  `{md:Tr '…'}` in XAML) and `Anglais.cs` holds the French → English dictionary. An entry
+  missing from the dictionary simply stays in French. The English is machine-translated:
+  corrections are welcome in `Anglais.cs`.
+- **Desktop shortcut (0.9.1)**: `Outils/Raccourci-Ma-soiree.ps1` creates a desktop shortcut that
+  opens "Ma soirée" maximised. It runs a hidden one-line PowerShell: if the named event
+  `ModeDebutant.MaSoiree` exists (N.I.N.A. is running, the plugin listens to it) it signals it;
+  otherwise it sets `MODEDEBUTANT_SOIREE=plein` and starts `NINA.exe`. No command-line argument
+  is used, since N.I.N.A. parses its own. The window is raised with a brief
+  `SetWindowPos(HWND_TOPMOST)` because a background process may not call `Activate()`.
 - **Devices, settings and tidy-up in "Ma soirée" (0.9.0)**: N.I.N.A. only exposes "connect the
   selected device" to plugins, so the device list is reached by reflection (the mediator's
   `handler` field, then its `DeviceChooserVM`: `Devices`, `SelectedDevice`, `Rescan()`); if a

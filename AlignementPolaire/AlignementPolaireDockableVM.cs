@@ -128,7 +128,7 @@ namespace ModeDebutant.AlignementPolaire {
             reglages = new PluginOptionsAccessor(profileService, Guid.Parse("3d87e151-d363-4708-bce9-5db3356abccc"));
 
             // Titre affiché dans l'en-tête du panneau et dans la liste des panneaux
-            Title = "Alignement polaire simplifié";
+            Title = Langue.T("Alignement polaire simplifié");
 
             // Icône de l'en-tête : une simple cible (deux cercles + croix),
             // dessinée en "chemins" vectoriels
@@ -237,7 +237,7 @@ namespace ModeDebutant.AlignementPolaire {
             PositionTexte = Math.Abs(lat).ToString("0.###") + "° " + (lat >= 0 ? "N" : "S")
                 + "  ·  " + Math.Abs(lon).ToString("0.###") + "° " + (lon >= 0 ? "E" : "O")
                 + "  ·  " + altitude.ToString("0") + " m"
-                + "  —  hémisphère " + (lat >= 0 ? "Nord" : "Sud");
+                + Langue.T("  —  hémisphère ") + (lat >= 0 ? Langue.T("Nord") : Langue.T("Sud"));
 
             RaisePropertyChanged(nameof(PositionTexte));
             RaisePropertyChanged(nameof(PositionNonReglee));
@@ -260,7 +260,7 @@ namespace ModeDebutant.AlignementPolaire {
                 var url = "https://api.bigdatacloud.net/data/reverse-geocode-client?latitude="
                     + lat.ToString(CultureInfo.InvariantCulture)
                     + "&longitude=" + lon.ToString(CultureInfo.InvariantCulture)
-                    + "&localityLanguage=fr";
+                    + "&localityLanguage=" + (Langue.EnAnglais ? "en" : "fr");
                 var json = await clientWeb.GetStringAsync(url);
                 using var doc = JsonDocument.Parse(json);
 
@@ -313,7 +313,7 @@ namespace ModeDebutant.AlignementPolaire {
                 LatitudeSaisie = profileService.ActiveProfile.AstrometrySettings.Latitude.ToString("0.####", CultureInfo.InvariantCulture);
                 LongitudeSaisie = profileService.ActiveProfile.AstrometrySettings.Longitude.ToString("0.####", CultureInfo.InvariantCulture);
                 AltitudeSaisie = profileService.ActiveProfile.AstrometrySettings.Elevation.ToString("0", CultureInfo.InvariantCulture);
-                MessagePosition = "Latitude : positif = Nord. Longitude : positif = Est, négatif = Ouest. Trouvez vos valeurs sur Google Maps (clic droit sur votre maison). Altitude : à ±100 m près, c'est très bien.";
+                MessagePosition = Langue.T("Latitude : positif = Nord. Longitude : positif = Est, négatif = Ouest. Trouvez vos valeurs sur Google Maps (clic droit sur votre maison). Altitude : à ±100 m près, c'est très bien.");
             } else {
                 MessagePosition = "";
             }
@@ -334,7 +334,7 @@ namespace ModeDebutant.AlignementPolaire {
             if (!double.TryParse(latTexte, NumberStyles.Float, CultureInfo.InvariantCulture, out var lat)
                 || !double.TryParse(lonTexte, NumberStyles.Float, CultureInfo.InvariantCulture, out var lon)
                 || Math.Abs(lat) > 90 || Math.Abs(lon) > 180) {
-                MessagePosition = "⚠ Valeurs illisibles. Attendu : des degrés décimaux, ex. 48,8566 et 2,3522 (latitude entre -90 et 90, longitude entre -180 et 180).";
+                MessagePosition = Langue.T("⚠ Valeurs illisibles. Attendu : des degrés décimaux, ex. 48,8566 et 2,3522 (latitude entre -90 et 90, longitude entre -180 et 180).");
                 RaisePropertyChanged(nameof(MessagePosition));
                 return;
             }
@@ -348,7 +348,7 @@ namespace ModeDebutant.AlignementPolaire {
             profileService.ChangeLongitude(lon);
             if (altValide) { profileService.ChangeElevation(alt); }
             ModificationPositionOuverte = false;
-            MessagePosition = "✅ Position enregistrée dans le profil N.I.N.A.";
+            MessagePosition = Langue.T("✅ Position enregistrée dans le profil N.I.N.A.");
             RaisePropertyChanged(nameof(ModificationPositionOuverte));
             RaisePropertyChanged(nameof(MessagePosition));
             // L'affichage et la ville se rafraîchissent via LocationChanged
@@ -360,7 +360,7 @@ namespace ModeDebutant.AlignementPolaire {
         /// l'alignement polaire. Rien n'est enregistré si la requête échoue.
         /// </summary>
         private async void LocaliserParInternet() {
-            MessagePosition = "🌍 Recherche de votre position par Internet…";
+            MessagePosition = Langue.T("🌍 Recherche de votre position par Internet…");
             RaisePropertyChanged(nameof(MessagePosition));
             try {
                 var json = await clientWeb.GetStringAsync("https://ipapi.co/json/");
@@ -370,7 +370,7 @@ namespace ModeDebutant.AlignementPolaire {
                     || !doc.RootElement.TryGetProperty("longitude", out var lonElement)
                     || latElement.ValueKind != JsonValueKind.Number
                     || lonElement.ValueKind != JsonValueKind.Number) {
-                    throw new Exception("réponse sans coordonnées");
+                    throw new Exception(Langue.T("réponse sans coordonnées"));
                 }
 
                 double lat = latElement.GetDouble();
@@ -385,13 +385,13 @@ namespace ModeDebutant.AlignementPolaire {
                 if (altitude.HasValue) { profileService.ChangeElevation(altitude.Value); }
 
                 string ville = LireChampJson(doc, "city");
-                MessagePosition = "✅ Position réglée" + (string.IsNullOrWhiteSpace(ville) ? "" : " près de " + ville)
-                    + (altitude.HasValue ? ", altitude " + altitude.Value.ToString("0") + " m" : "")
-                    + " (précision : la ville — suffisant pour l'alignement).";
+                MessagePosition = Langue.T("✅ Position réglée") + (string.IsNullOrWhiteSpace(ville) ? "" : Langue.T(" près de ") + ville)
+                    + (altitude.HasValue ? Langue.T(", altitude ") + altitude.Value.ToString("0") + " m" : "")
+                    + Langue.T(" (précision : la ville — suffisant pour l'alignement).");
                 ModificationPositionOuverte = false;
                 RaisePropertyChanged(nameof(ModificationPositionOuverte));
             } catch {
-                MessagePosition = "⚠ Localisation impossible (pas d'Internet ? service indisponible ?). Utilisez « Modifier à la main ».";
+                MessagePosition = Langue.T("⚠ Localisation impossible (pas d'Internet ? service indisponible ?). Utilisez « Modifier à la main ».");
             }
             RaisePropertyChanged(nameof(MessagePosition));
         }
@@ -438,27 +438,27 @@ namespace ModeDebutant.AlignementPolaire {
             MaterielNonRegle = !focaleValide;
 
             if (focaleValide) {
-                MaterielTexte = "Focale " + focale.ToString("0") + " mm";
+                MaterielTexte = Langue.T("Focale ") + focale.ToString("0") + Langue.T(" mm");
                 if (rapportFD > 0) {
-                    MaterielTexte += "  ·  Diamètre " + (focale / rapportFD).ToString("0") + " mm"
+                    MaterielTexte += Langue.T("  ·  Diamètre ") + (focale / rapportFD).ToString("0") + Langue.T(" mm")
                         + "  ·  F/" + rapportFD.ToString("0.#");
                 }
-                if (pixel > 0) { MaterielTexte += "  ·  pixels " + pixel.ToString("0.##") + " µm"; }
+                if (pixel > 0) { MaterielTexte += Langue.T("  ·  pixels ") + pixel.ToString("0.##") + " µm"; }
             } else {
-                MaterielTexte = "Focale non renseignée";
+                MaterielTexte = Langue.T("Focale non renseignée");
             }
 
             // L'échantillonnage et le champ, si tout est connu
             CadrageTexte = "";
             if (focale > 0 && pixel > 0) {
                 double arcsecParPixel = 206.265 * pixel / focale;
-                CadrageTexte = "→ " + arcsecParPixel.ToString("0.0") + "″ par pixel";
+                CadrageTexte = "→ " + arcsecParPixel.ToString("0.0") + Langue.T("″ par pixel");
                 var camera = cameraMediator.GetInfo();
                 if (camera.Connected && camera.XSize > 0 && camera.YSize > 0) {
-                    CadrageTexte += "  ·  champ " + (camera.XSize * arcsecParPixel / 60.0).ToString("0")
+                    CadrageTexte += Langue.T("  ·  champ ") + (camera.XSize * arcsecParPixel / 60.0).ToString("0")
                         + "′ × " + (camera.YSize * arcsecParPixel / 60.0).ToString("0") + "′";
                 } else {
-                    CadrageTexte += "  ·  connectez la caméra pour voir votre champ";
+                    CadrageTexte += Langue.T("  ·  connectez la caméra pour voir votre champ");
                 }
             }
 
@@ -504,7 +504,7 @@ namespace ModeDebutant.AlignementPolaire {
                 // compris à l'enregistrement, et modifiable en mm si on veut)
                 DiametreSaisie = rapportFD > 0 ? "f/" + rapportFD.ToString("0.##", CultureInfo.InvariantCulture) : "";
                 PixelSaisie = pixel > 0 ? pixel.ToString("0.##", CultureInfo.InvariantCulture) : "";
-                MessageMateriel = "Ouverture : tapez au choix le rapport f/ de votre objectif (ex : 2,8) OU le diamètre en mm de votre tube (ex : 72 — souvent gravé « 72/400 »). La taille de pixel est dans la fiche technique de la caméra (souvent remplie automatiquement à la connexion).";
+                MessageMateriel = Langue.T("Ouverture : tapez au choix le rapport f/ de votre objectif (ex : 2,8) OU le diamètre en mm de votre tube (ex : 72 — souvent gravé « 72/400 »). La taille de pixel est dans la fiche technique de la caméra (souvent remplie automatiquement à la connexion).");
             } else {
                 MessageMateriel = "";
             }
@@ -530,7 +530,7 @@ namespace ModeDebutant.AlignementPolaire {
             bool pixelOk = double.TryParse(pixelTexte, NumberStyles.Float, CultureInfo.InvariantCulture, out var pixel) && pixel > 0 && pixel < 100;
 
             if (!focaleOk && !ouvertureOk && !pixelOk) {
-                MessageMateriel = "⚠ Aucune valeur lisible. Attendu : des nombres — focale 400, ouverture 2,8 (rapport f/) ou 72 (mm), pixels 3,76.";
+                MessageMateriel = Langue.T("⚠ Aucune valeur lisible. Attendu : des nombres — focale 400, ouverture 2,8 (rapport f/) ou 72 (mm), pixels 3,76.");
                 RaisePropertyChanged(nameof(MessageMateriel));
                 return;
             }
@@ -554,7 +554,7 @@ namespace ModeDebutant.AlignementPolaire {
             if (pixelOk) { profileService.ActiveProfile.CameraSettings.PixelSize = pixel; }
 
             ModificationMaterielOuverte = false;
-            MessageMateriel = "✅ Matériel enregistré dans le profil N.I.N.A. (le cadrage et les suggestions du séquenceur en profitent).";
+            MessageMateriel = Langue.T("✅ Matériel enregistré dans le profil N.I.N.A. (le cadrage et les suggestions du séquenceur en profitent).");
             RaisePropertyChanged(nameof(ModificationMaterielOuverte));
             RaisePropertyChanged(nameof(MessageMateriel));
             RafraichirMateriel();
@@ -641,7 +641,7 @@ namespace ModeDebutant.AlignementPolaire {
             try {
                 bool ok = await DeparquerMonture();
                 if (!ok) {
-                    Notification.ShowWarning("Mode Débutant : la monture n'a pas pu être déparquée. Essayez depuis l'onglet Équipement > Monture, bouton « Unpark ».");
+                    Notification.ShowWarning(Langue.T("Mode Débutant : la monture n'a pas pu être déparquée. Essayez depuis l'onglet Équipement > Monture, bouton « Unpark »."));
                 }
             } finally {
                 deparquageEnCours = false;
@@ -677,7 +677,7 @@ namespace ModeDebutant.AlignementPolaire {
                 // On l'affiche quand même : un bandeau qui disparaît laisse
                 // croire que la fonction n'existe pas
                 MonturePositionTexte = "—";
-                MontureEtatTexte = "○ non connectée — onglet Équipement > Monture";
+                MontureEtatTexte = Langue.T("○ non connectée — onglet Équipement > Monture");
                 CouleurMonture = BrosseGrisClair;
                 dernierAzimutMonture = double.NaN;
                 derniereHauteurMonture = double.NaN;
@@ -690,7 +690,7 @@ namespace ModeDebutant.AlignementPolaire {
 
             double azimut = monture.Azimuth;
             double hauteur = monture.Altitude;
-            MonturePositionTexte = "Az " + azimut.ToString("0.0") + "°  ·  Haut " + hauteur.ToString("0.0") + "°";
+            MonturePositionTexte = Langue.T("Az ") + azimut.ToString("0.0") + Langue.T("°  ·  Haut ") + hauteur.ToString("0.0") + "°";
 
             // Bouge-t-elle VRAIMENT ? Le suivi normal dérive d'au plus
             // ~0,004°/s (rotation de la Terre) : au-delà de 0,02° en une
@@ -704,16 +704,16 @@ namespace ModeDebutant.AlignementPolaire {
             derniereHauteurMonture = hauteur;
 
             if (monture.AtPark) {
-                MontureEtatTexte = "⏸ PARQUÉE (position repos) — elle sera déparquée toute seule au démarrage de l'alignement";
+                MontureEtatTexte = Langue.T("⏸ PARQUÉE (position repos) — elle sera déparquée toute seule au démarrage de l'alignement");
                 CouleurMonture = BrosseOrangeClair;
             } else if (monture.Slewing || bougeVraiment) {
-                MontureEtatTexte = "🟢 EN MOUVEMENT — laissez-la finir";
+                MontureEtatTexte = Langue.T("🟢 EN MOUVEMENT — laissez-la finir");
                 CouleurMonture = BrosseVertClair;
             } else if (monture.TrackingEnabled) {
-                MontureEtatTexte = "✓ immobile, suivi actif (elle compense la Terre, c'est normal)";
+                MontureEtatTexte = Langue.T("✓ immobile, suivi actif (elle compense la Terre, c'est normal)");
                 CouleurMonture = BrosseGrisClair;
             } else {
-                MontureEtatTexte = "■ immobile, suivi coupé";
+                MontureEtatTexte = Langue.T("■ immobile, suivi coupé");
                 CouleurMonture = BrosseOrangeClair;
             }
 
@@ -783,7 +783,7 @@ namespace ModeDebutant.AlignementPolaire {
         private async Task CommencerReglage() {
             if (phase != Phase.Attente || modeReglage) { return; }
             if (!cameraMediator.GetInfo().Connected) {
-                Avertissement = "⚠ La caméra n'est pas connectée. Allez dans l'onglet Équipement > Caméra, connectez-la, puis revenez.";
+                Avertissement = Langue.T("⚠ La caméra n'est pas connectée. Allez dans l'onglet Équipement > Caméra, connectez-la, puis revenez.");
                 RaisePropertyChanged(nameof(Avertissement));
                 return;
             }
@@ -794,7 +794,7 @@ namespace ModeDebutant.AlignementPolaire {
             historiqueHfr.Clear();
             HfrGeantTexte = "—";
             TendanceFleche = "";
-            TendanceTexte = "Première photo en cours…";
+            TendanceTexte = Langue.T("Première photo en cours…");
             CouleurTendance = BrosseVert;
             ReglageInfoTexte = "";
             modeReglage = true;
@@ -816,7 +816,7 @@ namespace ModeDebutant.AlignementPolaire {
             } catch (OperationCanceledException) {
                 // Arrêt demandé : tout va bien
             } catch (Exception ex) {
-                Avertissement = "⚠ Le réglage s'est interrompu : " + ex.Message;
+                Avertissement = Langue.T("⚠ Le réglage s'est interrompu : ") + ex.Message;
             } finally {
                 reglageAnnulation?.Dispose();
                 reglageAnnulation = null;
@@ -846,7 +846,7 @@ namespace ModeDebutant.AlignementPolaire {
                 if (etoiles <= 0 || double.IsNaN(hfr) || hfr <= 0) {
                     HfrGeantTexte = "—";
                     TendanceFleche = "❓";
-                    TendanceTexte = "Aucune étoile détectée : visez une étoile bien visible, ou allongez un peu la pose.";
+                    TendanceTexte = Langue.T("Aucune étoile détectée : visez une étoile bien visible, ou allongez un peu la pose.");
                     CouleurTendance = BrosseOrange;
                     ReglageInfoTexte = "";
                 } else {
@@ -859,21 +859,21 @@ namespace ModeDebutant.AlignementPolaire {
                     // (en dessous de la marge, c'est du bruit de mesure)
                     if (double.IsNaN(dernierHfrReglage)) {
                         TendanceFleche = "→";
-                        TendanceTexte = "Tournez LÉGÈREMENT la molette de mise au point, puis attendez la photo suivante.";
+                        TendanceTexte = Langue.T("Tournez LÉGÈREMENT la molette de mise au point, puis attendez la photo suivante.");
                         CouleurTendance = BrosseVert;
                     } else if (hfr < dernierHfrReglage * (1 - MargeHfr)) {
                         TendanceFleche = "↘";
-                        TendanceTexte = "Ça s'améliore — continuez DANS LE MÊME SENS, par petites touches.";
+                        TendanceTexte = Langue.T("Ça s'améliore — continuez DANS LE MÊME SENS, par petites touches.");
                         CouleurTendance = BrosseVert;
                     } else if (hfr > dernierHfrReglage * (1 + MargeHfr)) {
                         TendanceFleche = "↗";
-                        TendanceTexte = "Ça se dégrade — tournez dans L'AUTRE SENS.";
+                        TendanceTexte = Langue.T("Ça se dégrade — tournez dans L'AUTRE SENS.");
                         CouleurTendance = BrosseOrange;
                     } else {
                         TendanceFleche = "→";
                         TendanceTexte = hfr <= meilleurHfrReglage * 1.05
-                            ? "Stable et proche de votre record : c'est très bon, vous pouvez arrêter là !"
-                            : "Stable. Tournez un peu la molette pour chercher mieux.";
+                            ? Langue.T("Stable et proche de votre record : c'est très bon, vous pouvez arrêter là !")
+                            : Langue.T("Stable. Tournez un peu la molette pour chercher mieux.");
                         CouleurTendance = BrosseVert;
                     }
                     dernierHfrReglage = hfr;
@@ -881,10 +881,10 @@ namespace ModeDebutant.AlignementPolaire {
                     historiqueHfr.Add(hfr);
                     if (historiqueHfr.Count > TailleHistoriqueHfr) { historiqueHfr.RemoveAt(0); }
 
-                    ReglageInfoTexte = "⭐ " + etoiles + (etoiles > 1 ? " étoiles" : " étoile")
-                        + "   ·   record de la session : " + meilleurHfrReglage.ToString("0.00") + " (petit = net)";
+                    ReglageInfoTexte = "⭐ " + etoiles + (etoiles > 1 ? Langue.T(" étoiles") : Langue.T(" étoile"))
+                        + Langue.T("   ·   record de la session : ") + meilleurHfrReglage.ToString("0.00") + Langue.T(" (petit = net)");
                     if (historiqueHfr.Count > 1) {
-                        ReglageInfoTexte += Environment.NewLine + "Dernières photos : "
+                        ReglageInfoTexte += Environment.NewLine + Langue.T("Dernières photos : ")
                             + string.Join("  →  ", historiqueHfr.ConvertAll(h => h.ToString("0.00")));
                     }
                 }
@@ -1026,7 +1026,7 @@ namespace ModeDebutant.AlignementPolaire {
                 if (analyse != null) {
                     int n = analyse.DetectedStars;
                     if (n > 0) {
-                        NbEtoilesTexte = "⭐ " + n + (n > 1 ? " étoiles" : " étoile");
+                        NbEtoilesTexte = "⭐ " + n + (n > 1 ? Langue.T(" étoiles") : Langue.T(" étoile"));
 
                         // La netteté (HFR) : taille moyenne des étoiles sur la
                         // photo. Plus le chiffre est PETIT, plus c'est net.
@@ -1034,10 +1034,10 @@ namespace ModeDebutant.AlignementPolaire {
                         // compte, c'est qu'elle ne grimpe pas.)
                         double hfr = analyse.HFR;
                         if (!double.IsNaN(hfr) && hfr > 0) {
-                            NbEtoilesTexte += "   ·   Netteté (HFR) : " + hfr.ToString("0.0") + " (petit = net)";
+                            NbEtoilesTexte += Langue.T("   ·   Netteté (HFR) : ") + hfr.ToString("0.0") + Langue.T(" (petit = net)");
                         }
                     } else {
-                        NbEtoilesTexte = "⚠ Aucune étoile détectée — mise au point ? nuages ?";
+                        NbEtoilesTexte = Langue.T("⚠ Aucune étoile détectée — mise au point ? nuages ?");
                     }
                     RaisePropertyChanged(nameof(NbEtoilesTexte));
                 }
@@ -1110,11 +1110,11 @@ namespace ModeDebutant.AlignementPolaire {
                 if (estUnEchec) {
                     echecsConsecutifs++;
                     if (echecsConsecutifs >= SeuilAlerteEchecs) {
-                        Avertissement = "⚠ L'astrométrie échoue en boucle (" + echecsConsecutifs
-                            + " essais de suite). TPPA continue d'essayer sans le dire. Causes les plus "
-                            + "fréquentes, dans l'ordre : mise au point à refaire, objectif encore bouché, "
-                            + "nuages ou buée, pose trop courte. Cliquez sur Annuler, vérifiez avec le "
-                            + "réglage de la mise au point, puis relancez.";
+                        Avertissement = Langue.T("⚠ L'astrométrie échoue en boucle (") + echecsConsecutifs
+                            + Langue.T(" essais de suite). TPPA continue d'essayer sans le dire. Causes les plus ")
+                            + Langue.T("fréquentes, dans l'ordre : mise au point à refaire, objectif encore bouché, ")
+                            + Langue.T("nuages ou buée, pose trop courte. Cliquez sur Annuler, vérifiez avec le ")
+                            + Langue.T("réglage de la mise au point, puis relancez.");
                     }
                 } else if (echecsConsecutifs == 0) {
                     // Pas d'échec en cours : on peut effacer une alerte périmée
@@ -1149,14 +1149,14 @@ namespace ModeDebutant.AlignementPolaire {
 
                 if (!tppaADonneSigneDeVie) {
                     if (maintenant - demarreLe > TimeSpan.FromSeconds(20)) {
-                        Avertissement = "⚠ TPPA ne répond pas. Regardez les messages d'erreur en bas de l'écran N.I.N.A. (matériel déconnecté ? plugin TPPA absent ?), puis cliquez sur Annuler pour réessayer.";
+                        Avertissement = Langue.T("⚠ TPPA ne répond pas. Regardez les messages d'erreur en bas de l'écran N.I.N.A. (matériel déconnecté ? plugin TPPA absent ?), puis cliquez sur Annuler pour réessayer.");
                         RaisePropertyChanged(nameof(Avertissement));
                     }
                 } else if (MontureGoto && echecsConsecutifs < SeuilAlerteEchecs
                         && maintenant - dernierSigneTppa > SilenceMesure) {
                     // (En mode manuel, TPPA attend que VOUS tourniez la monture :
                     // son silence est normal, on ne dit rien.)
-                    Avertissement = "⚠ TPPA ne donne plus de nouvelles depuis plus de 2 minutes : il s'est probablement arrêté (fenêtre TPPA fermée ? erreur affichée en bas de N.I.N.A. ?). Cliquez sur Annuler, puis relancez l'alignement.";
+                    Avertissement = Langue.T("⚠ TPPA ne donne plus de nouvelles depuis plus de 2 minutes : il s'est probablement arrêté (fenêtre TPPA fermée ? erreur affichée en bas de N.I.N.A. ?). Cliquez sur Annuler, puis relancez l'alignement.");
                     RaisePropertyChanged(nameof(Avertissement));
                 }
             } catch {
@@ -1173,7 +1173,7 @@ namespace ModeDebutant.AlignementPolaire {
         public Brush CouleurFraicheur { get; private set; } = BrosseGrisClair;
 
         /// <summary>Le bouton de fin : il change de texte quand TPPA a confirmé.</summary>
-        public string TexteBoutonTerminer { get; private set; } = "■  TERMINER";
+        public string TexteBoutonTerminer { get; private set; } = Langue.T("■  TERMINER");
 
         /// <summary>
         /// Appelé chaque seconde. Quand on tourne une vis, on veut savoir si le
@@ -1186,7 +1186,7 @@ namespace ModeDebutant.AlignementPolaire {
         private void RafraichirFraicheur() {
             string texte = "";
             Brush couleur = BrosseGrisClair;
-            string bouton = "■  TERMINER";
+            string bouton = Langue.T("■  TERMINER");
 
             if (phase == Phase.Ajustement && derniereMesureLe != DateTime.MinValue) {
                 var maintenant = DateTime.UtcNow;
@@ -1195,20 +1195,20 @@ namespace ModeDebutant.AlignementPolaire {
                 bool objectifAtteint = !double.IsNaN(derniereErreurArcmin) && derniereErreurArcmin <= ToleranceArcmin;
 
                 if (objectifAtteint && silence > 30) {
-                    texte = "✅ TPPA a confirmé l'alignement et s'est arrêté. Ne touchez plus aux vis — cliquez sur TERMINER.";
+                    texte = Langue.T("✅ TPPA a confirmé l'alignement et s'est arrêté. Ne touchez plus aux vis — cliquez sur TERMINER.");
                     couleur = BrosseVertClair;
-                    bouton = "✓  TERMINER — ALIGNEMENT RÉUSSI";
+                    bouton = Langue.T("✓  TERMINER — ALIGNEMENT RÉUSSI");
                 } else if (silence > SilenceAjustementSecondes) {
-                    texte = "⚠ TPPA ne donne plus de nouvelles depuis " + silence.ToString("0")
-                        + " s : il s'est arrêté (fenêtre TPPA fermée ? erreur en bas de N.I.N.A. ?). "
-                        + "Les chiffres ci-dessus ne bougent plus. Cliquez sur TERMINER, puis relancez l'alignement.";
+                    texte = Langue.T("⚠ TPPA ne donne plus de nouvelles depuis ") + silence.ToString("0")
+                        + Langue.T(" s : il s'est arrêté (fenêtre TPPA fermée ? erreur en bas de N.I.N.A. ?). ")
+                        + Langue.T("Les chiffres ci-dessus ne bougent plus. Cliquez sur TERMINER, puis relancez l'alignement.");
                     couleur = BrosseOrangeClair;
                 } else if (ageMesure > 30) {
-                    texte = "⏳ Pas de nouvelle mesure depuis " + ageMesure.ToString("0")
-                        + " s — attendez le prochain chiffre avant de retoucher les vis.";
+                    texte = Langue.T("⏳ Pas de nouvelle mesure depuis ") + ageMesure.ToString("0")
+                        + Langue.T(" s — attendez le prochain chiffre avant de retoucher les vis.");
                     couleur = BrosseOrangeClair;
                 } else {
-                    texte = "Mesure reçue il y a " + ageMesure.ToString("0") + " s";
+                    texte = Langue.T("Mesure reçue il y a ") + ageMesure.ToString("0") + " s";
                 }
             }
 
@@ -1258,22 +1258,22 @@ namespace ModeDebutant.AlignementPolaire {
             // Priorité à la précision visée : dès qu'on passe dessous,
             // c'est vert et terminé (TPPA s'arrête de lui-même).
             if (total < SeuilParfait) {
-                NiveauTexte = "Parfait";
+                NiveauTexte = Langue.T("Parfait");
                 CouleurEtat = BrosseVert;
             } else if (total <= ToleranceArcmin) {
-                NiveauTexte = "Objectif atteint";
+                NiveauTexte = Langue.T("Objectif atteint");
                 CouleurEtat = BrosseVert;
             } else if (total < SeuilPresque) {
-                NiveauTexte = "Presque";
+                NiveauTexte = Langue.T("Presque");
                 CouleurEtat = BrosseVert;
             } else if (total < SeuilUnPeu) {
-                NiveauTexte = "Un peu";
+                NiveauTexte = Langue.T("Un peu");
                 CouleurEtat = BrosseOrange;
             } else if (total < SeuilBeaucoup) {
-                NiveauTexte = "Beaucoup";
+                NiveauTexte = Langue.T("Beaucoup");
                 CouleurEtat = BrosseRouge;
             } else {
-                NiveauTexte = "Énormément";
+                NiveauTexte = Langue.T("Énormément");
                 CouleurEtat = BrosseRouge;
             }
 
@@ -1285,7 +1285,7 @@ namespace ModeDebutant.AlignementPolaire {
             // (~10 s). D'où une SURVEILLANCE, pas un réglage unique.
             if (termine && !suiviRemisCetteFois) {
                 suiviRemisCetteFois = true;
-                SurveillerSuivi("objectif atteint");
+                SurveillerSuivi(Langue.T("objectif atteint"));
             }
 
             // Les DEUX axes restent lisibles en permanence : on veut voir les
@@ -1304,15 +1304,15 @@ namespace ModeDebutant.AlignementPolaire {
             if (termine) {
                 FlecheAzimut = "✓";
                 FlecheAltitude = "✓";
-                ConsigneAzimut = "C'est bon !";
-                ConsigneAltitude = "C'est bon !";
+                ConsigneAzimut = Langue.T("C'est bon !");
+                ConsigneAltitude = Langue.T("C'est bon !");
             } else {
                 FlecheAzimut = azimut > 0 ? "⬅" : "➡";
-                ConsigneAzimut = azimut > 0 ? "Tournez vers la GAUCHE" : "Tournez vers la DROITE";
+                ConsigneAzimut = azimut > 0 ? Langue.T("Tournez vers la GAUCHE") : Langue.T("Tournez vers la DROITE");
 
                 bool descendre = hemisphereNord ? altitudeDeg > 0 : altitudeDeg < 0;
                 FlecheAltitude = descendre ? "⬇" : "⬆";
-                ConsigneAltitude = descendre ? "Faites DESCENDRE l'axe" : "Faites MONTER l'axe";
+                ConsigneAltitude = descendre ? Langue.T("Faites DESCENDRE l'axe") : Langue.T("Faites MONTER l'axe");
             }
 
             // Détail par vis (même format lisible : 1 décimale)
@@ -1347,17 +1347,17 @@ namespace ModeDebutant.AlignementPolaire {
 
             string verdict;
             if (derivePixels < 0.5) {
-                verdict = "invisible — c'est déjà bon"; CouleurDerive = BrosseVert;
+                verdict = Langue.T("invisible — c'est déjà bon"); CouleurDerive = BrosseVert;
             } else if (derivePixels < SeuilFileInvisible) {
-                verdict = "sans conséquence — vous pouvez arrêter"; CouleurDerive = BrosseVert;
+                verdict = Langue.T("sans conséquence — vous pouvez arrêter"); CouleurDerive = BrosseVert;
             } else if (derivePixels < SeuilFileVisible) {
-                verdict = "léger filé, encore acceptable"; CouleurDerive = BrosseOrange;
+                verdict = Langue.T("léger filé, encore acceptable"); CouleurDerive = BrosseOrange;
             } else {
-                verdict = "filé visible, continuez à régler"; CouleurDerive = BrosseRouge;
+                verdict = Langue.T("filé visible, continuez à régler"); CouleurDerive = BrosseRouge;
             }
 
             DeriveTexte = derivePixels.ToString("0.0", CultureInfo.InvariantCulture)
-                + (derivePixels >= 2 ? " pixels" : " pixel") + " de filé sur une pose de "
+                + (derivePixels >= 2 ? Langue.T(" pixels") : Langue.T(" pixel")) + Langue.T(" de filé sur une pose de ")
                 + pose.ToString("0", CultureInfo.InvariantCulture) + " s"
                 + Environment.NewLine + verdict;
             DeriveVisible = true;
@@ -1400,16 +1400,16 @@ namespace ModeDebutant.AlignementPolaire {
             get {
                 if (!CalculerFile(ToleranceArcmin, out double pixels, out double pose, out double echelle)) { return ""; }
 
-                string debut = "→ Avec votre matériel, " + ToleranceArcmin.ToString("0.#") + "′ d'erreur = "
-                    + pixels.ToString("0.0") + (pixels >= 2 ? " pixels" : " pixel") + " de filé sur une pose de "
+                string debut = Langue.T("→ Avec votre matériel, ") + ToleranceArcmin.ToString("0.#") + Langue.T("′ d'erreur = ")
+                    + pixels.ToString("0.0") + (pixels >= 2 ? Langue.T(" pixels") : Langue.T(" pixel")) + Langue.T(" de filé sur une pose de ")
                     + pose.ToString("0") + " s : ";
-                if (pixels < SeuilFileInvisible) { return debut + "invisible ✔"; }
+                if (pixels < SeuilFileInvisible) { return debut + Langue.T("invisible ✔"); }
 
                 // La plus grande erreur qui reste sous le seuil invisible
                 // (le curseur ne descend pas sous 0,5′)
                 double viser = Math.Max(0.5, Math.Floor(SeuilFileInvisible * echelle / (DeriveParArcminSeconde * pose) * 2) / 2);
-                return debut + (pixels < SeuilFileVisible ? "léger filé." : "filé visible ⚠")
-                    + " Pour qu'il disparaisse, visez " + viser.ToString("0.#") + "′ ou moins (ou des poses plus courtes).";
+                return debut + (pixels < SeuilFileVisible ? Langue.T("léger filé.") : Langue.T("filé visible ⚠"))
+                    + Langue.T(" Pour qu'il disparaisse, visez ") + viser.ToString("0.#") + Langue.T("′ ou moins (ou des poses plus courtes).");
             }
         }
 
@@ -1556,7 +1556,7 @@ namespace ModeDebutant.AlignementPolaire {
 
             // Un test de la monture la fait déjà bouger : pas deux pilotes à la fois
             if (TestChargeEnCours || VerificationEnCours) {
-                Avertissement = "⚠ Un test de la monture est en cours. Attendez qu'il se termine (ou arrêtez-le dans son onglet) avant de démarrer l'alignement.";
+                Avertissement = Langue.T("⚠ Un test de la monture est en cours. Attendez qu'il se termine (ou arrêtez-le dans son onglet) avant de démarrer l'alignement.");
                 RaisePropertyChanged(nameof(Avertissement));
                 return;
             }
@@ -1564,13 +1564,13 @@ namespace ModeDebutant.AlignementPolaire {
             // Contrôles avant de lancer quoi que ce soit : c'est plus clair
             // qu'un blocage silencieux ou une bulle d'erreur discrète
             if (!cameraMediator.GetInfo().Connected) {
-                Avertissement = "⚠ La caméra n'est pas connectée. Allez dans l'onglet Équipement > Caméra, connectez-la, puis revenez.";
+                Avertissement = Langue.T("⚠ La caméra n'est pas connectée. Allez dans l'onglet Équipement > Caméra, connectez-la, puis revenez.");
                 RaisePropertyChanged(nameof(Avertissement));
                 return;
             }
             var monture = telescopeMediator.GetInfo();
             if (MontureGoto && !monture.Connected) {
-                Avertissement = "⚠ La monture n'est pas connectée. Allez dans l'onglet Équipement > Monture, connectez-la, puis revenez. (Ou décochez « GoTo » si vous tournez la monture à la main.)";
+                Avertissement = Langue.T("⚠ La monture n'est pas connectée. Allez dans l'onglet Équipement > Monture, connectez-la, puis revenez. (Ou décochez « GoTo » si vous tournez la monture à la main.)");
                 RaisePropertyChanged(nameof(Avertissement));
                 return;
             }
@@ -1584,13 +1584,13 @@ namespace ModeDebutant.AlignementPolaire {
             // Mieux vaut le dire ici, une fois, en clair.
             double focaleControle = profileService.ActiveProfile.TelescopeSettings.FocalLength;
             if (double.IsNaN(focaleControle) || focaleControle <= 0) {
-                Avertissement = "⚠ La focale de votre instrument n'est pas renseignée. Sans elle, l'astrométrie cherche à la mauvaise échelle et échoue. Remplissez-la dans la carte « 🔭 Votre matériel », juste au-dessus.";
+                Avertissement = Langue.T("⚠ La focale de votre instrument n'est pas renseignée. Sans elle, l'astrométrie cherche à la mauvaise échelle et échoue. Remplissez-la dans la carte « 🔭 Votre matériel », juste au-dessus.");
                 RaisePropertyChanged(nameof(Avertissement));
                 return;
             }
             double pixelControle = profileService.ActiveProfile.CameraSettings.PixelSize;
             if (double.IsNaN(pixelControle) || pixelControle <= 0) {
-                Avertissement = "⚠ La taille des pixels de la caméra n'est pas renseignée. Sans elle, l'astrométrie cherche à la mauvaise échelle et échoue. Remplissez-la dans la carte « 🔭 Votre matériel », juste au-dessus.";
+                Avertissement = Langue.T("⚠ La taille des pixels de la caméra n'est pas renseignée. Sans elle, l'astrométrie cherche à la mauvaise échelle et échoue. Remplissez-la dans la carte « 🔭 Votre matériel », juste au-dessus.");
                 RaisePropertyChanged(nameof(Avertissement));
                 return;
             }
@@ -1602,10 +1602,10 @@ namespace ModeDebutant.AlignementPolaire {
             demarrageEnCours = true;
             try {
                 if (monture.Connected && monture.AtPark) {
-                    Avertissement = "⏳ La monture était parquée : déparquage en cours…";
+                    Avertissement = Langue.T("⏳ La monture était parquée : déparquage en cours…");
                     RaisePropertyChanged(nameof(Avertissement));
                     if (!await DeparquerMonture()) {
-                        Avertissement = "⚠ La monture est parquée (position repos) et n'a pas pu être déparquée automatiquement. Déparquez-la : onglet Équipement > Monture, bouton « Unpark », puis revenez cliquer sur Démarrer.";
+                        Avertissement = Langue.T("⚠ La monture est parquée (position repos) et n'a pas pu être déparquée automatiquement. Déparquez-la : onglet Équipement > Monture, bouton « Unpark », puis revenez cliquer sur Démarrer.");
                         RaisePropertyChanged(nameof(Avertissement));
                         return;
                     }
@@ -1655,7 +1655,7 @@ namespace ModeDebutant.AlignementPolaire {
                 } catch (Exception ex) {
                     Logger.Error(ex);
                     phase = Phase.Attente;
-                    Avertissement = "⚠ Impossible de lancer TPPA : " + ex.Message;
+                    Avertissement = Langue.T("⚠ Impossible de lancer TPPA : ") + ex.Message;
                     NotifierToutChange();
                 }
             } finally {
@@ -1678,14 +1678,14 @@ namespace ModeDebutant.AlignementPolaire {
                 await messageBroker.Publish(new MessageArreterAlignement());
             } catch (Exception ex) {
                 Logger.Error(ex);
-                Avertissement = "⚠ Impossible de prévenir TPPA : " + ex.Message;
+                Avertissement = Langue.T("⚠ Impossible de prévenir TPPA : ") + ex.Message;
                 NotifierToutChange();
             }
             // TPPA coupe le suivi quand il s'arrête : on repasse derrière lui.
             // TOUJOURS, même si « objectif atteint » a déjà lancé une
             // surveillance : le message d'arrêt peut faire recouper le suivi
             // par TPPA, après que nous l'avons remis.
-            SurveillerSuivi("fin de l'alignement");
+            SurveillerSuivi(Langue.T("fin de l'alignement"));
         }
 
         // ------------------------------------------------------------------
@@ -1732,15 +1732,15 @@ namespace ModeDebutant.AlignementPolaire {
                     telescopeMediator.SetTrackingMode(TrackingMode.Sidereal);
                     telescopeMediator.SetTrackingEnabled(true);
                     Logger.Info("ModeDebutant : suivi coupe detecte apres TPPA -> sideral remis (" + raison + ")");
-                    SuiviRemisTexte = "✔ Suivi sidéral remis en marche (TPPA l'avait coupé, " + raison + ")";
+                    SuiviRemisTexte = Langue.T("✔ Suivi sidéral remis en marche (TPPA l'avait coupé, ") + raison + ")";
                     NotifierToutChange();
                 }
             } catch (OperationCanceledException) {
                 // nouvelle surveillance ou nouvel alignement : on s'efface
             } catch (Exception ex) {
                 Logger.Error(ex);
-                SuiviRemisTexte = "⚠ Impossible de remettre le suivi : " + ex.Message
-                    + " — faites-le à la main : Équipement > Monture > Sidereal.";
+                SuiviRemisTexte = Langue.T("⚠ Impossible de remettre le suivi : ") + ex.Message
+                    + Langue.T(" — faites-le à la main : Équipement > Monture > Sidereal.");
                 NotifierToutChange();
             }
         }
@@ -1818,7 +1818,7 @@ namespace ModeDebutant.AlignementPolaire {
 
             var monture = telescopeMediator.GetInfo();
             if (!monture.Connected) {
-                TestChargeVerdict = "⚠ La monture n'est pas connectée. Onglet Équipement > Monture, puis revenez.";
+                TestChargeVerdict = Langue.T("⚠ La monture n'est pas connectée. Onglet Équipement > Monture, puis revenez.");
                 CouleurTestCharge = BrosseOrange;
                 TestChargeVerdictVisible = true;
                 NotifierToutChange();
@@ -1827,7 +1827,7 @@ namespace ModeDebutant.AlignementPolaire {
 
             TestChargeEnCours = true;
             TestChargeVerdictVisible = false;
-            TestChargeEtape = "Démarrage…";
+            TestChargeEtape = Langue.T("Démarrage…");
             NotifierToutChange();
 
             arretTestCharge = new CancellationTokenSource();
@@ -1857,71 +1857,71 @@ namespace ModeDebutant.AlignementPolaire {
                     // l'arrêt voit sa position rapportée filer au sidéral.
                     double dsec = r.DeriveReposDegParSec * 3600;
                     if (dsec < 3.0) {
-                        v = "✅ LE SUIVI FONCTIONNE" + Environment.NewLine
-                          + "Dérive de " + dsec.ToString("0.0", CultureInfo.InvariantCulture)
-                          + "″/s : la monture tient sa position, elle accompagne bien le ciel."
+                        v = Langue.T("✅ LE SUIVI FONCTIONNE") + Environment.NewLine
+                          + Langue.T("Dérive de ") + dsec.ToString("0.0", CultureInfo.InvariantCulture)
+                          + Langue.T("″/s : la monture tient sa position, elle accompagne bien le ciel.")
                           + Environment.NewLine + Environment.NewLine
-                          + "Vous pouvez lancer votre séance.";
+                          + Langue.T("Vous pouvez lancer votre séance.");
                         CouleurTestCharge = BrosseVert;
                     } else if (dsec > 10.0) {
-                        v = "⛔ LE SUIVI N'EST PAS ACTIF" + Environment.NewLine
-                          + "Dérive de " + dsec.ToString("0.0", CultureInfo.InvariantCulture)
-                          + "″/s, soit la vitesse sidérale : la monture est mécaniquement immobile "
-                          + "pendant que le ciel tourne."
+                        v = Langue.T("⛔ LE SUIVI N'EST PAS ACTIF") + Environment.NewLine
+                          + Langue.T("Dérive de ") + dsec.ToString("0.0", CultureInfo.InvariantCulture)
+                          + Langue.T("″/s, soit la vitesse sidérale : la monture est mécaniquement immobile ")
+                          + Langue.T("pendant que le ciel tourne.")
                           + Environment.NewLine + Environment.NewLine
-                          + "Vos étoiles seront des traits et le plate solve échouera. "
-                          + "Allez dans Équipement > Monture : déparquez-la (Unpark), mettez Tracking sur "
-                          + "Sidereal, cliquez sur « Set tracking rate », puis relancez cette vérification.";
+                          + Langue.T("Vos étoiles seront des traits et le plate solve échouera. ")
+                          + Langue.T("Allez dans Équipement > Monture : déparquez-la (Unpark), mettez Tracking sur ")
+                          + Langue.T("Sidereal, cliquez sur « Set tracking rate », puis relancez cette vérification.");
                         CouleurTestCharge = BrosseRouge;
                     } else {
-                        v = "⚠ SUIVI PARTIEL" + Environment.NewLine
-                          + "Dérive de " + dsec.ToString("0.0", CultureInfo.InvariantCulture)
-                          + "″/s : la monture bouge, mais pas à la bonne vitesse."
+                        v = Langue.T("⚠ SUIVI PARTIEL") + Environment.NewLine
+                          + Langue.T("Dérive de ") + dsec.ToString("0.0", CultureInfo.InvariantCulture)
+                          + Langue.T("″/s : la monture bouge, mais pas à la bonne vitesse.")
                           + Environment.NewLine + Environment.NewLine
-                          + "Vérifiez que le mode de suivi est bien « Sidereal » et non lunaire ou solaire.";
+                          + Langue.T("Vérifiez que le mode de suivi est bien « Sidereal » et non lunaire ou solaire.");
                         CouleurTestCharge = BrosseOrange;
                     }
                 } else if (r.Mesures == 0) {
-                    v = "Test non réalisé.";
+                    v = Langue.T("Test non réalisé.");
                     CouleurTestCharge = BrosseGris;
                 } else if (r.PasArrete > 0) {
-                    v = "⛔ PROBLÈME CONFIRMÉ" + Environment.NewLine
-                      + r.PasArrete + " fois sur " + r.Mesures + ", un axe a continué de bouger APRÈS l'ordre d'arrêt."
+                    v = Langue.T("⛔ PROBLÈME CONFIRMÉ") + Environment.NewLine
+                      + r.PasArrete + Langue.T(" fois sur ") + r.Mesures + Langue.T(", un axe a continué de bouger APRÈS l'ordre d'arrêt.")
                       + Environment.NewLine + Environment.NewLine
-                      + "C'est exactement ce qui fait partir la monture n'importe où en pleine séance : l'ordre d'arrêt "
-                      + "part, la monture l'accepte sans erreur, mais l'axe ne s'immobilise pas. "
-                      + "Pistes, dans l'ordre : tension qui chute quand les moteurs tirent du courant, "
-                      + "puis firmware de la monture, puis liaison série.";
+                      + Langue.T("C'est exactement ce qui fait partir la monture n'importe où en pleine séance : l'ordre d'arrêt ")
+                      + Langue.T("part, la monture l'accepte sans erreur, mais l'axe ne s'immobilise pas. ")
+                      + Langue.T("Pistes, dans l'ordre : tension qui chute quand les moteurs tirent du courant, ")
+                      + Langue.T("puis firmware de la monture, puis liaison série.");
                     CouleurTestCharge = BrosseRouge;
                 } else if (r.PasBouge > 0) {
-                    v = "⛔ La monture n'a pas obéi" + Environment.NewLine
-                      + r.PasBouge + " fois sur " + r.Mesures + ", rien n'a bougé alors qu'un déplacement était commandé."
+                    v = Langue.T("⛔ La monture n'a pas obéi") + Environment.NewLine
+                      + r.PasBouge + Langue.T(" fois sur ") + r.Mesures + Langue.T(", rien n'a bougé alors qu'un déplacement était commandé.")
                       + Environment.NewLine + Environment.NewLine
-                      + "Regardez d'abord la mécanique : freins (clutches) desserrés, courroie détendue, vis de poulie. "
-                      + "Puis l'alimentation.";
+                      + Langue.T("Regardez d'abord la mécanique : freins (clutches) desserrés, courroie détendue, vis de poulie. ")
+                      + Langue.T("Puis l'alimentation.");
                     CouleurTestCharge = BrosseRouge;
                 } else if (r.Deconnexions > 0 || r.Erreurs > 0) {
-                    v = "⚠ La liaison est instable" + Environment.NewLine
-                      + r.Deconnexions + " coupure(s) et " + r.Erreurs + " erreur(s) pendant le test."
+                    v = Langue.T("⚠ La liaison est instable") + Environment.NewLine
+                      + r.Deconnexions + Langue.T(" coupure(s) et ") + r.Erreurs + Langue.T(" erreur(s) pendant le test.")
                       + Environment.NewLine + Environment.NewLine
-                      + "Les axes obéissent, mais la communication décroche. Pistes : câble USB, "
-                      + "Latency Timer du port série, alimentation.";
+                      + Langue.T("Les axes obéissent, mais la communication décroche. Pistes : câble USB, ")
+                      + Langue.T("Latency Timer du port série, alimentation.");
                     CouleurTestCharge = BrosseOrange;
                 } else {
-                    v = "✅ La monture tient la charge" + Environment.NewLine
-                      + r.Mesures + " mesures : les deux axes ont bougé quand il le fallait, "
-                      + "se sont arrêtés quand il le fallait, sans aucune coupure."
-                      + (r.PhotosPrises > 0 ? "  Et ce, avec la caméra qui tournait en même temps ("
-                            + r.PhotosPrises + " photos)." : "")
+                    v = Langue.T("✅ La monture tient la charge") + Environment.NewLine
+                      + r.Mesures + Langue.T(" mesures : les deux axes ont bougé quand il le fallait, ")
+                      + Langue.T("se sont arrêtés quand il le fallait, sans aucune coupure.")
+                      + (r.PhotosPrises > 0 ? Langue.T("  Et ce, avec la caméra qui tournait en même temps (")
+                            + r.PhotosPrises + Langue.T(" photos).") : "")
                       + Environment.NewLine + Environment.NewLine
-                      + "L'alimentation et la liaison ne sont pas en cause dans ces conditions.";
+                      + Langue.T("L'alimentation et la liaison ne sont pas en cause dans ces conditions.");
                     CouleurTestCharge = BrosseVert;
                 }
 
                 v += Environment.NewLine + Environment.NewLine
-                   + "Dérive au repos (référence) : "
+                   + Langue.T("Dérive au repos (référence) : ")
                    + (r.DeriveReposDegParSec * 3600).ToString("0.0", CultureInfo.InvariantCulture) + "″/s";
-                if (r.Interrompu) { v += Environment.NewLine + "(test interrompu avant la fin)"; }
+                if (r.Interrompu) { v += Environment.NewLine + Langue.T("(test interrompu avant la fin)"); }
 
                 // Journal sur le Bureau, pour pouvoir l'envoyer et le relire
                 try {
@@ -1929,13 +1929,13 @@ namespace ModeDebutant.AlignementPolaire {
                         Environment.GetFolderPath(Environment.SpecialFolder.Desktop),
                         "test-monture-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".txt");
                     File.WriteAllLines(chemin, r.Journal);
-                    v += Environment.NewLine + "Journal : " + Path.GetFileName(chemin) + " (sur le Bureau)";
+                    v += Environment.NewLine + Langue.T("Journal : ") + Path.GetFileName(chemin) + Langue.T(" (sur le Bureau)");
                 } catch { /* pas de journal : ce n'est pas bloquant */ }
 
                 TestChargeVerdict = v;
                 TestChargeVerdictVisible = true;
             } catch (Exception ex) {
-                TestChargeVerdict = "⚠ Le test a échoué : " + ex.Message;
+                TestChargeVerdict = Langue.T("⚠ Le test a échoué : ") + ex.Message;
                 CouleurTestCharge = BrosseOrange;
                 TestChargeVerdictVisible = true;
             } finally {
@@ -1970,14 +1970,14 @@ namespace ModeDebutant.AlignementPolaire {
         /// </summary>
         public bool PretPourSequenceur { get; private set; }
 
-        public string TexteBoutonSequenceur { get; private set; } = "▶  PASSER AU SÉQUENCEUR";
+        public string TexteBoutonSequenceur { get; private set; } = Langue.T("▶  PASSER AU SÉQUENCEUR");
         public string MessageSequenceur { get; private set; } = "";
         public ICommand AllerSequenceurCommand { get; }
 
         private void AllerSequenceur() {
             if (!PretPourSequenceur) { return; }
-            MessageSequenceur = "C'est parti. Ouvrez le panneau « Séquenceur » (Mode Débutant) "
-                + "dans l'onglet Imagerie, choisissez votre cible et lancez la série.";
+            MessageSequenceur = Langue.T("C'est parti. Ouvrez le panneau « Séquenceur » (Mode Débutant) ")
+                + Langue.T("dans l'onglet Imagerie, choisissez votre cible et lancez la série.");
             NotifierToutChange();
         }
 
@@ -2007,24 +2007,24 @@ namespace ModeDebutant.AlignementPolaire {
                 var camera = cameraMediator.GetInfo();
 
                 // ---- 1. La monture ----------------------------------------
-                VerificationEtape = "Monture…"; NotifierToutChange();
+                VerificationEtape = Langue.T("Monture…"); NotifierToutChange();
                 if (!monture.Connected) {
-                    Ajouter("Monture", NiveauControle.Probleme,
-                        "Non connectée. Onglet Équipement > Monture.");
+                    Ajouter(Langue.T("Monture"), NiveauControle.Probleme,
+                        Langue.T("Non connectée. Onglet Équipement > Monture."));
                 } else if (monture.AtPark) {
-                    Ajouter("Monture", NiveauControle.Probleme,
-                        "Connectée mais PARQUÉE — le suivi ne peut pas s'activer. Cliquez sur Unpark.");
+                    Ajouter(Langue.T("Monture"), NiveauControle.Probleme,
+                        Langue.T("Connectée mais PARQUÉE — le suivi ne peut pas s'activer. Cliquez sur Unpark."));
                 } else {
-                    Ajouter("Monture", NiveauControle.Ok, "Connectée et déparquée.");
+                    Ajouter(Langue.T("Monture"), NiveauControle.Ok, Langue.T("Connectée et déparquée."));
                 }
 
                 // ---- 2. La caméra -----------------------------------------
-                VerificationEtape = "Caméra…"; NotifierToutChange();
+                VerificationEtape = Langue.T("Caméra…"); NotifierToutChange();
                 if (!camera.Connected) {
-                    Ajouter("Caméra", NiveauControle.Probleme,
-                        "Non connectée. Onglet Équipement > Caméra.");
+                    Ajouter(Langue.T("Caméra"), NiveauControle.Probleme,
+                        Langue.T("Non connectée. Onglet Équipement > Caméra."));
                 } else {
-                    Ajouter("Caméra", NiveauControle.Ok, camera.Name);
+                    Ajouter(Langue.T("Caméra"), NiveauControle.Ok, camera.Name);
                 }
 
                 // ---- 3. Le refroidissement --------------------------------
@@ -2033,11 +2033,11 @@ namespace ModeDebutant.AlignementPolaire {
                 // compte, c'est que le refroidissement soit en marche.
                 if (camera.Connected && camera.CanSetTemperature) {
                     string ou = camera.Temperature.ToString("0.0", CultureInfo.InvariantCulture) + " °C"
-                        + " (objectif " + camera.TemperatureSetPoint.ToString("0", CultureInfo.InvariantCulture) + " °C)";
+                        + Langue.T(" (objectif ") + camera.TemperatureSetPoint.ToString("0", CultureInfo.InvariantCulture) + " °C)";
                     if (camera.CoolerOn) {
-                        Ajouter("Refroidissement", NiveauControle.Ok, "En marche — " + ou);
+                        Ajouter(Langue.T("Refroidissement"), NiveauControle.Ok, Langue.T("En marche — ") + ou);
                     } else {
-                        Ajouter("Refroidissement", NiveauControle.Attention, "Éteint — " + ou);
+                        Ajouter(Langue.T("Refroidissement"), NiveauControle.Attention, Langue.T("Éteint — ") + ou);
                     }
                 }
 
@@ -2045,10 +2045,10 @@ namespace ModeDebutant.AlignementPolaire {
                 double lat = profileService.ActiveProfile.AstrometrySettings.Latitude;
                 double lon = profileService.ActiveProfile.AstrometrySettings.Longitude;
                 if (Math.Abs(lat) < 0.01 && Math.Abs(lon) < 0.01) {
-                    Ajouter("Lieu d'observation", NiveauControle.Probleme,
-                        "Latitude et longitude à zéro : la monture pointera n'importe où.");
+                    Ajouter(Langue.T("Lieu d'observation"), NiveauControle.Probleme,
+                        Langue.T("Latitude et longitude à zéro : la monture pointera n'importe où."));
                 } else {
-                    Ajouter("Lieu d'observation", NiveauControle.Ok,
+                    Ajouter(Langue.T("Lieu d'observation"), NiveauControle.Ok,
                         lat.ToString("0.00", CultureInfo.InvariantCulture) + " / "
                         + lon.ToString("0.00", CultureInfo.InvariantCulture));
                 }
@@ -2057,23 +2057,23 @@ namespace ModeDebutant.AlignementPolaire {
                 double focale = profileService.ActiveProfile.TelescopeSettings.FocalLength;
                 double pixel = profileService.ActiveProfile.CameraSettings.PixelSize;
                 if (double.IsNaN(focale) || focale <= 0 || double.IsNaN(pixel) || pixel <= 0) {
-                    Ajouter("Optique", NiveauControle.Probleme,
-                        "Focale ou taille de pixel manquante : le plate solve ne peut pas fonctionner.");
+                    Ajouter(Langue.T("Optique"), NiveauControle.Probleme,
+                        Langue.T("Focale ou taille de pixel manquante : le plate solve ne peut pas fonctionner."));
                 } else {
                     double echelle = 206.265 * pixel / focale;
-                    Ajouter("Optique", NiveauControle.Ok,
-                        focale.ToString("0", CultureInfo.InvariantCulture) + " mm · "
+                    Ajouter(Langue.T("Optique"), NiveauControle.Ok,
+                        focale.ToString("0", CultureInfo.InvariantCulture) + Langue.T(" mm · ")
                         + pixel.ToString("0.00", CultureInfo.InvariantCulture) + " µm · "
-                        + echelle.ToString("0.00", CultureInfo.InvariantCulture) + "″/pixel");
+                        + echelle.ToString("0.00", CultureInfo.InvariantCulture) + Langue.T("″/pixel"));
                 }
 
                 // ---- 6. ASTAP ---------------------------------------------
                 string astap = profileService.ActiveProfile.PlateSolveSettings.ASTAPLocation;
                 if (string.IsNullOrWhiteSpace(astap) || !File.Exists(astap)) {
                     Ajouter("ASTAP", NiveauControle.Probleme,
-                        "Introuvable. Options > Plate Solving > chemin de astap.exe.");
+                        Langue.T("Introuvable. Options > Plate Solving > chemin de astap.exe."));
                 } else {
-                    Ajouter("ASTAP", NiveauControle.Ok, Path.GetFileName(astap) + " trouvé.");
+                    Ajouter("ASTAP", NiveauControle.Ok, Path.GetFileName(astap) + Langue.T(" trouvé."));
                 }
 
                 // ---- 7. L'espace disque -----------------------------------
@@ -2082,29 +2082,29 @@ namespace ModeDebutant.AlignementPolaire {
                     if (!string.IsNullOrWhiteSpace(dossier)) {
                         var disque = new DriveInfo(Path.GetPathRoot(Path.GetFullPath(dossier)));
                         double go = disque.AvailableFreeSpace / 1073741824.0;
-                        Ajouter("Espace disque",
+                        Ajouter(Langue.T("Espace disque"),
                             go < 5 ? NiveauControle.Probleme : go < 20 ? NiveauControle.Attention : NiveauControle.Ok,
-                            go.ToString("0", CultureInfo.InvariantCulture) + " Go libres dans " + dossier);
+                            go.ToString("0", CultureInfo.InvariantCulture) + Langue.T(" Go libres dans ") + dossier);
                     }
                 } catch { /* chemin exotique : on n'en fait pas un drame */ }
 
                 // ---- 8. Le suivi (mesuré) ---------------------------------
                 if (monture.Connected && !monture.AtPark) {
-                    VerificationEtape = "Mesure du suivi (20 s)…"; NotifierToutChange();
+                    VerificationEtape = Langue.T("Mesure du suivi (20 s)…"); NotifierToutChange();
                     var test = new TestCharge(telescopeMediator);
                     var mesure = await test.Lancer(TestCharge.VerificationSuivi(), e => { }, arretTestCharge.Token);
                     double dsec = mesure.DeriveReposDegParSec * 3600;
                     if (dsec < 3.0) {
-                        Ajouter("Suivi sidéral", NiveauControle.Ok,
-                            "Actif — dérive " + dsec.ToString("0.0", CultureInfo.InvariantCulture) + "″/s");
+                        Ajouter(Langue.T("Suivi sidéral"), NiveauControle.Ok,
+                            Langue.T("Actif — dérive ") + dsec.ToString("0.0", CultureInfo.InvariantCulture) + "″/s");
                     } else if (dsec > 10.0) {
-                        Ajouter("Suivi sidéral", NiveauControle.Probleme,
-                            "INACTIF — dérive " + dsec.ToString("0.0", CultureInfo.InvariantCulture)
-                            + "″/s, soit la vitesse du ciel. Vos étoiles seront des traits.");
+                        Ajouter(Langue.T("Suivi sidéral"), NiveauControle.Probleme,
+                            Langue.T("INACTIF — dérive ") + dsec.ToString("0.0", CultureInfo.InvariantCulture)
+                            + Langue.T("″/s, soit la vitesse du ciel. Vos étoiles seront des traits."));
                     } else {
-                        Ajouter("Suivi sidéral", NiveauControle.Attention,
-                            "Vitesse inhabituelle — " + dsec.ToString("0.0", CultureInfo.InvariantCulture)
-                            + "″/s. Mode lunaire ou solaire au lieu de sidéral ?");
+                        Ajouter(Langue.T("Suivi sidéral"), NiveauControle.Attention,
+                            Langue.T("Vitesse inhabituelle — ") + dsec.ToString("0.0", CultureInfo.InvariantCulture)
+                            + Langue.T("″/s. Mode lunaire ou solaire au lieu de sidéral ?"));
                     }
                 }
 
@@ -2114,7 +2114,7 @@ namespace ModeDebutant.AlignementPolaire {
                 // fonctionne réellement, pas seulement en théorie).
                 double hfrEssai = double.NaN;
                 if (camera.Connected) {
-                    VerificationEtape = "Photo d'essai…"; NotifierToutChange();
+                    VerificationEtape = Langue.T("Photo d'essai…"); NotifierToutChange();
                     try {
                         double pose = VersDouble(PoseReglageTexte) is double pp && pp > 0 ? pp : 3.0;
                         var capture = new CaptureSequence(pose, CaptureSequence.ImageTypes.SNAPSHOT,
@@ -2133,22 +2133,22 @@ namespace ModeDebutant.AlignementPolaire {
                         hfrEssai = hfr;
 
                         if (etoiles >= 20 && hfr > 0) {
-                            Ajouter("Photo d'essai", NiveauControle.Ok,
-                                etoiles + " étoiles détectées — la caméra répond et les étoiles sont des points, "
-                                + "donc le suivi fonctionne réellement.");
+                            Ajouter(Langue.T("Photo d'essai"), NiveauControle.Ok,
+                                etoiles + Langue.T(" étoiles détectées — la caméra répond et les étoiles sont des points, ")
+                                + Langue.T("donc le suivi fonctionne réellement."));
                         } else if (etoiles > 0) {
-                            Ajouter("Photo d'essai", NiveauControle.Attention,
-                                "Seulement " + etoiles + " étoile(s) détectée(s). Mise au point à revoir, "
-                                + "pose trop courte, ou ciel voilé.");
+                            Ajouter(Langue.T("Photo d'essai"), NiveauControle.Attention,
+                                Langue.T("Seulement ") + etoiles + Langue.T(" étoile(s) détectée(s). Mise au point à revoir, ")
+                                + Langue.T("pose trop courte, ou ciel voilé."));
                         } else {
-                            Ajouter("Photo d'essai", NiveauControle.NonTeste,
-                                "Aucune étoile — normal en plein jour ou objectif bouché. "
-                                + "À refaire sous le ciel pour que ce contrôle ait un sens.");
+                            Ajouter(Langue.T("Photo d'essai"), NiveauControle.NonTeste,
+                                Langue.T("Aucune étoile — normal en plein jour ou objectif bouché. ")
+                                + Langue.T("À refaire sous le ciel pour que ce contrôle ait un sens."));
                         }
                     } catch (OperationCanceledException) {
                         throw;
                     } catch (Exception ex) {
-                        Ajouter("Photo d'essai", NiveauControle.Probleme, ex.Message);
+                        Ajouter(Langue.T("Photo d'essai"), NiveauControle.Probleme, ex.Message);
                     }
                 }
 
@@ -2158,39 +2158,39 @@ namespace ModeDebutant.AlignementPolaire {
                 // qui ait du sens est VOTRE meilleur HFR de la séance, trouvé
                 // dans l'onglet Mise au point. On compare à ça.
                 if (!double.IsNaN(hfrEssai) && hfrEssai > 0) {
-                    string mesure = "HFR " + hfrEssai.ToString("0.00", CultureInfo.InvariantCulture);
+                    string mesure = Langue.T("HFR ") + hfrEssai.ToString("0.00", CultureInfo.InvariantCulture);
                     if (!double.IsNaN(meilleurHfrReglage) && meilleurHfrReglage > 0) {
                         double ecart = (hfrEssai - meilleurHfrReglage) / meilleurHfrReglage * 100.0;
-                        string reference = " (votre meilleur de la séance : "
+                        string reference = Langue.T(" (votre meilleur de la séance : ")
                             + meilleurHfrReglage.ToString("0.00", CultureInfo.InvariantCulture) + ")";
                         if (ecart <= 15) {
-                            Ajouter("Netteté", NiveauControle.Ok,
-                                mesure + " — au niveau de votre meilleur" + reference);
+                            Ajouter(Langue.T("Netteté"), NiveauControle.Ok,
+                                mesure + Langue.T(" — au niveau de votre meilleur") + reference);
                         } else if (ecart <= 35) {
-                            Ajouter("Netteté", NiveauControle.Attention,
-                                mesure + ", soit " + ecart.ToString("0", CultureInfo.InvariantCulture)
-                                + " % au-dessus" + reference
-                                + ". Dérive thermique : prévoyez un refocus.");
+                            Ajouter(Langue.T("Netteté"), NiveauControle.Attention,
+                                mesure + Langue.T(", soit ") + ecart.ToString("0", CultureInfo.InvariantCulture)
+                                + Langue.T(" % au-dessus") + reference
+                                + Langue.T(". Dérive thermique : prévoyez un refocus."));
                         } else {
-                            Ajouter("Netteté", NiveauControle.Probleme,
-                                mesure + ", soit " + ecart.ToString("0", CultureInfo.InvariantCulture)
-                                + " % au-dessus" + reference
-                                + ". Refaites la mise au point avant de lancer.");
+                            Ajouter(Langue.T("Netteté"), NiveauControle.Probleme,
+                                mesure + Langue.T(", soit ") + ecart.ToString("0", CultureInfo.InvariantCulture)
+                                + Langue.T(" % au-dessus") + reference
+                                + Langue.T(". Refaites la mise au point avant de lancer."));
                         }
                     } else {
-                        Ajouter("Netteté", NiveauControle.Attention,
-                            mesure + " — aucune référence : passez par l'onglet « Mise au point » "
-                            + "pour trouver le minimum, le plugin s'en souviendra.");
+                        Ajouter(Langue.T("Netteté"), NiveauControle.Attention,
+                            mesure + Langue.T(" — aucune référence : passez par l'onglet « Mise au point » ")
+                            + Langue.T("pour trouver le minimum, le plugin s'en souviendra."));
                     }
                 }
 
                 // ---- 10. L'alignement polaire de la séance -----------------
                 if (!string.IsNullOrWhiteSpace(ErreurTotaleTexte) && ErreurTotaleTexte != "—") {
-                    Ajouter("Alignement polaire", NiveauControle.Ok,
-                        "Dernière mesure de la séance : " + ErreurTotaleTexte);
+                    Ajouter(Langue.T("Alignement polaire"), NiveauControle.Ok,
+                        Langue.T("Dernière mesure de la séance : ") + ErreurTotaleTexte);
                 } else {
-                    Ajouter("Alignement polaire", NiveauControle.Attention,
-                        "Aucun alignement mesuré depuis le démarrage de N.I.N.A.");
+                    Ajouter(Langue.T("Alignement polaire"), NiveauControle.Attention,
+                        Langue.T("Aucun alignement mesuré depuis le démarrage de N.I.N.A."));
                 }
 
                 // ---- Le bilan ---------------------------------------------
@@ -2204,25 +2204,25 @@ namespace ModeDebutant.AlignementPolaire {
                 PretPourSequenceur = problemes == 0;
 
                 if (problemes > 0) {
-                    VerificationBilan = "⛔ " + problemes + " point(s) bloquant(s) — corrigez avant de lancer la séance";
+                    VerificationBilan = "⛔ " + problemes + Langue.T(" point(s) bloquant(s) — corrigez avant de lancer la séance");
                     CouleurVerification = BrosseRouge;
-                    TexteBoutonSequenceur = "🔒  " + problemes + " point(s) à corriger";
+                    TexteBoutonSequenceur = "🔒  " + problemes + Langue.T(" point(s) à corriger");
                 } else if (attentions > 0) {
-                    VerificationBilan = "⚠ Jouable, avec " + attentions + " point(s) d'attention";
+                    VerificationBilan = Langue.T("⚠ Jouable, avec ") + attentions + Langue.T(" point(s) d'attention");
                     CouleurVerification = BrosseOrange;
-                    TexteBoutonSequenceur = "▶  PASSER AU SÉQUENCEUR  (" + attentions + " point(s) d'attention)";
+                    TexteBoutonSequenceur = Langue.T("▶  PASSER AU SÉQUENCEUR  (") + attentions + Langue.T(" point(s) d'attention)");
                 } else {
-                    VerificationBilan = "✅ TOUT EST PRÊT — vous pouvez lancer votre séance";
+                    VerificationBilan = Langue.T("✅ TOUT EST PRÊT — vous pouvez lancer votre séance");
                     CouleurVerification = BrosseVert;
-                    TexteBoutonSequenceur = "▶  PASSER AU SÉQUENCEUR";
+                    TexteBoutonSequenceur = Langue.T("▶  PASSER AU SÉQUENCEUR");
                 }
                 VerificationBilanVisible = true;
             } catch (OperationCanceledException) {
-                VerificationBilan = "Vérification interrompue.";
+                VerificationBilan = Langue.T("Vérification interrompue.");
                 CouleurVerification = BrosseGris;
                 VerificationBilanVisible = true;
             } catch (Exception ex) {
-                VerificationBilan = "⚠ La vérification s'est interrompue : " + ex.Message;
+                VerificationBilan = Langue.T("⚠ La vérification s'est interrompue : ") + ex.Message;
                 CouleurVerification = BrosseOrange;
                 VerificationBilanVisible = true;
             } finally {

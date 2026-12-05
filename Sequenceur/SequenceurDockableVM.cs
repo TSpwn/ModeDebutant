@@ -194,7 +194,7 @@ namespace ModeDebutant.Sequenceur {
             // dossier des photos, et un signe de vie pour la surveillance
             imageSaveMediator.ImageSaved += QuandImageEnregistree;
 
-            Title = "Séquenceur simplifié";
+            Title = Langue.T("Séquenceur simplifié");
 
             // Icône de l'en-tête : un appareil photo stylisé (boîtier +
             // objectif + déclencheur), dessiné en "chemins" vectoriels
@@ -311,9 +311,9 @@ namespace ModeDebutant.Sequenceur {
 
             // 1. La caméra — indispensable
             if (cameraMediator.GetInfo().Connected) {
-                lignes.Add(new LigneEtat("✅ Caméra connectée", BrosseVertClair));
+                lignes.Add(new LigneEtat(Langue.T("✅ Caméra connectée"), BrosseVertClair));
             } else {
-                lignes.Add(new LigneEtat("❌ Caméra non connectée — onglet Équipement > Caméra", BrosseRougeClair));
+                lignes.Add(new LigneEtat(Langue.T("❌ Caméra non connectée — onglet Équipement > Caméra"), BrosseRougeClair));
                 bloquant = true;
             }
 
@@ -323,44 +323,44 @@ namespace ModeDebutant.Sequenceur {
                 // Plus bloquant : la série (et le bouton « Pointer ») la
                 // déparquent eux-mêmes. On le dit, pour que personne ne soit
                 // surpris de la voir bouger.
-                lignes.Add(new LigneEtat("✅ Monture connectée — parquée : elle sera déparquée toute seule au lancement", BrosseVertClair));
+                lignes.Add(new LigneEtat(Langue.T("✅ Monture connectée — parquée : elle sera déparquée toute seule au lancement"), BrosseVertClair));
             } else if (monture.Connected) {
-                lignes.Add(new LigneEtat("✅ Monture connectée", BrosseVertClair));
+                lignes.Add(new LigneEtat(Langue.T("✅ Monture connectée"), BrosseVertClair));
             } else {
-                lignes.Add(new LigneEtat("⚠ Monture non connectée — pointage, centrage et méridien indisponibles", BrosseOrangeClair));
+                lignes.Add(new LigneEtat(Langue.T("⚠ Monture non connectée — pointage, centrage et méridien indisponibles"), BrosseOrangeClair));
                 remarque = true;
             }
 
             // 3. Le guidage — seulement pour le dithering
             if (guiderMediator.GetInfo().Connected) {
-                lignes.Add(new LigneEtat("✅ Guidage connecté — dithering possible", BrosseVertClair));
+                lignes.Add(new LigneEtat(Langue.T("✅ Guidage connecté — dithering possible"), BrosseVertClair));
             } else if (DitherActif) {
-                lignes.Add(new LigneEtat("⚠ Pas de guideur : le dithering sera ignoré — astuce : connectez « Direct Guider » (Équipement > Guideur)", BrosseOrangeClair));
+                lignes.Add(new LigneEtat(Langue.T("⚠ Pas de guideur : le dithering sera ignoré — astuce : connectez « Direct Guider » (Équipement > Guideur)"), BrosseOrangeClair));
                 remarque = true;
             } else {
-                lignes.Add(new LigneEtat("· Guidage non connecté (dithering désactivé, rien à faire)", BrosseGriseClair));
+                lignes.Add(new LigneEtat(Langue.T("· Guidage non connecté (dithering désactivé, rien à faire)"), BrosseGriseClair));
             }
 
             // 4. La position — les suggestions et les calculs en dépendent
             double lat = profileService.ActiveProfile.AstrometrySettings.Latitude;
             double lon = profileService.ActiveProfile.AstrometrySettings.Longitude;
             if (Math.Abs(lat) < 0.001 && Math.Abs(lon) < 0.001) {
-                lignes.Add(new LigneEtat("❌ Position non réglée (0°, 0°) — carte 📍 du panneau Alignement", BrosseRougeClair));
+                lignes.Add(new LigneEtat(Langue.T("❌ Position non réglée (0°, 0°) — carte 📍 du panneau Alignement"), BrosseRougeClair));
                 bloquant = true;
             } else {
-                lignes.Add(new LigneEtat("✅ Position réglée (" + Math.Abs(lat).ToString("0.#") + "° " + (lat >= 0 ? "N" : "S") + ")", BrosseVertClair));
+                lignes.Add(new LigneEtat(Langue.T("✅ Position réglée (") + Math.Abs(lat).ToString("0.#") + "° " + (lat >= 0 ? "N" : "S") + ")", BrosseVertClair));
             }
 
             // 5. Le matériel — le cadrage en dépend
             var champ = CalculerChampArcmin();
             double focale = profileService.ActiveProfile.TelescopeSettings.FocalLength;
             if (champ != null) {
-                lignes.Add(new LigneEtat("✅ Matériel renseigné — champ " + champ.Item1.ToString("0") + "′ × " + champ.Item2.ToString("0") + "′", BrosseVertClair));
+                lignes.Add(new LigneEtat(Langue.T("✅ Matériel renseigné — champ ") + champ.Item1.ToString("0") + "′ × " + champ.Item2.ToString("0") + "′", BrosseVertClair));
             } else if (focale > 0) {
-                lignes.Add(new LigneEtat("⚠ Focale connue (" + focale.ToString("0") + " mm) mais champ incalculable — caméra déconnectée ou taille de pixel absente", BrosseOrangeClair));
+                lignes.Add(new LigneEtat(Langue.T("⚠ Focale connue (") + focale.ToString("0") + Langue.T(" mm) mais champ incalculable — caméra déconnectée ou taille de pixel absente"), BrosseOrangeClair));
                 remarque = true;
             } else {
-                lignes.Add(new LigneEtat("⚠ Focale non renseignée — carte 🔭 du panneau Alignement (cadrage aveugle sinon)", BrosseOrangeClair));
+                lignes.Add(new LigneEtat(Langue.T("⚠ Focale non renseignée — carte 🔭 du panneau Alignement (cadrage aveugle sinon)"), BrosseOrangeClair));
                 remarque = true;
             }
 
@@ -372,23 +372,23 @@ namespace ModeDebutant.Sequenceur {
                     if (double.IsNaN(libreGo)) {
                         // pas encore lu, ou lecteur illisible : on n'affiche rien
                     } else if (libreGo < 5) {
-                        lignes.Add(new LigneEtat("⚠ Disque des images presque plein : " + libreGo.ToString("0.#") + " Go libres", BrosseOrangeClair));
+                        lignes.Add(new LigneEtat(Langue.T("⚠ Disque des images presque plein : ") + libreGo.ToString("0.#") + Langue.T(" Go libres"), BrosseOrangeClair));
                         remarque = true;
                     } else {
-                        lignes.Add(new LigneEtat("✅ " + libreGo.ToString("0") + " Go libres pour les images", BrosseVertClair));
+                        lignes.Add(new LigneEtat("✅ " + libreGo.ToString("0") + Langue.T(" Go libres pour les images"), BrosseVertClair));
                     }
                 }
             } catch { /* chemin invalide : on n'affiche rien */ }
 
             // Le verdict global, façon feu tricolore
             if (bloquant) {
-                TableauBordTitre = "🚦 Pas encore prêt — réglez les lignes rouges";
+                TableauBordTitre = Langue.T("🚦 Pas encore prêt — réglez les lignes rouges");
                 CouleurTableauBord = BrosseRouge;
             } else if (remarque) {
-                TableauBordTitre = "🚦 Prêt à lancer (avec les remarques ci-dessous)";
+                TableauBordTitre = Langue.T("🚦 Prêt à lancer (avec les remarques ci-dessous)");
                 CouleurTableauBord = BrosseOrange;
             } else {
-                TableauBordTitre = "🚦 Tout est prêt — bonne nuit d'étoiles !";
+                TableauBordTitre = Langue.T("🚦 Tout est prêt — bonne nuit d'étoiles !");
                 CouleurTableauBord = BrosseVert;
             }
 
@@ -461,8 +461,8 @@ namespace ModeDebutant.Sequenceur {
         /// <summary>Le libellé du gros bouton : il change quand des
         /// avertissements attendent une confirmation.</summary>
         public string TexteBoutonGo => string.IsNullOrEmpty(soucisAffiches)
-            ? "▶  LANCER LA SÉRIE"
-            : "▶  LANCER QUAND MÊME";
+            ? Langue.T("▶  LANCER LA SÉRIE")
+            : Langue.T("▶  LANCER QUAND MÊME");
 
         /// <summary>Un réglage a changé : les avertissements affichés ne
         /// valent plus rien, le prochain clic re-vérifiera tout.</summary>
@@ -540,7 +540,7 @@ namespace ModeDebutant.Sequenceur {
                 string symbole = p.Item2 < 25 ? "★" : p.Item2 < 50 ? "☆" : p.Item2 < 75 ? "☁" : "☁☁";
                 frise += p.Item1.Hour + "h" + symbole + "  ";
             }
-            MeteoFrise = frise.TrimEnd() + "\n★ dégagé · ☆ voilé · ☁ nuageux · ☁☁ couvert";
+            MeteoFrise = frise.TrimEnd() + Langue.T("\n★ dégagé · ☆ voilé · ☁ nuageux · ☁☁ couvert");
 
             // La phrase : on cherche la plus longue période dégagée (≤ 35 %)
             int debutMeilleur = -1, longueurMeilleure = 0, debutCourant = -1, longueurCourante = 0;
@@ -555,13 +555,13 @@ namespace ModeDebutant.Sequenceur {
             }
 
             if (longueurMeilleure == 0) {
-                MeteoTexte = "☁ Très nuageux toute la nuit — pas la bonne nuit pour une longue série.";
+                MeteoTexte = Langue.T("☁ Très nuageux toute la nuit — pas la bonne nuit pour une longue série.");
             } else if (longueurMeilleure >= nuit.Count - 1) {
-                MeteoTexte = "✨ Ciel dégagé toute la nuit — foncez !";
+                MeteoTexte = Langue.T("✨ Ciel dégagé toute la nuit — foncez !");
             } else {
                 var de = nuit[debutMeilleur].Item1;
                 var jusqua = nuit[debutMeilleur + longueurMeilleure - 1].Item1.AddHours(1);
-                MeteoTexte = "Ciel dégagé de " + de.Hour + " h à " + jusqua.Hour + " h, nuageux le reste de la nuit.";
+                MeteoTexte = Langue.T("Ciel dégagé de ") + de.Hour + Langue.T(" h à ") + jusqua.Hour + Langue.T(" h, nuageux le reste de la nuit.");
             }
             RaisePropertyChanged(nameof(MeteoTexte));
             RaisePropertyChanged(nameof(MeteoFrise));
@@ -613,13 +613,13 @@ namespace ModeDebutant.Sequenceur {
         public ICommand TesterAlerteCommand { get; }
 
         private async Task TesterAlerte() {
-            MessageAlerteTel = "Envoi de la notification d'essai…";
+            MessageAlerteTel = Langue.T("Envoi de la notification d'essai…");
             RaisePropertyChanged(nameof(MessageAlerteTel));
-            bool reussi = await EnvoyerVersNtfy("Essai reussi",
-                "🎉 Les alertes du Mode Débutant fonctionnent ! Vous recevrez ici les nouvelles de vos séries de photos.", false);
+            bool reussi = await EnvoyerVersNtfy(Langue.T("Essai reussi"),
+                Langue.T("🎉 Les alertes du Mode Débutant fonctionnent ! Vous recevrez ici les nouvelles de vos séries de photos."), false);
             MessageAlerteTel = reussi
-                ? "✅ Notification envoyée — elle doit apparaître sur votre téléphone dans les secondes qui viennent."
-                : "⚠ Échec de l'envoi. Vérifiez votre connexion Internet et le nom du canal (lettres, chiffres et tirets uniquement).";
+                ? Langue.T("✅ Notification envoyée — elle doit apparaître sur votre téléphone dans les secondes qui viennent.")
+                : Langue.T("⚠ Échec de l'envoi. Vérifiez votre connexion Internet et le nom du canal (lettres, chiffres et tirets uniquement).");
             RaisePropertyChanged(nameof(MessageAlerteTel));
         }
 
@@ -637,10 +637,10 @@ namespace ModeDebutant.Sequenceur {
         /// téléphone fonctionne, vous pouvez quitter le poste tranquille.
         /// </summary>
         private async Task ConfirmerAlerteLancement(string texte) {
-            bool envoyee = await EnvoyerVersNtfy("Serie lancee", texte, false);
+            bool envoyee = await EnvoyerVersNtfy(Langue.T("Serie lancee"), texte, false);
             NotesSerie += envoyee
-                ? " · 📱 alerte envoyée ✔"
-                : " · ⚠ alerte téléphone NON partie (Internet ? canal ?)";
+                ? Langue.T(" · 📱 alerte envoyée ✔")
+                : Langue.T(" · ⚠ alerte téléphone NON partie (Internet ? canal ?)");
             RaisePropertyChanged(nameof(NotesSerie));
         }
 
@@ -706,12 +706,12 @@ namespace ModeDebutant.Sequenceur {
         private async Task Rechercher() {
             var texte = CibleTexte?.Trim();
             if (string.IsNullOrEmpty(texte)) {
-                MessageCible = "Tapez un nom d'objet : M31, NGC 7000, Orion…";
+                MessageCible = Langue.T("Tapez un nom d'objet : M31, NGC 7000, Orion…");
                 RaisePropertyChanged(nameof(MessageCible));
                 return;
             }
 
-            MessageCible = "Recherche en cours…";
+            MessageCible = Langue.T("Recherche en cours…");
             RaisePropertyChanged(nameof(MessageCible));
             Resultats.Clear();
             CibleChoisie = null;
@@ -760,17 +760,17 @@ namespace ModeDebutant.Sequenceur {
                 }
 
                 if (Resultats.Count == 0) {
-                    MessageCible = "Aucun objet trouvé avec ce nom. Essayez « M31 », « NGC 7000 » ou un nom anglais (« Orion Nebula »).";
+                    MessageCible = Langue.T("Aucun objet trouvé avec ce nom. Essayez « M31 », « NGC 7000 » ou un nom anglais (« Orion Nebula »).");
                 } else {
-                    MessageCible = "Cliquez sur un objet dans la liste, puis sur « Pointer le télescope ».";
+                    MessageCible = Langue.T("Cliquez sur un objet dans la liste, puis sur « Pointer le télescope ».");
                     MessageCible += champ != null
-                        ? "  (Votre champ : " + champ.Item1.ToString("0") + "′ × " + champ.Item2.ToString("0") + "′.)"
-                        : "  💡 Connectez la caméra (et renseignez focale + taille de pixel dans les options N.I.N.A.) pour vérifier le cadrage.";
+                        ? Langue.T("  (Votre champ : ") + champ.Item1.ToString("0") + "′ × " + champ.Item2.ToString("0") + "′.)"
+                        : Langue.T("  💡 Connectez la caméra (et renseignez focale + taille de pixel dans les options N.I.N.A.) pour vérifier le cadrage.");
                     // S'il n'y a qu'un seul résultat, on le sélectionne d'office
                     if (Resultats.Count == 1) { CibleChoisie = Resultats[0]; }
                 }
             } catch (Exception ex) {
-                MessageCible = "⚠ La recherche a échoué : " + ex.Message;
+                MessageCible = Langue.T("⚠ La recherche a échoué : ") + ex.Message;
             }
             RaisePropertyChanged(nameof(MessageCible));
         }
@@ -797,12 +797,12 @@ namespace ModeDebutant.Sequenceur {
             double elevation = profileService.ActiveProfile.AstrometrySettings.Elevation;
 
             if (Math.Abs(lat) < 0.001 && Math.Abs(lon) < 0.001) {
-                MessageCible = "⚠ Réglez d'abord votre position (carte « 📍 Votre position » du panneau Alignement polaire simplifié) : les suggestions dépendent de l'endroit où vous êtes.";
+                MessageCible = Langue.T("⚠ Réglez d'abord votre position (carte « 📍 Votre position » du panneau Alignement polaire simplifié) : les suggestions dépendent de l'endroit où vous êtes.");
                 RaisePropertyChanged(nameof(MessageCible));
                 return;
             }
 
-            MessageCible = "🌌 Calcul des meilleures cibles pour ce soir, chez vous… (quelques secondes)";
+            MessageCible = Langue.T("🌌 Calcul des meilleures cibles pour ce soir, chez vous… (quelques secondes)");
             RaisePropertyChanged(nameof(MessageCible));
             Resultats.Clear();
             CibleChoisie = null;
@@ -821,23 +821,23 @@ namespace ModeDebutant.Sequenceur {
 
                 double illumination = AstroUtil.GetMoonIllumination(DateTime.Now,
                     new ObserverInfo { Latitude = lat, Longitude = lon, Elevation = elevation });
-                string lune = " (Lune éclairée à " + (illumination * 100).ToString("0") + " %)";
+                string lune = Langue.T(" (Lune éclairée à ") + (illumination * 100).ToString("0") + " %)";
                 if (suggestions.Count == 0) {
                     MessageCible = avecFenetre
-                        ? "Rien ne passe assez longtemps dans votre fenêtre de ciel cette nuit" + lune + ". Vérifiez ses réglages (« 🏠 Ma fenêtre de ciel »), ou réessayez à une autre saison : le ciel tourne !"
-                        : "Rien d'idéal en ce moment" + lune + " : objets trop bas ou trop près de la Lune. Réessayez à une autre heure.";
+                        ? Langue.T("Rien ne passe assez longtemps dans votre fenêtre de ciel cette nuit") + lune + Langue.T(". Vérifiez ses réglages (« 🏠 Ma fenêtre de ciel »), ou réessayez à une autre saison : le ciel tourne !")
+                        : Langue.T("Rien d'idéal en ce moment") + lune + Langue.T(" : objets trop bas ou trop près de la Lune. Réessayez à une autre heure.");
                 } else {
-                    MessageCible = "Les " + suggestions.Count + " meilleures cibles de ce soir"
-                        + (avecFenetre ? ", dans votre fenêtre de ciel" : "") + lune
-                        + ". Cliquez-en une, puis « Pointer le télescope ».";
+                    MessageCible = Langue.T("Les ") + suggestions.Count + Langue.T(" meilleures cibles de ce soir")
+                        + (avecFenetre ? Langue.T(", dans votre fenêtre de ciel") : "") + lune
+                        + Langue.T(". Cliquez-en une, puis « Pointer le télescope ».");
                 }
                 if (suggestions.Count > 0) {
                     MessageCible += champ != null
-                        ? "  (Classées aussi selon votre champ : " + champ.Item1.ToString("0") + "′ × " + champ.Item2.ToString("0") + "′.)"
-                        : "  💡 Connectez la caméra pour que les suggestions tiennent compte de votre cadrage.";
+                        ? Langue.T("  (Classées aussi selon votre champ : ") + champ.Item1.ToString("0") + "′ × " + champ.Item2.ToString("0") + "′.)"
+                        : Langue.T("  💡 Connectez la caméra pour que les suggestions tiennent compte de votre cadrage.");
                 }
             } catch (Exception ex) {
-                MessageCible = "⚠ Le calcul a échoué : " + ex.Message;
+                MessageCible = Langue.T("⚠ Le calcul a échoué : ") + ex.Message;
             }
             RaisePropertyChanged(nameof(MessageCible));
         }
@@ -907,7 +907,7 @@ namespace ModeDebutant.Sequenceur {
                     if (maxAlt < 35 || instantsBienHaut * nuit.PasMinutes < 90) { continue; }
 
                     note = maxAlt; // haut = bien
-                    complement = "🌟 au mieux " + maxAlt.ToString("0") + "° vers " + heureMax.ToString("HH\\h");
+                    complement = Langue.T("🌟 au mieux ") + maxAlt.ToString("0") + Langue.T("° vers ") + heureMax.ToString("HH\\h");
                 }
 
                 // La Lune gêne-t-elle ?
@@ -981,11 +981,11 @@ namespace ModeDebutant.Sequenceur {
             if (petitCote <= 0) { return ""; }
             double ratio = tailleArcmin.Value / petitCote;
 
-            if (ratio > 1.1) { return "⚠ déborde de votre cadre — visez le cœur"; }
-            if (ratio >= 0.5) { return "🖼 remplit superbement votre cadre"; }
-            if (ratio >= 0.15) { return "🖼 belle taille dans votre cadre"; }
-            if (ratio >= 0.04) { return "assez petit dans votre cadre"; }
-            return "⚠ minuscule pour votre champ (timbre-poste)";
+            if (ratio > 1.1) { return Langue.T("⚠ déborde de votre cadre — visez le cœur"); }
+            if (ratio >= 0.5) { return Langue.T("🖼 remplit superbement votre cadre"); }
+            if (ratio >= 0.15) { return Langue.T("🖼 belle taille dans votre cadre"); }
+            if (ratio >= 0.04) { return Langue.T("assez petit dans votre cadre"); }
+            return Langue.T("⚠ minuscule pour votre champ (timbre-poste)");
         }
 
         // ------------------------------------------------------------------
@@ -1028,7 +1028,7 @@ namespace ModeDebutant.Sequenceur {
             try { pointageArret?.Cancel(); } catch { }
             // Le télescope est peut-être en plein déplacement : on l'arrête net
             try { telescopeMediator.StopSlew(); } catch { }
-            MessageCible = "⏹ Annulation du pointage…";
+            MessageCible = Langue.T("⏹ Annulation du pointage…");
             RaisePropertyChanged(nameof(MessageCible));
         }
 
@@ -1069,7 +1069,7 @@ namespace ModeDebutant.Sequenceur {
 
             var monture = telescopeMediator.GetInfo();
             if (!monture.Connected) {
-                MessageCible = "⚠ La monture n'est pas connectée. Allez dans l'onglet Équipement > Monture, connectez-la, puis revenez.";
+                MessageCible = Langue.T("⚠ La monture n'est pas connectée. Allez dans l'onglet Équipement > Monture, connectez-la, puis revenez.");
                 RaisePropertyChanged(nameof(MessageCible));
                 return;
             }
@@ -1080,15 +1080,15 @@ namespace ModeDebutant.Sequenceur {
             // couchée entre-temps.)
             PositionMaintenant(cible.Coordonnees, out double hauteur, out double azimut);
             if (hauteur <= 0) {
-                MessageCible = "⚠ « " + cible.Nom + " » est sous l'horizon en ce moment : le télescope ne peut pas le viser. Choisissez un autre objet (ou réessayez plus tard dans la nuit).";
+                MessageCible = "⚠ « " + cible.Nom + Langue.T(" » est sous l'horizon en ce moment : le télescope ne peut pas le viser. Choisissez un autre objet (ou réessayez plus tard dans la nuit).");
                 RaisePropertyChanged(nameof(MessageCible));
                 return;
             }
             var fenetre = LireFenetre();
             if (fenetre.Active && fenetre.HauteurMax > fenetre.HauteurMin && !fenetre.Contient(azimut, hauteur)) {
-                MessageCible = "⚠ « " + cible.Nom + " » est hors de votre fenêtre de ciel en ce moment (direction "
-                    + NomDirection(azimut) + " " + azimut.ToString("0") + "°, hauteur " + hauteur.ToString("0")
-                    + "°) : le télescope viserait un mur ou un toit. Choisissez une cible marquée 🏠 — ou décochez « Ma fenêtre de ciel » si elle est mal réglée.";
+                MessageCible = "⚠ « " + cible.Nom + Langue.T(" » est hors de votre fenêtre de ciel en ce moment (direction ")
+                    + NomDirection(azimut) + " " + azimut.ToString("0") + Langue.T("°, hauteur ") + hauteur.ToString("0")
+                    + Langue.T("°) : le télescope viserait un mur ou un toit. Choisissez une cible marquée 🏠 — ou décochez « Ma fenêtre de ciel » si elle est mal réglée.");
                 RaisePropertyChanged(nameof(MessageCible));
                 return;
             }
@@ -1113,18 +1113,18 @@ namespace ModeDebutant.Sequenceur {
                 // Monture parquée : on la déparque nous-mêmes (avant, il
                 // fallait aller cliquer « Unpark » dans un autre onglet)
                 if (monture.AtPark) {
-                    MessageCible = "🔓 La monture est parquée : déparquage…";
+                    MessageCible = Langue.T("🔓 La monture est parquée : déparquage…");
                     RaisePropertyChanged(nameof(MessageCible));
                     bool deparquee = await telescopeMediator.UnparkTelescope(new Progress<NINA.Core.Model.ApplicationStatus>(), arret.Token);
                     if (!deparquee) {
-                        MessageCible = "⚠ La monture est parquée et n'a pas voulu se déparquer. Essayez à la main : onglet Équipement > Monture, bouton « Unpark ».";
+                        MessageCible = Langue.T("⚠ La monture est parquée et n'a pas voulu se déparquer. Essayez à la main : onglet Équipement > Monture, bouton « Unpark ».");
                         return;
                     }
                 }
 
                 MessageCible = centrageDispo
-                    ? "🔭 Pointage et centrage précis vers « " + cible.Nom + " »… (photo, reconnaissance du ciel, correction — comptez quelques dizaines de secondes)"
-                    : "🔭 Pointage en cours vers « " + cible.Nom + " »… (le télescope se déplace)";
+                    ? Langue.T("🔭 Pointage et centrage précis vers « ") + cible.Nom + Langue.T(" »… (photo, reconnaissance du ciel, correction — comptez quelques dizaines de secondes)")
+                    : Langue.T("🔭 Pointage en cours vers « ") + cible.Nom + Langue.T(" »… (le télescope se déplace)");
                 RaisePropertyChanged(nameof(MessageCible));
 
                 if (centrageDispo) {
@@ -1156,24 +1156,24 @@ namespace ModeDebutant.Sequenceur {
                         dernierCentrageCible = cible.NomCatalogue;
                         dernierCentrageLe = DateTime.Now;
                         try { dernierCentragePosition = telescopeMediator.GetCurrentPosition(); } catch { dernierCentragePosition = null; }
-                        MessageCible = "✅ « " + cible.Nom + " » est centré, et c'est VÉRIFIÉ : le ciel a été photographié et reconnu. Vous pouvez lancer la série.";
+                        MessageCible = "✅ « " + cible.Nom + Langue.T(" » est centré, et c'est VÉRIFIÉ : le ciel a été photographié et reconnu. Vous pouvez lancer la série.");
                     } else {
-                        MessageCible = "❌ Le centrage a ÉCHOUÉ : le télescope n'est PAS vérifié sur « " + cible.Nom + " ». Causes habituelles : étoiles filées (suivi arrêté), nuages, buée ou mise au point. Le détail est dans le journal de N.I.N.A.";
+                        MessageCible = Langue.T("❌ Le centrage a ÉCHOUÉ : le télescope n'est PAS vérifié sur « ") + cible.Nom + Langue.T(" ». Causes habituelles : étoiles filées (suivi arrêté), nuages, buée ou mise au point. Le détail est dans le journal de N.I.N.A.");
                     }
                 } else {
                     var reussi = await telescopeMediator.SlewToCoordinatesAsync(cible.Coordonnees, arret.Token);
                     if (pointageAnnule) { throw new OperationCanceledException(); }
                     MessageCible = reussi
-                        ? "⚠ Télescope pointé sur « " + cible.Nom + " » — mais SANS vérification : la caméra n'est pas connectée, donc aucun contrôle n'a pu être fait. Si la monture se trompe, rien ne le dira. Connectez la caméra et recommencez."
-                        : "⚠ Le pointage a été refusé par la monture. Vérifiez qu'elle est déparquée et que le suivi est actif.";
+                        ? Langue.T("⚠ Télescope pointé sur « ") + cible.Nom + Langue.T(" » — mais SANS vérification : la caméra n'est pas connectée, donc aucun contrôle n'a pu être fait. Si la monture se trompe, rien ne le dira. Connectez la caméra et recommencez.")
+                        : Langue.T("⚠ Le pointage a été refusé par la monture. Vérifiez qu'elle est déparquée et que le suivi est actif.");
                 }
             } catch (OperationCanceledException) {
                 MessageCible = pointageAnnule
-                    ? "⏹ Pointage annulé : le télescope s'est arrêté là où il était. Rien n'est vérifié — relancez un pointage avant la série."
-                    : "⚠ Le centrage a dépassé 5 minutes et a été interrompu. Causes habituelles : étoiles filées (le suivi ne fonctionne pas), pose de plate-solve trop courte, ou ciel voilé.";
+                    ? Langue.T("⏹ Pointage annulé : le télescope s'est arrêté là où il était. Rien n'est vérifié — relancez un pointage avant la série.")
+                    : Langue.T("⚠ Le centrage a dépassé 5 minutes et a été interrompu. Causes habituelles : étoiles filées (le suivi ne fonctionne pas), pose de plate-solve trop courte, ou ciel voilé.");
             } catch (Exception ex) {
-                MessageCible = "⚠ Le pointage a échoué : " + ex.Message
-                    + (centrageDispo ? " — si c'est la reconnaissance du ciel qui échoue, vérifiez que les étoiles sont des points et non des traits." : "");
+                MessageCible = Langue.T("⚠ Le pointage a échoué : ") + ex.Message
+                    + (centrageDispo ? Langue.T(" — si c'est la reconnaissance du ciel qui échoue, vérifiez que les étoiles sont des points et non des traits.") : "");
             } finally {
                 pointageArret = null;
                 arret.Dispose();
@@ -1362,8 +1362,8 @@ namespace ModeDebutant.Sequenceur {
                 double pose = DoubleOuDefaut(PoseSecondesTexte, 0);
                 if (nb <= 0 || pose <= 0) { return ""; }
                 var duree = TimeSpan.FromSeconds(nb * (pose + MargeParPhotoSecondes));
-                return "Durée totale : environ " + FormatDuree(duree)
-                    + " (fin vers " + DateTime.Now.Add(duree).ToString("HH\\hmm") + ")";
+                return Langue.T("Durée totale : environ ") + FormatDuree(duree)
+                    + Langue.T(" (fin vers ") + DateTime.Now.Add(duree).ToString("HH\\hmm") + ")";
             }
         }
 
@@ -1379,7 +1379,7 @@ namespace ModeDebutant.Sequenceur {
 
         private static string FormatDuree(TimeSpan duree) {
             if (duree.TotalMinutes < 1) { return duree.Seconds + " s"; }
-            if (duree.TotalHours < 1) { return duree.Minutes + " min"; }
+            if (duree.TotalHours < 1) { return duree.Minutes + Langue.T(" min"); }
             return (int)duree.TotalHours + " h " + duree.Minutes.ToString("00");
         }
 
@@ -1410,8 +1410,8 @@ namespace ModeDebutant.Sequenceur {
             // 0. Une cible choisie, mais pas de monture pour y aller : avant,
             //    la série partait sans un mot, là où regardait le télescope
             if (cible != null && !telescopeMediator.GetInfo().Connected) {
-                Ajouter("monture", "Monture : elle n'est pas connectée — « " + cible.Nom
-                    + " » ne sera PAS pointé, les photos se prendront là où regarde le télescope en ce moment.");
+                Ajouter("monture", Langue.T("Monture : elle n'est pas connectée — « ") + cible.Nom
+                    + Langue.T(" » ne sera PAS pointé, les photos se prendront là où regarde le télescope en ce moment."));
             }
 
             // 1. La météo (>= 70 % de nuages avant la fin)
@@ -1419,8 +1419,8 @@ namespace ModeDebutant.Sequenceur {
                 var mauvaiseHeure = previsionsNuages.FirstOrDefault(
                     p => p.Item1 >= DateTime.Now.AddMinutes(-30) && p.Item1 <= finPrevue && p.Item2 >= 70);
                 if (mauvaiseHeure != null) {
-                    Ajouter("meteo", "Météo : " + mauvaiseHeure.Item2 + " % de nuages prévus vers "
-                        + mauvaiseHeure.Item1.Hour + " h (fin de série " + finPrevue.ToString("HH\\hmm") + ").");
+                    Ajouter("meteo", Langue.T("Météo : ") + mauvaiseHeure.Item2 + Langue.T(" % de nuages prévus vers ")
+                        + mauvaiseHeure.Item1.Hour + Langue.T(" h (fin de série ") + finPrevue.ToString("HH\\hmm") + ").");
                 }
             }
 
@@ -1430,8 +1430,8 @@ namespace ModeDebutant.Sequenceur {
             if (positionConnue) {
                 try {
                     if (AltitudeSoleil(finPrevue, latGarde, lonGarde, altitudeLieu) > -10) {
-                        Ajouter("aube", "Aube : à la fin prévue (" + finPrevue.ToString("HH\\hmm")
-                            + "), le ciel sera déjà clair — raccourcissez la série pour finir de nuit.");
+                        Ajouter("aube", Langue.T("Aube : à la fin prévue (") + finPrevue.ToString("HH\\hmm")
+                            + Langue.T("), le ciel sera déjà clair — raccourcissez la série pour finir de nuit."));
                     }
                 } catch { /* calcul astro raté = pas d'avertissement */ }
             }
@@ -1448,14 +1448,14 @@ namespace ModeDebutant.Sequenceur {
                     double altitudeFin = cible.Coordonnees
                         .Transform(Angle.ByDegree(latGarde), Angle.ByDegree(lonGarde), altitudeLieu, finPrevue).Altitude.Degree;
                     if (hauteurMaintenant <= 0) {
-                        Ajouter("cible-couchee", "Cible : « " + cible.Nom + " » est SOUS L'HORIZON en ce moment — le télescope ne peut pas la viser.");
+                        Ajouter("cible-couchee", Langue.T("Cible : « ") + cible.Nom + Langue.T(" » est SOUS L'HORIZON en ce moment — le télescope ne peut pas la viser."));
                     } else if (altitudeFin < 0) {
-                        Ajouter("cible-fin", "Cible : elle sera COUCHÉE avant la fin de la série (sous l'horizon à " + finPrevue.ToString("HH\\hmm") + ") ! Raccourcissez, ou choisissez une cible plus à l'est.");
+                        Ajouter("cible-fin", Langue.T("Cible : elle sera COUCHÉE avant la fin de la série (sous l'horizon à ") + finPrevue.ToString("HH\\hmm") + Langue.T(") ! Raccourcissez, ou choisissez une cible plus à l'est."));
                     } else if (altitudeFin < 20 && !fenetreActive) {
                         // (Avec une fenêtre de ciel, c'est elle qui juge : qui
                         // observe d'un balcon sait qu'il vise bas.)
-                        Ajouter("cible-basse", "Cible : elle ne sera plus qu'à " + altitudeFin.ToString("0")
-                            + "° de haut en fin de série — si bas, les photos deviennent molles (atmosphère). Raccourcir la série serait mieux.");
+                        Ajouter("cible-basse", Langue.T("Cible : elle ne sera plus qu'à ") + altitudeFin.ToString("0")
+                            + Langue.T("° de haut en fin de série — si bas, les photos deviennent molles (atmosphère). Raccourcir la série serait mieux."));
                     }
                 } catch { }
 
@@ -1477,9 +1477,9 @@ namespace ModeDebutant.Sequenceur {
                     double besoinGo = (double)cameraInfos.XSize * cameraInfos.YSize * 2 * nbTotal / 1e9;
                     double libreGo = disque.AvailableFreeSpace / 1e9;
                     if (libreGo < besoinGo + 2) {
-                        Ajouter("disque", "Disque : la série pèsera environ " + besoinGo.ToString("0.#")
-                            + " Go, mais il ne reste que " + libreGo.ToString("0.#")
-                            + " Go sur le disque des images. Faites de la place !");
+                        Ajouter("disque", Langue.T("Disque : la série pèsera environ ") + besoinGo.ToString("0.#")
+                            + Langue.T(" Go, mais il ne reste que ") + libreGo.ToString("0.#")
+                            + Langue.T(" Go sur le disque des images. Faites de la place !"));
                     }
                 }
             } catch { }
@@ -1492,14 +1492,14 @@ namespace ModeDebutant.Sequenceur {
             // pendant que N.I.N.A. démarre la séquence) reconstruisait tout
             if (phase != Phase.Preparation) { return; }
             if (pointageEnCours) {
-                Avertissement = "⚠ Un pointage est en cours : attendez sa fin (ou annulez-le) avant de lancer la série.";
+                Avertissement = Langue.T("⚠ Un pointage est en cours : attendez sa fin (ou annulez-le) avant de lancer la série.");
                 RaisePropertyChanged(nameof(Avertissement));
                 return;
             }
 
             // Contrôles avant de lancer quoi que ce soit
             if (!cameraMediator.GetInfo().Connected) {
-                Avertissement = "⚠ La caméra n'est pas connectée. Allez dans l'onglet Équipement > Caméra, connectez-la, puis revenez.";
+                Avertissement = Langue.T("⚠ La caméra n'est pas connectée. Allez dans l'onglet Équipement > Caméra, connectez-la, puis revenez.");
                 RaisePropertyChanged(nameof(Avertissement));
                 return;
             }
@@ -1509,7 +1509,7 @@ namespace ModeDebutant.Sequenceur {
             // commence par la déparquer — l'instruction était déjà là, mais
             // ce contrôle empêchait d'arriver jusqu'à elle.)
             if (sequenceMediator.IsAdvancedSequenceRunning()) {
-                Avertissement = "⚠ Une séquence est déjà en cours dans le séquenceur de N.I.N.A. Arrêtez-la d'abord (ou attendez sa fin).";
+                Avertissement = Langue.T("⚠ Une séquence est déjà en cours dans le séquenceur de N.I.N.A. Arrêtez-la d'abord (ou attendez sa fin).");
                 RaisePropertyChanged(nameof(Avertissement));
                 return;
             }
@@ -1517,7 +1517,7 @@ namespace ModeDebutant.Sequenceur {
             int nbPhotos = EntierOuDefaut(NbPhotosTexte, 0);
             double poseSecondes = DoubleOuDefaut(PoseSecondesTexte, 0);
             if (nbPhotos <= 0 || poseSecondes <= 0) {
-                Avertissement = "⚠ Vérifiez le nombre de photos et le temps de pose : il faut des nombres plus grands que zéro.";
+                Avertissement = Langue.T("⚠ Vérifiez le nombre de photos et le temps de pose : il faut des nombres plus grands que zéro.");
                 RaisePropertyChanged(nameof(Avertissement));
                 return;
             }
@@ -1532,7 +1532,7 @@ namespace ModeDebutant.Sequenceur {
                     soucisAffiches = signature;
                     soucisAffichesLe = DateTime.Now;
                     Avertissement = "⚠ " + string.Join("\n⚠ ", soucis.Select(x => x.Value))
-                        + "\n→ Corrigez… ou cliquez sur « LANCER QUAND MÊME ».";
+                        + Langue.T("\n→ Corrigez… ou cliquez sur « LANCER QUAND MÊME ».");
                     RaisePropertyChanged(nameof(Avertissement));
                     RaisePropertyChanged(nameof(TexteBoutonGo));
                     return;
@@ -1578,9 +1578,9 @@ namespace ModeDebutant.Sequenceur {
             if (ModeLectureActif && camera.Connected && modeVoulu.HasValue) {
                 if (modeVoulu.Value >= 0 && modeVoulu.Value < nbModes) {
                     zoneDebut.Add(new SetReadoutMode(cameraMediator) { Mode = modeVoulu.Value });
-                    notes += "Mode de lecture reposé · ";
+                    notes += Langue.T("Mode de lecture reposé · ");
                 } else {
-                    notes += "Mode de lecture n° " + modeVoulu.Value + " du profil absent de la caméra, ignoré · ";
+                    notes += Langue.T("Mode de lecture n° ") + modeVoulu.Value + Langue.T(" du profil absent de la caméra, ignoré · ");
                 }
             }
 
@@ -1588,7 +1588,7 @@ namespace ModeDebutant.Sequenceur {
             //    le reste échoue. Sans effet si elle ne l'est pas.
             if (monture.Connected) {
                 zoneDebut.Add(new UnparkScope(telescopeMediator));
-                if (monture.AtPark) { notes += "Monture déparquée au départ · "; }
+                if (monture.AtPark) { notes += Langue.T("Monture déparquée au départ · "); }
                 // Puis FORCER le sidéral : un TPPA lancé juste avant l'a très
                 // probablement coupé (« Stop tracking when done »). Sans suivi,
                 // étoiles filées, et le centrage qui suit échoue.
@@ -1609,7 +1609,7 @@ namespace ModeDebutant.Sequenceur {
             double? consigneRefroidissement = null;
             if (RefroidirActif && refroidissable) {
                 consigneRefroidissement = DoubleOuDefaut(TemperatureCibleTexte, -10);
-                notes += "Refroidissement à " + consigneRefroidissement.Value.ToString("0") + " °C (sans attendre) · ";
+                notes += Langue.T("Refroidissement à ") + consigneRefroidissement.Value.ToString("0") + Langue.T(" °C (sans attendre) · ");
             }
 
             // La "cible" : porte le nom de l'objet (pour les noms de fichiers
@@ -1623,8 +1623,8 @@ namespace ModeDebutant.Sequenceur {
             } else {
                 // Pas de cible choisie : on photographie là où pointe le
                 // télescope (s'il est connecté, on note quand même sa position)
-                conteneurCible.Name = "Position actuelle";
-                conteneurCible.Target.TargetName = "Position actuelle";
+                conteneurCible.Name = Langue.T("Position actuelle");
+                conteneurCible.Target.TargetName = Langue.T("Position actuelle");
                 if (monture.Connected) {
                     conteneurCible.Target.InputCoordinates.Coordinates = telescopeMediator.GetCurrentPosition();
                 }
@@ -1641,8 +1641,8 @@ namespace ModeDebutant.Sequenceur {
                 // Le bouton « Pointer » vient de vérifier cette cible et la
                 // monture n'a pas bougé : refaire le même centrage ne ferait
                 // que retarder la première photo.
-                notes += "Centrage déjà vérifié par le pointage "
-                    + (centreIlYA <= 0 ? "à l'instant" : "il y a " + centreIlYA + " min") + " (non refait) · ";
+                notes += Langue.T("Centrage déjà vérifié par le pointage ")
+                    + (centreIlYA <= 0 ? Langue.T("à l'instant") : Langue.T("il y a ") + centreIlYA + Langue.T(" min")) + Langue.T(" (non refait) · ");
             } else if (CentrageActif && CibleChoisie != null && monture.Connected) {
                 // Par défaut, N.I.N.A. passe à la suite quand une instruction
                 // échoue : un centrage raté = toute la nuit photographiée au
@@ -1654,7 +1654,7 @@ namespace ModeDebutant.Sequenceur {
                     ErrorBehavior = InstructionErrorBehavior.SkipToSequenceEndInstructions
                 };
                 conteneurCible.Add(centrageSerie);
-                notes += "Centrage précis au départ · ";
+                notes += Langue.T("Centrage précis au départ · ");
             }
 
             // L'instruction « pose intelligente » de N.I.N.A. : une boucle
@@ -1689,9 +1689,9 @@ namespace ModeDebutant.Sequenceur {
                 }
                 if (filtreTrouve != null) {
                     poseIntelligente.GetSwitchFilter().Filter = filtreTrouve;
-                    notes += "Filtre « " + filtreTrouve.Name + " » · ";
+                    notes += Langue.T("Filtre « ") + filtreTrouve.Name + " » · ";
                 } else {
-                    notes += "Filtre « " + nomFiltre + " » introuvable dans le profil, ignoré · ";
+                    notes += Langue.T("Filtre « ") + nomFiltre + Langue.T(" » introuvable dans le profil, ignoré · ");
                 }
             }
 
@@ -1706,11 +1706,11 @@ namespace ModeDebutant.Sequenceur {
                 int toutesLes = EntierOuDefaut(DitherFrequenceTexte, 1);
                 dithering.AfterExposures = toutesLes;
                 notes += toutesLes <= 1
-                    ? "Dithering actif (chaque photo) · "
-                    : "Dithering actif (toutes les " + toutesLes + " photos) · ";
+                    ? Langue.T("Dithering actif (chaque photo) · ")
+                    : Langue.T("Dithering actif (toutes les ") + toutesLes + Langue.T(" photos) · ");
             } else {
                 dithering.AfterExposures = 0; // 0 = désactivé
-                if (DitherActif) { notes += "Dithering ignoré (guidage non connecté) · "; }
+                if (DitherActif) { notes += Langue.T("Dithering ignoré (guidage non connecté) · "); }
             }
 
             conteneurCible.Add(poseIntelligente);
@@ -1723,7 +1723,7 @@ namespace ModeDebutant.Sequenceur {
                 var conditionHauteur = new AltitudeCondition(profileService) { HasDsoParent = true };
                 conditionHauteur.Data.Offset = altMini;
                 conteneurCible.Add(conditionHauteur);
-                notes += "Arrêt sous " + altMini.ToString("0") + "° · ";
+                notes += Langue.T("Arrêt sous ") + altMini.ToString("0") + "° · ";
             }
 
             zoneCibles.Add(conteneurCible);
@@ -1732,9 +1732,9 @@ namespace ModeDebutant.Sequenceur {
             if (FlipActif && monture.Connected) {
                 racine.Add(new MeridianFlipTrigger(profileService, cameraMediator, telescopeMediator,
                     focuserMediator, applicationStatusMediator, meridianFlipVMFactory));
-                notes += "Retournement au méridien surveillé · ";
+                notes += Langue.T("Retournement au méridien surveillé · ");
             } else if (FlipActif) {
-                notes += "Retournement au méridien ignoré (monture non connectée) · ";
+                notes += Langue.T("Retournement au méridien ignoré (monture non connectée) · ");
             }
 
             // Recentrage automatique sur dérive : sans autoguidage, la cible
@@ -1754,8 +1754,8 @@ namespace ModeDebutant.Sequenceur {
                 };
                 declencheurDerive.PropertyChanged += QuandDeriveMesuree;
                 conteneurCible.Add(declencheurDerive);
-                notes += "Contrôle de dérive toutes les " + EntierOuDefaut(DeriveFrequenceTexte, 10)
-                    + " photos, recentrage au-delà de " + deriveMax.ToString("0.#") + "′ · ";
+                notes += Langue.T("Contrôle de dérive toutes les ") + EntierOuDefaut(DeriveFrequenceTexte, 10)
+                    + Langue.T(" photos, recentrage au-delà de ") + deriveMax.ToString("0.#") + "′ · ";
             }
 
             // ---- Zone de fin : ce qu'on fait APRÈS la dernière photo ----
@@ -1777,7 +1777,7 @@ namespace ModeDebutant.Sequenceur {
             // Parquer la monture : elle se remet en position repos, à l'abri
             if (ParkFinActif && monture.Connected) {
                 zoneFin.Add(new ParkScope(telescopeMediator, guiderMediator));
-                notes += "Monture parquée à la fin · ";
+                notes += Langue.T("Monture parquée à la fin · ");
             }
 
             NotesSerie = notes.TrimEnd(' ', '·');
@@ -1811,8 +1811,8 @@ namespace ModeDebutant.Sequenceur {
                 // confirmation visible : « alerte envoyée ✔ » — pour partir
                 // se coucher l'esprit tranquille
                 _ = ConfirmerAlerteLancement(
-                    "▶ " + conteneurCible.Target.TargetName + " : " + nbPhotos + " photos de " + poseSecondes.ToString("0.#")
-                    + " s. Fin prévue vers " + DateTime.Now.Add(dureePrevu).ToString("HH\\hmm") + ".");
+                    "▶ " + conteneurCible.Target.TargetName + " : " + nbPhotos + Langue.T(" photos de ") + poseSecondes.ToString("0.#")
+                    + Langue.T(" s. Fin prévue vers ") + DateTime.Now.Add(dureePrevu).ToString("HH\\hmm") + ".");
             }
 
             try {
@@ -1874,13 +1874,13 @@ namespace ModeDebutant.Sequenceur {
             // descendue sous la hauteur minimale demandée.
             string raisonArretAuto = "";
             if (!complete && !arretDemande && erreur == null && !centrageRate && !echecsPhotos && !darksEnCours) {
-                raisonArretAuto = "la série s'est arrêtée avant la fin";
+                raisonArretAuto = Langue.T("la série s'est arrêtée avant la fin");
                 try {
                     if (ArretBasActif && CibleChoisie != null) {
                         PositionMaintenant(CibleChoisie.Coordonnees, out double hauteurCible, out _);
                         double altMini = DoubleOuDefaut(AltitudeMiniTexte, 30);
                         if (hauteurCible < altMini + 1) {
-                            raisonArretAuto = "la cible est descendue sous " + altMini.ToString("0") + "° : la série s'est arrêtée comme demandé";
+                            raisonArretAuto = Langue.T("la cible est descendue sous ") + altMini.ToString("0") + Langue.T("° : la série s'est arrêtée comme demandé");
                         }
                     }
                 } catch { }
@@ -1897,70 +1897,70 @@ namespace ModeDebutant.Sequenceur {
                 nbLightsFaits = faites;
                 phase = Phase.AttenteDarks;
                 if (complete) {
-                    TitreAttenteDarks = "✅ Photos terminées !";
-                    AttenteDarksTexte = "Vos " + faites + " photos de « " + nomCibleEnCours + " » sont dans la boîte. ";
+                    TitreAttenteDarks = Langue.T("✅ Photos terminées !");
+                    AttenteDarksTexte = Langue.T("Vos ") + faites + Langue.T(" photos de « ") + nomCibleEnCours + Langue.T(" » sont dans la boîte. ");
                 } else {
-                    TitreAttenteDarks = "⏹ Série arrêtée — " + faites + " photo" + (faites > 1 ? "s" : "") + " dans la boîte";
-                    AttenteDarksTexte = (arretDemande ? "Série arrêtée à votre demande" : "Série écourtée (" + raisonArretAuto + ")")
-                        + " : " + faites + " photo" + (faites > 1 ? "s" : "") + " de « " + nomCibleEnCours + " » sur " + nbPhotosTotal
-                        + " prévues, toutes utilisables. ";
+                    TitreAttenteDarks = Langue.T("⏹ Série arrêtée — ") + faites + Langue.T(" photo") + (faites > 1 ? "s" : "") + Langue.T(" dans la boîte");
+                    AttenteDarksTexte = (arretDemande ? Langue.T("Série arrêtée à votre demande") : Langue.T("Série écourtée (") + raisonArretAuto + ")")
+                        + " : " + faites + Langue.T(" photo") + (faites > 1 ? "s" : "") + Langue.T(" de « ") + nomCibleEnCours + Langue.T(" » sur ") + nbPhotosTotal
+                        + Langue.T(" prévues, toutes utilisables. ");
                 }
-                AttenteDarksTexte += "Avant de ranger : les darks ! Couvrez le télescope (bouchon sur le tube), puis lancez.";
+                AttenteDarksTexte += Langue.T("Avant de ranger : les darks ! Couvrez le télescope (bouchon sur le tube), puis lancez.");
                 NotifierToutChange();
                 // Le téléphone ne sonne que si vous n'êtes pas devant l'écran
                 // (un arrêt à la main, c'est que vous y êtes)
                 if (!arretDemande) {
-                    EnvoyerAlerte(complete ? "Photos terminees - place aux darks" : "Serie ecourtee - place aux darks",
-                        (complete ? "✅ " + faites + " photos finies ! " : "⏹ " + faites + " photos sur " + nbPhotosTotal + " (" + raisonArretAuto + "). ")
-                        + "🌡 Allez COUVRIR le télescope (bouchon sur le tube), puis validez « Lancer les darks » dans N.I.N.A.", true);
+                    EnvoyerAlerte(complete ? Langue.T("Photos terminees - place aux darks") : Langue.T("Serie ecourtee - place aux darks"),
+                        (complete ? "✅ " + faites + Langue.T(" photos finies ! ") : "⏹ " + faites + Langue.T(" photos sur ") + nbPhotosTotal + " (" + raisonArretAuto + "). ")
+                        + Langue.T("🌡 Allez COUVRIR le télescope (bouchon sur le tube), puis validez « Lancer les darks » dans N.I.N.A."), true);
                 }
                 return;
             }
 
             phase = Phase.Terminee;
             RechaufferSiDiffere();
-            string quoi = darksEnCours ? "dark(s)" : "photo(s)";
+            string quoi = darksEnCours ? Langue.T("dark(s)") : Langue.T("photo(s)");
 
             if (centrageRate) {
-                TitreBilan = "❌ Série arrêtée : le centrage a échoué";
-                ResumeBilan = "Le télescope n'a pas pu être calé sur « " + nomCibleEnCours + " » (reconnaissance du ciel impossible). "
-                    + "Plutôt que de photographier au mauvais endroit toute la nuit, la série a été arrêtée.\n"
-                    + "Causes habituelles : étoiles filées (suivi arrêté), nuages, buée, mise au point.";
+                TitreBilan = Langue.T("❌ Série arrêtée : le centrage a échoué");
+                ResumeBilan = Langue.T("Le télescope n'a pas pu être calé sur « ") + nomCibleEnCours + Langue.T(" » (reconnaissance du ciel impossible). ")
+                    + Langue.T("Plutôt que de photographier au mauvais endroit toute la nuit, la série a été arrêtée.\n")
+                    + Langue.T("Causes habituelles : étoiles filées (suivi arrêté), nuages, buée, mise au point.");
                 CouleurBilan = BrosseRouge;
             } else if (erreur != null) {
-                TitreBilan = "⚠ La série s'est arrêtée sur une erreur";
-                ResumeBilan = faites + " " + quoi + " sur " + nbPhotosTotal + ".\nDétail technique : " + erreur.Message;
+                TitreBilan = Langue.T("⚠ La série s'est arrêtée sur une erreur");
+                ResumeBilan = faites + " " + quoi + Langue.T(" sur ") + nbPhotosTotal + Langue.T(".\nDétail technique : ") + erreur.Message;
                 CouleurBilan = BrosseOrange;
             } else if (echecsPhotos) {
                 // La caméra ne prenait plus de photos : sans la surveillance,
                 // la boucle aurait « compté » toutes les photos restantes en
                 // quelques secondes et annoncé une série réussie.
-                TitreBilan = "❌ Série interrompue : la caméra ne prenait plus de photos";
-                ResumeBilan = faites + " " + quoi + " réellement pris sur " + nbPhotosTotal + " prévus — ceux-là sont enregistrés et utilisables.\n"
-                    + "Trois poses de suite ont échoué : caméra déconnectée (câble USB ? alimentation ?), ou refus de la caméra. "
-                    + "Le détail est dans le journal de N.I.N.A.";
+                TitreBilan = Langue.T("❌ Série interrompue : la caméra ne prenait plus de photos");
+                ResumeBilan = faites + " " + quoi + Langue.T(" réellement pris sur ") + nbPhotosTotal + Langue.T(" prévus — ceux-là sont enregistrés et utilisables.\n")
+                    + Langue.T("Trois poses de suite ont échoué : caméra déconnectée (câble USB ? alimentation ?), ou refus de la caméra. ")
+                    + Langue.T("Le détail est dans le journal de N.I.N.A.");
                 CouleurBilan = BrosseRouge;
             } else if (!complete) {
-                TitreBilan = darksEnCours ? "⏹ Darks arrêtés" : "⏹ Série arrêtée";
+                TitreBilan = darksEnCours ? Langue.T("⏹ Darks arrêtés") : Langue.T("⏹ Série arrêtée");
                 ResumeBilan = faites > 0
-                    ? faites + " " + quoi + " sur " + nbPhotosTotal + " prévus. Tout est enregistré et utilisable."
-                    : "Aucune photo n'a été prise (" + nbPhotosTotal + " prévues).";
-                if (!string.IsNullOrEmpty(raisonArretAuto)) { ResumeBilan += "\nPourquoi : " + raisonArretAuto + "."; }
+                    ? faites + " " + quoi + Langue.T(" sur ") + nbPhotosTotal + Langue.T(" prévus. Tout est enregistré et utilisable.")
+                    : Langue.T("Aucune photo n'a été prise (") + nbPhotosTotal + Langue.T(" prévues).");
+                if (!string.IsNullOrEmpty(raisonArretAuto)) { ResumeBilan += Langue.T("\nPourquoi : ") + raisonArretAuto + "."; }
                 CouleurBilan = BrosseOrange;
             } else if (darksEnCours) {
-                TitreBilan = "✅ Série complète !";
-                ResumeBilan = nbLightsFaits + " photos de " + poseSecondesEnCours.ToString("0.#") + " s + "
-                    + faites + " darks : la nuit est complète, l'empilement n'attend plus que vous. Bravo !";
+                TitreBilan = Langue.T("✅ Série complète !");
+                ResumeBilan = nbLightsFaits + Langue.T(" photos de ") + poseSecondesEnCours.ToString("0.#") + " s + "
+                    + faites + Langue.T(" darks : la nuit est complète, l'empilement n'attend plus que vous. Bravo !");
                 CouleurBilan = BrosseVert;
             } else {
-                TitreBilan = "✅ Série terminée !";
-                ResumeBilan = faites + " photos de " + poseSecondesEnCours.ToString("0.#") + " s sont dans la boîte. Bravo !";
+                TitreBilan = Langue.T("✅ Série terminée !");
+                ResumeBilan = faites + Langue.T(" photos de ") + poseSecondesEnCours.ToString("0.#") + Langue.T(" s sont dans la boîte. Bravo !");
                 CouleurBilan = BrosseVert;
             }
 
             // Rappel pour les darks passés : lights + darks au bilan
             if (darksEnCours && nbLightsFaits > 0 && (!complete || erreur != null)) {
-                ResumeBilan += "\n(Les " + nbLightsFaits + " photos, elles, sont bien enregistrées.)";
+                ResumeBilan += Langue.T("\n(Les ") + nbLightsFaits + Langue.T(" photos, elles, sont bien enregistrées.)");
             }
 
             // Le rapport de la nuit, enregistré à côté des photos
@@ -1969,25 +1969,25 @@ namespace ModeDebutant.Sequenceur {
 
             // Le téléphone est prévenu du dénouement (urgent si erreur)
             if (centrageRate) {
-                EnvoyerAlerte("Serie arretee - centrage rate",
-                    "❌ Centrage impossible sur « " + nomCibleEnCours + " » : série arrêtée plutôt que de photographier au mauvais endroit. Suivi ? nuages ? buée ?", true);
+                EnvoyerAlerte(Langue.T("Serie arretee - centrage rate"),
+                    Langue.T("❌ Centrage impossible sur « ") + nomCibleEnCours + Langue.T(" » : série arrêtée plutôt que de photographier au mauvais endroit. Suivi ? nuages ? buée ?"), true);
             } else if (erreur != null) {
-                EnvoyerAlerte("Serie arretee sur une erreur",
-                    "⚠ " + faites + " " + quoi + " sur " + nbPhotosTotal + ". Erreur : " + erreur.Message, true);
+                EnvoyerAlerte(Langue.T("Serie arretee sur une erreur"),
+                    "⚠ " + faites + " " + quoi + Langue.T(" sur ") + nbPhotosTotal + Langue.T(". Erreur : ") + erreur.Message, true);
             } else if (echecsPhotos) {
                 // (l'alerte urgente est déjà partie au moment de la détection)
-                EnvoyerAlerte("Serie interrompue",
-                    "❌ Bilan : " + faites + " " + quoi + " réellement pris sur " + nbPhotosTotal + ". La caméra ne répondait plus.");
+                EnvoyerAlerte(Langue.T("Serie interrompue"),
+                    Langue.T("❌ Bilan : ") + faites + " " + quoi + Langue.T(" réellement pris sur ") + nbPhotosTotal + Langue.T(". La caméra ne répondait plus."));
             } else if (!complete) {
-                EnvoyerAlerte(darksEnCours ? "Darks arretes" : "Serie arretee",
-                    "⏹ " + faites + " " + quoi + " sur " + nbPhotosTotal + " prévus."
+                EnvoyerAlerte(darksEnCours ? Langue.T("Darks arretes") : Langue.T("Serie arretee"),
+                    "⏹ " + faites + " " + quoi + Langue.T(" sur ") + nbPhotosTotal + Langue.T(" prévus.")
                     + (string.IsNullOrEmpty(raisonArretAuto) ? "" : " (" + raisonArretAuto + ")"));
             } else if (darksEnCours) {
-                EnvoyerAlerte("Nuit complete",
-                    "✅ " + nbLightsFaits + " photos + " + faites + " darks. Vous pouvez ranger le matériel, bravo !");
+                EnvoyerAlerte(Langue.T("Nuit complete"),
+                    "✅ " + nbLightsFaits + Langue.T(" photos + ") + faites + Langue.T(" darks. Vous pouvez ranger le matériel, bravo !"));
             } else {
-                EnvoyerAlerte("Serie terminee",
-                    "✅ " + faites + " photos de " + poseSecondesEnCours.ToString("0.#") + " s dans la boîte. Bravo !");
+                EnvoyerAlerte(Langue.T("Serie terminee"),
+                    "✅ " + faites + Langue.T(" photos de ") + poseSecondesEnCours.ToString("0.#") + Langue.T(" s dans la boîte. Bravo !"));
             }
         }
 
@@ -2008,7 +2008,7 @@ namespace ModeDebutant.Sequenceur {
         private async Task LancerDarks() {
             if (phase != Phase.AttenteDarks) { return; }
             if (!cameraMediator.GetInfo().Connected) {
-                AttenteDarksTexte = "⚠ La caméra n'est plus connectée ! Reconnectez-la (onglet Équipement > Caméra) puis relancez les darks.";
+                AttenteDarksTexte = Langue.T("⚠ La caméra n'est plus connectée ! Reconnectez-la (onglet Équipement > Caméra) puis relancez les darks.");
                 RaisePropertyChanged(nameof(AttenteDarksTexte));
                 return;
             }
@@ -2070,16 +2070,16 @@ namespace ModeDebutant.Sequenceur {
             DerniereImage = null;   // place aux images noires
             NbEtoilesTexte = "";
             VerdictPhoto = "";
-            NotesSerie = "Télescope couvert · " + nbDarks + " darks de " + poseSecondesEnCours.ToString("0.#") + " s"
-                + (suiviCoupe ? " · suivi de la monture arrêté (inutile, télescope bouché)" : "");
+            NotesSerie = Langue.T("Télescope couvert · ") + nbDarks + Langue.T(" darks de ") + poseSecondesEnCours.ToString("0.#") + " s"
+                + (suiviCoupe ? Langue.T(" · suivi de la monture arrêté (inutile, télescope bouché)") : "");
             ReinitialiserSurveillance();
             phase = Phase.EnCours;
             NotifierToutChange();
 
             var duree = TimeSpan.FromSeconds(nbDarks * (poseSecondesEnCours + MargeParPhotoSecondes));
-            EnvoyerAlerte("Darks lances",
-                "🌡 " + nbDarks + " darks de " + poseSecondesEnCours.ToString("0.#") + " s — fin vers "
-                + DateTime.Now.Add(duree).ToString("HH\\hmm") + ". Vous pouvez retourner au chaud.");
+            EnvoyerAlerte(Langue.T("Darks lances"),
+                "🌡 " + nbDarks + Langue.T(" darks de ") + poseSecondesEnCours.ToString("0.#") + Langue.T(" s — fin vers ")
+                + DateTime.Now.Add(duree).ToString("HH\\hmm") + Langue.T(". Vous pouvez retourner au chaud."));
 
             try {
                 sequenceMediator.SetAdvancedSequence(racine);
@@ -2098,10 +2098,10 @@ namespace ModeDebutant.Sequenceur {
             // (On peut arriver ici après une série arrêtée en route : le
             // titre ne doit pas crier victoire à sa place.)
             bool complete = nbLightsFaits >= nbPhotosTotal;
-            TitreBilan = complete ? "✅ Série terminée !" : "⏹ Série arrêtée";
+            TitreBilan = complete ? Langue.T("✅ Série terminée !") : Langue.T("⏹ Série arrêtée");
             ResumeBilan = complete
-                ? nbLightsFaits + " photos de " + poseSecondesEnCours.ToString("0.#") + " s sont dans la boîte (darks sautés). Bravo !"
-                : nbLightsFaits + " photos sur " + nbPhotosTotal + " prévues sont dans la boîte, toutes utilisables (darks sautés).";
+                ? nbLightsFaits + Langue.T(" photos de ") + poseSecondesEnCours.ToString("0.#") + Langue.T(" s sont dans la boîte (darks sautés). Bravo !")
+                : nbLightsFaits + Langue.T(" photos sur ") + nbPhotosTotal + Langue.T(" prévues sont dans la boîte, toutes utilisables (darks sautés).");
             CouleurBilan = complete ? BrosseVert : BrosseOrange;
             GenererBilanNuit(nbLightsFaits, 0);
             NotifierToutChange();
@@ -2161,17 +2161,17 @@ namespace ModeDebutant.Sequenceur {
             int darks = darksEnCours ? PhotosFaites : 0;
 
             if (lights <= 0) {
-                MessageBilan = "Rien à raconter pour l'instant : aucune photo prise dans cette session.";
+                MessageBilan = Langue.T("Rien à raconter pour l'instant : aucune photo prise dans cette session.");
                 RaisePropertyChanged(nameof(MessageBilan));
                 return;
             }
 
             GenererBilanNuit(lights, darks);
             if (BilanDisponible) {
-                MessageBilan = "✅ Bilan enregistré et ouvert dans le navigateur.";
+                MessageBilan = Langue.T("✅ Bilan enregistré et ouvert dans le navigateur.");
                 OuvrirBilan();
             } else {
-                MessageBilan = "⚠ Impossible d'écrire le bilan (dossier d'images de N.I.N.A. introuvable ?).";
+                MessageBilan = Langue.T("⚠ Impossible d'écrire le bilan (dossier d'images de N.I.N.A. introuvable ?).");
             }
             RaisePropertyChanged(nameof(MessageBilan));
         }
@@ -2186,7 +2186,7 @@ namespace ModeDebutant.Sequenceur {
 
         private void NouvelleSession() {
             if (phase == Phase.EnCours) {
-                Avertissement = "⚠ Une série est en cours — arrêtez-la d'abord (bouton ARRÊTER) avant de remettre à zéro.";
+                Avertissement = Langue.T("⚠ Une série est en cours — arrêtez-la d'abord (bouton ARRÊTER) avant de remettre à zéro.");
                 RaisePropertyChanged(nameof(Avertissement));
                 return;
             }
@@ -2230,7 +2230,7 @@ namespace ModeDebutant.Sequenceur {
 
             phase = Phase.Preparation;
             _ = ChargerMeteo(); // prévisions toutes fraîches
-            MessageCible = "🧹 Session remise à zéro — vos réglages (pose, gain, alertes…) sont conservés.";
+            MessageCible = Langue.T("🧹 Session remise à zéro — vos réglages (pose, gain, alertes…) sont conservés.");
             NotifierToutChange();
         }
 
@@ -2256,39 +2256,39 @@ namespace ModeDebutant.Sequenceur {
                 double heuresExposition = nbLights * poseSecondesEnCours / 3600.0;
 
                 var html = new System.Text.StringBuilder();
-                html.Append("<!DOCTYPE html><html lang='fr'><head><meta charset='utf-8'>");
-                html.Append("<title>Bilan de nuit — " + Proprifier(nomCibleEnCours) + "</title>");
-                html.Append("<style>body{font-family:Segoe UI,sans-serif;background:#14161a;color:#e8e8e8;max-width:760px;margin:24px auto;padding:0 16px}");
-                html.Append("h1{font-size:26px}h2{font-size:18px;margin-top:28px;border-bottom:1px solid #333;padding-bottom:4px}");
+                html.Append(Langue.T("<!DOCTYPE html><html lang='fr'><head><meta charset='utf-8'>"));
+                html.Append(Langue.T("<title>Bilan de nuit — ") + Proprifier(nomCibleEnCours) + "</title>");
+                html.Append(Langue.T("<style>body{font-family:Segoe UI,sans-serif;background:#14161a;color:#e8e8e8;max-width:760px;margin:24px auto;padding:0 16px}"));
+                html.Append(Langue.T("h1{font-size:26px}h2{font-size:18px;margin-top:28px;border-bottom:1px solid #333;padding-bottom:4px}"));
                 html.Append(".carte{background:#1e2128;border-radius:10px;padding:14px;margin:10px 0}");
                 html.Append(".vert{color:#7bc67e}.orange{color:#f0a95a}.rouge{color:#e57373}");
                 html.Append("table{border-collapse:collapse}td{padding:3px 14px 3px 0}");
                 html.Append("code,pre{background:#0d0f12;border-radius:6px;padding:2px 6px}pre{padding:10px;overflow-x:auto}</style></head><body>");
 
-                html.Append("<h1>🔭 Bilan de nuit — " + Proprifier(nomCibleEnCours) + "</h1>");
-                html.Append("<p>" + serieDebut.ToString("dddd d MMMM yyyy, HH\\hmm", new CultureInfo("fr-FR"))
+                html.Append(Langue.T("<h1>🔭 Bilan de nuit — ") + Proprifier(nomCibleEnCours) + "</h1>");
+                html.Append("<p>" + serieDebut.ToString(Langue.T("dddd d MMMM yyyy, HH\\hmm"), Langue.EnAnglais ? Langue.Culture : new CultureInfo("fr-FR"))
                     + " → " + DateTime.Now.ToString("HH\\hmm") + " (" + FormatDuree(duree) + ")</p>");
 
-                html.Append("<h2>📷 La récolte</h2><div class='carte'><table>");
-                html.Append("<tr><td>Photos</td><td><b>" + nbLights + "</b> × " + poseSecondesEnCours.ToString("0.#") + " s = <b>"
-                    + (heuresExposition >= 1 ? heuresExposition.ToString("0.0") + " h" : (heuresExposition * 60).ToString("0") + " min")
-                    + "</b> d'exposition totale</td></tr>");
-                if (nbDarks > 0) { html.Append("<tr><td>Darks</td><td><b>" + nbDarks + "</b> (mêmes réglages) ✔</td></tr>"); }
-                if (gainEnCours >= 0) { html.Append("<tr><td>Gain</td><td>" + gainEnCours + "</td></tr>"); }
+                html.Append(Langue.T("<h2>📷 La récolte</h2><div class='carte'><table>"));
+                html.Append(Langue.T("<tr><td>Photos</td><td><b>") + nbLights + "</b> × " + poseSecondesEnCours.ToString("0.#") + " s = <b>"
+                    + (heuresExposition >= 1 ? heuresExposition.ToString("0.0") + " h" : (heuresExposition * 60).ToString("0") + Langue.T(" min"))
+                    + Langue.T("</b> d'exposition totale</td></tr>"));
+                if (nbDarks > 0) { html.Append(Langue.T("<tr><td>Darks</td><td><b>") + nbDarks + Langue.T("</b> (mêmes réglages) ✔</td></tr>")); }
+                if (gainEnCours >= 0) { html.Append(Langue.T("<tr><td>Gain</td><td>") + gainEnCours + "</td></tr>"); }
                 html.Append("</table></div>");
 
                 if (carnet.Count > 0) {
-                    html.Append("<h2>⭐ Qualité (sur " + carnet.Count + " photos analysées)</h2><div class='carte'><table>");
-                    html.Append("<tr><td class='vert'>✅ Validées</td><td><b>" + nbValidees + "</b></td></tr>");
-                    html.Append("<tr><td class='orange'>⚠ À surveiller</td><td><b>" + nbASurveiller + "</b></td></tr>");
-                    html.Append("<tr><td class='rouge'>❌ Sans étoiles</td><td><b>" + nbProblemes + "</b></td></tr>");
+                    html.Append(Langue.T("<h2>⭐ Qualité (sur ") + carnet.Count + Langue.T(" photos analysées)</h2><div class='carte'><table>"));
+                    html.Append(Langue.T("<tr><td class='vert'>✅ Validées</td><td><b>") + nbValidees + "</b></td></tr>");
+                    html.Append(Langue.T("<tr><td class='orange'>⚠ À surveiller</td><td><b>") + nbASurveiller + "</b></td></tr>");
+                    html.Append(Langue.T("<tr><td class='rouge'>❌ Sans étoiles</td><td><b>") + nbProblemes + "</b></td></tr>");
                     if (hfrs.Count > 0) {
-                        html.Append("<tr><td>Netteté (HFR)</td><td>meilleure <b>" + hfrs.Min().ToString("0.00")
-                            + "</b> · moyenne " + hfrs.Average().ToString("0.00")
-                            + " · pire " + hfrs.Max().ToString("0.00") + " (petit = net)</td></tr>");
+                        html.Append(Langue.T("<tr><td>Netteté (HFR)</td><td>meilleure <b>") + hfrs.Min().ToString("0.00")
+                            + Langue.T("</b> · moyenne ") + hfrs.Average().ToString("0.00")
+                            + Langue.T(" · pire ") + hfrs.Max().ToString("0.00") + Langue.T(" (petit = net)</td></tr>"));
                     }
                     if (analysees.Count > 0) {
-                        html.Append("<tr><td>Étoiles</td><td>en moyenne " + analysees.Average(n => n.Etoiles).ToString("0") + " par photo</td></tr>");
+                        html.Append(Langue.T("<tr><td>Étoiles</td><td>en moyenne ") + analysees.Average(n => n.Etoiles).ToString("0") + Langue.T(" par photo</td></tr>"));
                     }
                     html.Append("</table></div>");
                 }
@@ -2305,15 +2305,15 @@ namespace ModeDebutant.Sequenceur {
                         points.Append(x.ToString("0.#", CultureInfo.InvariantCulture) + ","
                             + y.ToString("0.#", CultureInfo.InvariantCulture) + " ");
                     }
-                    html.Append("<h2>📈 La netteté au fil de la nuit</h2><div class='carte'>");
-                    html.Append("<svg viewBox='0 0 720 180' style='width:100%'>");
-                    html.Append("<polyline points='" + points.ToString().Trim() + "' fill='none' stroke='#64b5f6' stroke-width='2'/>");
+                    html.Append(Langue.T("<h2>📈 La netteté au fil de la nuit</h2><div class='carte'>"));
+                    html.Append(Langue.T("<svg viewBox='0 0 720 180' style='width:100%'>"));
+                    html.Append(Langue.T("<polyline points='") + points.ToString().Trim() + "' fill='none' stroke='#64b5f6' stroke-width='2'/>");
                     html.Append("<text x='4' y='24' fill='#7bc67e' font-size='12'>" + min.ToString("0.0") + "</text>");
                     html.Append("<text x='4' y='166' fill='#e57373' font-size='12'>" + max.ToString("0.0") + "</text>");
-                    html.Append("</svg><p style='opacity:.6;font-size:13px'>Vers le haut = plus net. Si la courbe descend au fil des heures, pensez à refaire la mise au point en cours de nuit.</p></div>");
+                    html.Append(Langue.T("</svg><p style='opacity:.6;font-size:13px'>Vers le haut = plus net. Si la courbe descend au fil des heures, pensez à refaire la mise au point en cours de nuit.</p></div>"));
                 }
 
-                html.Append("<h2>🧑‍🍳 Et maintenant : l'empilement (Siril)</h2><div class='carte'>");
+                html.Append(Langue.T("<h2>🧑‍🍳 Et maintenant : l'empilement (Siril)</h2><div class='carte'>"));
                 // Le dossier de LA NUIT. Si N.I.N.A. nous a dit où il a écrit les
                 // photos, c'est le vrai (…\LIGHT -> on remonte d'un cran). Sinon on
                 // le devine d'après le motif habituel ($$DATEMINUS12$$ : une nuit
@@ -2325,13 +2325,13 @@ namespace ModeDebutant.Sequenceur {
                 } else {
                     dossierNuit = System.IO.Path.Combine(dossier, serieDebut.AddHours(-12).ToString("yyyy-MM-dd"));
                 }
-                html.Append("<p>1. Copiez le dossier de la nuit <code>" + Proprifier(dossierNuit) + "</code> tel quel "
-                    + "(LIGHT" + (nbDarks > 0 ? ", DARK" : "") + "…) · 2. Dans Siril : <i>Scripts</i> → <i>Scripts Python</i> → "
-                    + "<b>OSC_Studio</b> · 3. Choisissez ce dossier : les cibles sont trouvées toutes seules · "
-                    + "4. Lancez, patientez, admirez.</p>");
-                html.Append("<p style='opacity:.6;font-size:13px'>Pas de darks cette nuit ? OSC Studio prend ceux de sa "
-                    + "bibliothèque s'ils ont les mêmes réglages. Des flats en fin de nuit (sans toucher à la mise au point) "
-                    + "corrigeraient le vignettage.</p>");
+                html.Append(Langue.T("<p>1. Copiez le dossier de la nuit <code>") + Proprifier(dossierNuit) + Langue.T("</code> tel quel ")
+                    + "(LIGHT" + (nbDarks > 0 ? ", DARK" : "") + Langue.T("…) · 2. Dans Siril : <i>Scripts</i> → <i>Scripts Python</i> → ")
+                    + Langue.T("<b>OSC_Studio</b> · 3. Choisissez ce dossier : les cibles sont trouvées toutes seules · ")
+                    + Langue.T("4. Lancez, patientez, admirez.</p>"));
+                html.Append(Langue.T("<p style='opacity:.6;font-size:13px'>Pas de darks cette nuit ? OSC Studio prend ceux de sa ")
+                    + Langue.T("bibliothèque s'ils ont les mêmes réglages. Des flats en fin de nuit (sans toucher à la mise au point) ")
+                    + Langue.T("corrigeraient le vignettage.</p>"));
                 html.Append("</div></body></html>");
 
                 // Nom de fichier propre : « Bilan 2026-07-19 M 31.html »
@@ -2363,8 +2363,8 @@ namespace ModeDebutant.Sequenceur {
 
         public int NbPhotosTotal => nbPhotosTotal;
 
-        public string ProgressionTexte => (darksEnCours ? "Dark " : "Photo ") + Math.Min(PhotosFaites + 1, nbPhotosTotal)
-            + " sur " + nbPhotosTotal + "  (" + PhotosFaites + " déjà " + (PhotosFaites > 1 ? "pris" + (darksEnCours ? "" : "es") : "pris" + (darksEnCours ? "" : "e")) + ")";
+        public string ProgressionTexte => (darksEnCours ? Langue.T("Dark ") : Langue.T("Photo ")) + Math.Min(PhotosFaites + 1, nbPhotosTotal)
+            + Langue.T(" sur ") + nbPhotosTotal + "  (" + PhotosFaites + Langue.T(" déjà ") + (Langue.EnAnglais ? "taken" : PhotosFaites > 1 ? "pris" + (darksEnCours ? "" : "es") : "pris" + (darksEnCours ? "" : "e")) + ")";
 
         public string TempsRestantTexte {
             get {
@@ -2376,8 +2376,8 @@ namespace ModeDebutant.Sequenceur {
                     : poseSecondesEnCours + MargeParPhotoSecondes;
                 double resteSecondes = Math.Max(0, (nbPhotosTotal - PhotosFaites) * parPhoto);
                 var reste = TimeSpan.FromSeconds(resteSecondes);
-                return "Il reste environ " + FormatDuree(reste)
-                    + " (fin vers " + DateTime.Now.Add(reste).ToString("HH\\hmm") + ")";
+                return Langue.T("Il reste environ ") + FormatDuree(reste)
+                    + Langue.T(" (fin vers ") + DateTime.Now.Add(reste).ToString("HH\\hmm") + ")";
             }
         }
 
@@ -2401,8 +2401,8 @@ namespace ModeDebutant.Sequenceur {
         private bool arretEnCours;
 
         public string TexteBoutonArret => arretEnCours
-            ? "⏳  Arrêt en cours…"
-            : (darksEnCours ? "■  ARRÊTER LES DARKS" : "■  ARRÊTER LA SÉRIE");
+            ? Langue.T("⏳  Arrêt en cours…")
+            : (darksEnCours ? Langue.T("■  ARRÊTER LES DARKS") : Langue.T("■  ARRÊTER LA SÉRIE"));
 
         private void Arreter() {
             if (phase != Phase.EnCours) { return; }
@@ -2436,16 +2436,16 @@ namespace ModeDebutant.Sequenceur {
                 double seuil = DoubleOuDefaut(DeriveMaxTexte, 15);
                 double alerte = DoubleOuDefaut(DeriveAlerteTexte, 60);
 
-                DeriveMesureeTexte = "🎯 Dérive mesurée : " + d.ToString("0.0") + "′ à " + DateTime.Now.ToString("HH\\hmm")
-                    + (d >= alerte ? "  ❌ ANORMAL (suivi arrêté ? monture qui a bougé ?)"
-                       : d >= seuil ? "  → recentrage" : "  ✅");
+                DeriveMesureeTexte = Langue.T("🎯 Dérive mesurée : ") + d.ToString("0.0") + Langue.T("′ à ") + DateTime.Now.ToString("HH\\hmm")
+                    + (d >= alerte ? Langue.T("  ❌ ANORMAL (suivi arrêté ? monture qui a bougé ?)")
+                       : d >= seuil ? Langue.T("  → recentrage") : "  ✅");
                 RaisePropertyChanged(nameof(DeriveMesureeTexte));
 
                 if (d >= alerte && !deriveAlerteEnvoyee) {
                     deriveAlerteEnvoyee = true;
-                    EnvoyerAlerte("Derive anormale",
-                        "❌ La cible a dérivé de " + d.ToString("0") + "′ (seuil d'alerte " + alerte.ToString("0")
-                        + "′). Ce n'est pas une dérive normale : suivi arrêté, monture qui a glissé, câble accroché ? N.I.N.A. tente de recentrer.", true);
+                    EnvoyerAlerte(Langue.T("Derive anormale"),
+                        Langue.T("❌ La cible a dérivé de ") + d.ToString("0") + Langue.T("′ (seuil d'alerte ") + alerte.ToString("0")
+                        + Langue.T("′). Ce n'est pas une dérive normale : suivi arrêté, monture qui a glissé, câble accroché ? N.I.N.A. tente de recentrer."), true);
                 }
             } catch { /* l'affichage de la dérive est un bonus */ }
         }
@@ -2577,16 +2577,16 @@ namespace ModeDebutant.Sequenceur {
                     bool hfrValide = !double.IsNaN(hfr) && hfr > 0;
 
                     if (n > 0) {
-                        NbEtoilesTexte = "⭐ " + n + (n > 1 ? " étoiles" : " étoile");
+                        NbEtoilesTexte = "⭐ " + n + (n > 1 ? Langue.T(" étoiles") : Langue.T(" étoile"));
 
                         // La netteté (HFR) : taille moyenne des étoiles.
                         // Plus le chiffre est PETIT, plus la mise au point est
                         // bonne. S'il grimpe au fil de la nuit : refaites-la !
                         if (hfrValide) {
-                            NbEtoilesTexte += "   ·   Mise au point (HFR) : " + hfr.ToString("0.0") + " (petit = net)";
+                            NbEtoilesTexte += Langue.T("   ·   Mise au point (HFR) : ") + hfr.ToString("0.0") + Langue.T(" (petit = net)");
                         }
                     } else {
-                        NbEtoilesTexte = "⚠ Aucune étoile détectée — mise au point ? nuages ? pose trop courte ?";
+                        NbEtoilesTexte = Langue.T("⚠ Aucune étoile détectée — mise au point ? nuages ? pose trop courte ?");
                     }
                     RaisePropertyChanged(nameof(NbEtoilesTexte));
 
@@ -2615,7 +2615,7 @@ namespace ModeDebutant.Sequenceur {
         private void JugerPhoto(int etoiles, double hfr) {
             int niveau; // 0 = validée, 1 = à surveiller, 2 = problème
             if (etoiles <= 0) {
-                VerdictPhoto = "❌ Photo à vérifier : aucune étoile détectée";
+                VerdictPhoto = Langue.T("❌ Photo à vérifier : aucune étoile détectée");
                 CouleurVerdict = BrosseRouge;
                 niveau = 2;
             } else {
@@ -2633,16 +2633,16 @@ namespace ModeDebutant.Sequenceur {
                 bool etoilesEnChute = etoiles < repereEtoiles / 2;
 
                 if (netteteEnBaisse) {
-                    VerdictPhoto = "⚠ Mise au point à revoir : la netteté baisse (HFR " + hfr.ToString("0.0")
-                        + " contre " + repereHfr.ToString("0.0") + " pour vos meilleures photos)";
+                    VerdictPhoto = Langue.T("⚠ Mise au point à revoir : la netteté baisse (HFR ") + hfr.ToString("0.0")
+                        + Langue.T(" contre ") + repereHfr.ToString("0.0") + Langue.T(" pour vos meilleures photos)");
                     CouleurVerdict = BrosseOrange;
                     niveau = 1;
                 } else if (etoilesEnChute) {
-                    VerdictPhoto = "⚠ Beaucoup moins d'étoiles que tout à l'heure — nuages ou buée ?";
+                    VerdictPhoto = Langue.T("⚠ Beaucoup moins d'étoiles que tout à l'heure — nuages ou buée ?");
                     CouleurVerdict = BrosseOrange;
                     niveau = 1;
                 } else {
-                    VerdictPhoto = "✅ Photo validée";
+                    VerdictPhoto = Langue.T("✅ Photo validée");
                     CouleurVerdict = BrosseVert;
                     niveau = 0;
                 }
@@ -2664,15 +2664,15 @@ namespace ModeDebutant.Sequenceur {
 
             // Téléphone : uniquement quand la situation CHANGE (pas de spam)
             if (niveau != niveauVerdictPrecedent) {
-                string progression = "photo " + Math.Max(1, PhotosFaites) + "/" + nbPhotosTotal;
+                string progression = Langue.T("photo ") + Math.Max(1, PhotosFaites) + "/" + nbPhotosTotal;
                 if (niveau > niveauVerdictPrecedent) {
                     // Ça se dégrade : alerte (urgente si plus d'étoiles du tout)
-                    EnvoyerAlerte(niveau == 2 ? "Probleme sur la serie" : "A surveiller",
+                    EnvoyerAlerte(niveau == 2 ? Langue.T("Probleme sur la serie") : Langue.T("A surveiller"),
                         VerdictPhoto + " (" + progression + ")", niveau == 2);
                 } else if (niveau == 0) {
                     // Retour au vert : on rassure
-                    EnvoyerAlerte("Retour a la normale",
-                        "✅ Les photos sont de nouveau bonnes (" + progression + ").");
+                    EnvoyerAlerte(Langue.T("Retour a la normale"),
+                        Langue.T("✅ Les photos sont de nouveau bonnes (") + progression + ").");
                 }
                 niveauVerdictPrecedent = niveau;
             }
@@ -2701,7 +2701,7 @@ namespace ModeDebutant.Sequenceur {
         public bool PiedVisible => phase == Phase.Preparation || phase == Phase.EnCours;
 
         /// <summary>Titre de la phase active : photos ou darks.</summary>
-        public string TitreEnCours => darksEnCours ? "🌡️  Darks en cours… (télescope couvert)" : "📷  Série en cours…";
+        public string TitreEnCours => darksEnCours ? Langue.T("🌡️  Darks en cours… (télescope couvert)") : Langue.T("📷  Série en cours…");
 
         /// <summary>Message d'alerte affiché en orange (vide = pas d'alerte).</summary>
         public string Avertissement { get; private set; } = "";
@@ -2762,11 +2762,11 @@ namespace ModeDebutant.Sequenceur {
 
             Description = Nom;
             if (objet.Magnitude.HasValue) {
-                Description += "  ·  magnitude " + objet.Magnitude.Value.ToString("0.0");
+                Description += Langue.T("  ·  magnitude ") + objet.Magnitude.Value.ToString("0.0");
             }
             Description += EstVisible
-                ? "  ·  ✅ visible (à " + hauteur.ToString("0") + "° de haut)"
-                : "  ·  🚫 sous l'horizon en ce moment";
+                ? Langue.T("  ·  ✅ visible (à ") + hauteur.ToString("0") + Langue.T("° de haut)")
+                : Langue.T("  ·  🚫 sous l'horizon en ce moment");
 
             // Ligne enrichie pour les suggestions (« au mieux 62° vers 23h »)
             if (!string.IsNullOrEmpty(complement)) {

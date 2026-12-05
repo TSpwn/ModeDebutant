@@ -48,6 +48,15 @@ sur ceux des deux panneaux. Depuis la 0.9.0 on y choisit aussi sa caméra et sa 
 change les réglages courants et on y range le matériel : l'onglet Équipement et les panneaux
 ne servent plus que pour le reste (focuseur, refroidissement, filtre, alerte téléphone…).
 
+**Français / anglais (0.9.1)** : bouton « English / Français » en bas de la fenêtre, puis
+redémarrer N.I.N.A. Chaque texte passe par `Langue.T("…")` (`{md:Tr '…'}` dans les écrans) ;
+le dictionnaire est dans `Anglais.cs`. Un texte absent du dictionnaire reste en français.
+
+**Raccourci du bureau (0.9.1)** : `Outils/Raccourci-Ma-soiree.ps1` (clic droit > « Exécuter avec
+PowerShell », une seule fois) pose sur le bureau « Ma soirée (N.I.N.A.) ». Un double-clic démarre
+N.I.N.A. avec la fenêtre **en plein écran** ; si N.I.N.A. tourne déjà, la fenêtre revient
+simplement devant, en plein écran, sans lancer un deuxième N.I.N.A.
+
 - **À gauche, les six étapes** : brancher et connecter → mise au point → alignement polaire →
   choix de la cible → série de photos → darks et rangement. Une coche verte quand c'est fait
   (détecté tout seul : matériel connecté, mise au point faite ce soir, alignement réussi, cible
@@ -708,6 +717,26 @@ Demande : mettre dans la fenêtre les trois choses qui obligeaient encore à pas
   solutions sont de signer la DLL avec un certificat reconnu, ou que le propriétaire du PC
   désactive lui-même ce contrôle (Sécurité Windows > Contrôle des applications et du navigateur)
   — un choix de sécurité qui lui revient.
+
+## Version 0.9.1 (raccourci du bureau « Ma soirée » en plein écran, décembre 2026)
+
+Demande : un raccourci sur le bureau qui ouvre l'addon en plein écran d'un double-clic.
+**Essayé sur le PC de Tom** (N.I.N.A. fermé, puis déjà ouvert avec la fenêtre cachée).
+
+- Un raccourci ne peut pas appuyer sur un bouton d'un programme. Il parle donc au plugin de
+  deux façons (`SoireeLien`, « Le raccourci du bureau ») : une **variable d'environnement**
+  `MODEDEBUTANT_SOIREE=plein` glissée à N.I.N.A. quand c'est lui qui le démarre, et un
+  **événement nommé** Windows `ModeDebutant.MaSoiree` (une sonnette) que le plugin écoute par
+  `ThreadPool.RegisterWaitForSingleObject` quand N.I.N.A. tourne déjà.
+- Le raccourci lance un PowerShell caché d'une ligne : la sonnette existe → il la tire ; sinon
+  il pose la variable et démarre `NINA.exe`. Pas d'argument de ligne de commande : N.I.N.A.
+  analyse les siens, un argument inconnu aurait été un risque.
+- `SoireeFenetre.Montrer(insister, pleinEcran)` agrandit la fenêtre AVANT de l'afficher. La
+  place retenue n'est pas touchée (`RetenirPlace` ne retient que l'état normal).
+- **Piège du premier plan** : réveillé par la sonnette, N.I.N.A. est derrière et Windows lui
+  refuse `Activate()` (la barre des tâches clignote). `PasserDevant` passe la fenêtre un instant
+  « toujours au-dessus » (`SetWindowPos`, -1 puis -2), sans casser la liaison `Topmost`.
+- Le raccourci ouvre la fenêtre même si « Ouvrir au démarrage de N.I.N.A. » est décoché.
 
 ## État et suite prévue
 - **À valider avec le vrai matériel (v0.9.0)** : la SV405CC et la monture iEXOS-100 dans la

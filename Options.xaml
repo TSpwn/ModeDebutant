@@ -13,35 +13,36 @@
 <ResourceDictionary
     x:Class="ModeDebutant.Options"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:md="clr-namespace:ModeDebutant">
 
     <DataTemplate x:Key="Mode Debutant_Options">
         <StackPanel Orientation="Vertical" Margin="10" MaxWidth="760" HorizontalAlignment="Left">
-            <TextBlock FontSize="16" FontWeight="Bold" Text="Mode Débutant — installé ✔" />
+            <TextBlock FontSize="16" FontWeight="Bold" Text="{md:Tr 'Mode Débutant — installé ✔'}" />
 
             <TextBlock Margin="0,10,0,0" TextWrapping="Wrap"
-                       Text="Ce plugin n'a rien à régler ici. Il ajoute deux panneaux dans l'onglet Imagerie de N.I.N.A. : c'est là que tout se passe." />
+                       Text="{md:Tr 'Ce plugin n’a rien à régler ici. Il ajoute deux panneaux dans l’onglet Imagerie de N.I.N.A. : c’est là que tout se passe.'}" />
 
-            <TextBlock Margin="0,14,0,0" FontWeight="Bold" Text="Où les trouver" />
+            <TextBlock Margin="0,14,0,0" FontWeight="Bold" Text="{md:Tr 'Où les trouver'}" />
             <TextBlock Margin="0,4,0,0" TextWrapping="Wrap"
-                       Text="Onglet Imagerie, barre d'icônes en haut à droite : activez « Alignement polaire simplifié » (côté outils) et « Séquenceur simplifié ». Un panneau activé reste en place d'une session à l'autre ; vous pouvez le déplacer et l'agrandir à la souris." />
+                       Text="{md:Tr 'Onglet Imagerie, barre d’icônes en haut à droite : activez « Alignement polaire simplifié » (côté outils) et « Séquenceur simplifié ». Un panneau activé reste en place d’une session à l’autre ; vous pouvez le déplacer et l’agrandir à la souris.'}" />
 
-            <TextBlock Margin="0,14,0,0" FontWeight="Bold" Text="L'ordre d'une soirée" />
+            <TextBlock Margin="0,14,0,0" FontWeight="Bold" Text="{md:Tr 'L’ordre d’une soirée'}" />
             <TextBlock Margin="0,4,0,0" TextWrapping="Wrap"
-                       Text="1.  Alignement polaire simplifié, onglets de gauche à droite : Préparer (lieu, matériel), Mise au point, Aligner, puis « Prêt ? » pour le contrôle final." />
+                       Text="{md:Tr '1.  Alignement polaire simplifié, onglets de gauche à droite : Préparer (lieu, matériel), Mise au point, Aligner, puis « Prêt ? » pour le contrôle final.'}" />
             <TextBlock Margin="0,2,0,0" TextWrapping="Wrap"
-                       Text="2.  Séquenceur simplifié : choisir une cible, la pointer, régler le nombre de photos et la pose, puis le bouton vert." />
+                       Text="{md:Tr '2.  Séquenceur simplifié : choisir une cible, la pointer, régler le nombre de photos et la pose, puis le bouton vert.'}" />
 
-            <TextBlock Margin="0,14,0,0" FontWeight="Bold" Text="Ce qu'il faut à côté" />
+            <TextBlock Margin="0,14,0,0" FontWeight="Bold" Text="{md:Tr 'Ce qu’il faut à côté'}" />
             <TextBlock Margin="0,4,0,0" TextWrapping="Wrap"
-                       Text="•  Le plugin « Three Point Polar Alignment » (TPPA) pour l'alignement polaire — onglet Plugins > Disponibles." />
+                       Text="{md:Tr '•  Le plugin « Three Point Polar Alignment » (TPPA) pour l’alignement polaire — onglet Plugins > Disponibles.'}" />
             <TextBlock Margin="0,2,0,0" TextWrapping="Wrap"
-                       Text="•  Un solveur astrométrique réglé dans N.I.N.A. (ASTAP et son catalogue d'étoiles) : il sert à l'alignement et au centrage des cibles." />
+                       Text="{md:Tr '•  Un solveur astrométrique réglé dans N.I.N.A. (ASTAP et son catalogue d’étoiles) : il sert à l’alignement et au centrage des cibles.'}" />
             <TextBlock Margin="0,2,0,0" TextWrapping="Wrap"
-                       Text="•  Facultatif : l'application gratuite ntfy sur votre téléphone, pour recevoir les alertes du séquenceur." />
+                       Text="{md:Tr '•  Facultatif : l’application gratuite ntfy sur votre téléphone, pour recevoir les alertes du séquenceur.'}" />
 
             <TextBlock Margin="0,14,0,0" Opacity="0.6" TextWrapping="Wrap"
-                       Text="Les réglages des deux panneaux sont enregistrés dans le profil N.I.N.A. actif : un profil par instrument, et chacun garde les siens." />
+                       Text="{md:Tr 'Les réglages des deux panneaux sont enregistrés dans le profil N.I.N.A. actif : un profil par instrument, et chacun garde les siens.'}" />
         </StackPanel>
     </DataTemplate>
 

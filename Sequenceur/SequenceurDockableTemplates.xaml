@@ -11,7 +11,8 @@
 <ResourceDictionary
     x:Class="ModeDebutant.Sequenceur.SequenceurDockableTemplates"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:md="clr-namespace:ModeDebutant">
 
     <!-- Petit outil de conversion : vrai/faux -> visible/caché -->
     <BooleanToVisibilityConverter x:Key="BoolVersVisibiliteSeq" />
@@ -62,14 +63,14 @@
 
                 <!-- La fenêtre « Ma soirée » : le fil conducteur de la nuit, en grand -->
                 <Button Command="{Binding OuvrirSoireeCommand}" Height="30" Margin="0,0,0,10" FontSize="12" FontWeight="Bold"
-                        Content="⭐ Ouvrir « Ma soirée » — le guide de la nuit, étape par étape"
-                        ToolTip="Une fenêtre à part qui montre où vous en êtes et quoi faire ensuite." />
+                        Content="{md:Tr '⭐ Ouvrir « Ma soirée » — le guide de la nuit, étape par étape'}"
+                        ToolTip="{md:Tr 'Une fenêtre à part qui montre où vous en êtes et quoi faire ensuite.'}" />
 
                 <!-- ═══════════ PHASE 1 : PRÉPARATION ═══════════ -->
                 <StackPanel Visibility="{Binding EnPreparation, Converter={StaticResource BoolVersVisibiliteSeq}}">
 
                     <TextBlock TextWrapping="Wrap" FontSize="14"
-                               Text="Prêt à photographier ! Choisissez une cible (ou visez-la vous-même), réglez la série, puis appuyez sur le gros bouton." />
+                               Text="{md:Tr 'Prêt à photographier ! Choisissez une cible (ou visez-la vous-même), réglez la série, puis appuyez sur le gros bouton.'}" />
 
                     <!-- ── Le tableau de bord : tout est prêt ? (état en direct,
                          rafraîchi toutes les 2 secondes) ── -->
@@ -93,9 +94,9 @@
                     <!-- Premier geste de la soirée : repartir d'une feuille
                          blanche, et au besoin revoir le bilan d'hier -->
                     <Button Command="{Binding NouvelleSessionCommand}" Height="32" Margin="0,10,0,0" FontSize="12"
-                            Content="🧹 Nouvelle soirée — repartir à zéro (réglages conservés)" />
+                            Content="{md:Tr '🧹 Nouvelle soirée — repartir à zéro (réglages conservés)'}" />
                     <Button Command="{Binding OuvrirBilanCommand}" Height="28" Margin="0,6,0,0" FontSize="11"
-                            Content="📊 Revoir le bilan de la dernière série"
+                            Content="{md:Tr '📊 Revoir le bilan de la dernière série'}"
                             Visibility="{Binding BilanDisponible, Converter={StaticResource BoolVersVisibiliteSeq}}" />
 
                     <!-- La météo : une INFO discrète, pas une étape -->
@@ -112,7 +113,7 @@
                         <DockPanel>
                             <Button DockPanel.Dock="Right" Command="{Binding ActualiserMeteoCommand}"
                                     Width="26" Height="22" FontSize="10" Content="⟳"
-                                    ToolTip="Actualiser les prévisions" VerticalAlignment="Top" />
+                                    ToolTip="{md:Tr 'Actualiser les prévisions'}" VerticalAlignment="Top" />
                             <StackPanel>
                                 <TextBlock FontSize="12" TextWrapping="Wrap">
                                     <Run Text="☁️ " /><Run Text="{Binding MeteoTexte, Mode=OneWay}" FontWeight="SemiBold" />
@@ -126,13 +127,13 @@
                     <!-- ── Étape 1 : la cible ── -->
                     <Border Background="#22888888" CornerRadius="8" Padding="12" Margin="0,14,0,0">
                         <StackPanel>
-                            <TextBlock Text="1 · La cible" FontSize="14" FontWeight="Bold" />
+                            <TextBlock Text="{md:Tr '1 · La cible'}" FontSize="14" FontWeight="Bold" />
                             <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap" Margin="0,2,0,8"
-                                       Text="Facultatif : sans cible choisie, les photos se prennent là où pointe le télescope." />
+                                       Text="{md:Tr 'Facultatif : sans cible choisie, les photos se prennent là où pointe le télescope.'}" />
 
                             <DockPanel>
                                 <Button DockPanel.Dock="Right" Width="110" Height="30" Margin="8,0,0,0"
-                                        Command="{Binding RechercherCommand}" Content="🔍 Chercher" />
+                                        Command="{Binding RechercherCommand}" Content="{md:Tr '🔍 Chercher'}" />
                                 <!-- Entrée = « Chercher » (le réflexe de tout le monde) -->
                                 <TextBox Text="{Binding CibleTexte, UpdateSourceTrigger=PropertyChanged}"
                                          VerticalContentAlignment="Center" FontSize="14" Height="30">
@@ -142,13 +143,13 @@
                                 </TextBox>
                             </DockPanel>
                             <TextBlock FontSize="11" Opacity="0.6" Margin="0,4,0,0" TextWrapping="Wrap"
-                                       Text="Exemples : M31, M42, NGC 7000, Andromeda… puis Entrée" />
+                                       Text="{md:Tr 'Exemples : M31, M42, NGC 7000, Andromeda… puis Entrée'}" />
 
                             <!-- Le bouton magique : 5 cibles idéales pour ce soir,
                                  calculées pour VOTRE position (hauteur, Lune, brillance) -->
                             <Button Command="{Binding ProposerCiblesCommand}" Height="36" Margin="0,10,0,0"
                                     FontSize="13" FontWeight="Bold"
-                                    Content="🌌 Pas d'idée ? Proposer des cibles pour ce soir" />
+                                    Content="{md:Tr '🌌 Pas d’idée ? Proposer des cibles pour ce soir'}" />
 
                             <!-- La liste des objets trouvés (cachée tant qu'elle est vide) -->
                             <!-- Couleurs imposées : la liste standard de Windows est
@@ -205,48 +206,48 @@
 
                             <Button Command="{Binding PointerCommand}" IsEnabled="{Binding PeutPointer}"
                                     Height="38" Margin="0,10,0,0" FontSize="14" FontWeight="Bold"
-                                    Content="🔭 Pointer le télescope sur la cible" />
+                                    Content="{md:Tr '🔭 Pointer le télescope sur la cible'}" />
 
                             <!-- Visible seulement pendant un pointage : mauvaise
                                  cible, câble qui s'enroule, centrage qui tourne en rond -->
                             <Button Command="{Binding AnnulerPointageCommand}" Height="32" Margin="0,6,0,0"
-                                    FontSize="12" FontWeight="Bold" Content="⏹ Annuler le pointage (arrête le télescope)"
+                                    FontSize="12" FontWeight="Bold" Content="{md:Tr '⏹ Annuler le pointage (arrête le télescope)'}"
                                     Visibility="{Binding PointageEnCours, Converter={StaticResource BoolVersVisibiliteSeq}}" />
 
                             <!-- Section repliée : la fenêtre de ciel (à régler une fois) -->
                             <Expander Margin="0,14,0,0" FontSize="13">
                                 <Expander.Header>
-                                    <TextBlock Text="🏠 Ma fenêtre de ciel (balcon, terrasse, cour…)" FontWeight="Bold" />
+                                    <TextBlock Text="{md:Tr '🏠 Ma fenêtre de ciel (balcon, terrasse, cour…)'}" FontWeight="Bold" />
                                 </Expander.Header>
                                 <StackPanel Margin="0,10,0,0">
                                     <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap"
-                                               Text="Vous ne voyez qu'un morceau du ciel ? Décrivez-le une fois : les suggestions, la recherche, le pointage et le lancement en tiendront compte. Directions en degrés d'azimut : 0 = nord, 90 = est, 180 = sud, 270 = ouest (la boussole d'un téléphone suffit). Placez-vous face à votre ouverture : bord gauche, puis bord droit." />
+                                               Text="{md:Tr 'Vous ne voyez qu’un morceau du ciel ? Décrivez-le une fois : les suggestions, la recherche, le pointage et le lancement en tiendront compte. Directions en degrés d’azimut : 0 = nord, 90 = est, 180 = sud, 270 = ouest (la boussole d’un téléphone suffit). Placez-vous face à votre ouverture : bord gauche, puis bord droit.'}" />
 
                                     <DockPanel Margin="0,10,0,0">
                                         <CheckBox DockPanel.Dock="Right" IsChecked="{Binding FenetreCielActive}"
                                                   VerticalAlignment="Center" Margin="10,0,0,0" />
                                         <StackPanel VerticalAlignment="Center">
                                             <TextBlock FontSize="13" FontWeight="Bold" TextWrapping="Wrap"
-                                                       Text="Tenir compte de ma fenêtre de ciel" />
+                                                       Text="{md:Tr 'Tenir compte de ma fenêtre de ciel'}" />
                                             <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap"
-                                                       Text="Décoché = ciel dégagé de partout (comme en rase campagne)" />
+                                                       Text="{md:Tr 'Décoché = ciel dégagé de partout (comme en rase campagne)'}" />
                                         </StackPanel>
                                     </DockPanel>
                                     <DockPanel Margin="20,6,0,0">
                                         <TextBox DockPanel.Dock="Right" Width="90" Text="{Binding FenetreAzimutDeTexte, UpdateSourceTrigger=PropertyChanged}" />
-                                        <TextBlock Text="Bord gauche (azimut, degrés)" VerticalAlignment="Center" />
+                                        <TextBlock Text="{md:Tr 'Bord gauche (azimut, degrés)'}" VerticalAlignment="Center" />
                                     </DockPanel>
                                     <DockPanel Margin="20,6,0,0">
                                         <TextBox DockPanel.Dock="Right" Width="90" Text="{Binding FenetreAzimutATexte, UpdateSourceTrigger=PropertyChanged}" />
-                                        <TextBlock Text="Bord droit (azimut, degrés)" VerticalAlignment="Center" />
+                                        <TextBlock Text="{md:Tr 'Bord droit (azimut, degrés)'}" VerticalAlignment="Center" />
                                     </DockPanel>
                                     <DockPanel Margin="20,6,0,0">
                                         <TextBox DockPanel.Dock="Right" Width="90" Text="{Binding FenetreHauteurMinTexte, UpdateSourceTrigger=PropertyChanged}" />
-                                        <TextBlock Text="Hauteur minimale visible (degrés)" VerticalAlignment="Center" />
+                                        <TextBlock Text="{md:Tr 'Hauteur minimale visible (degrés)'}" VerticalAlignment="Center" />
                                     </DockPanel>
                                     <DockPanel Margin="20,6,0,0">
                                         <TextBox DockPanel.Dock="Right" Width="90" Text="{Binding FenetreHauteurMaxTexte, UpdateSourceTrigger=PropertyChanged}" />
-                                        <TextBlock Text="Hauteur maximale visible (degrés)" VerticalAlignment="Center" />
+                                        <TextBlock Text="{md:Tr 'Hauteur maximale visible (degrés)'}" VerticalAlignment="Center" />
                                     </DockPanel>
                                     <TextBlock Text="{Binding FenetreCielResume}" FontSize="12" FontWeight="Bold"
                                                TextWrapping="Wrap" Margin="0,8,0,0" />
@@ -258,16 +259,16 @@
                     <!-- ── Étape 2 : la série ── -->
                     <Border Background="#22888888" CornerRadius="8" Padding="12" Margin="0,12,0,0">
                         <StackPanel>
-                            <TextBlock Text="2 · La série de photos" FontSize="14" FontWeight="Bold" Margin="0,0,0,8" />
+                            <TextBlock Text="{md:Tr '2 · La série de photos'}" FontSize="14" FontWeight="Bold" Margin="0,0,0,8" />
 
                             <DockPanel>
                                 <TextBox DockPanel.Dock="Right" Width="90" Height="28" FontSize="14"
                                          VerticalContentAlignment="Center" TextAlignment="Center"
                                          Text="{Binding NbPhotosTexte, UpdateSourceTrigger=PropertyChanged}" />
                                 <StackPanel VerticalAlignment="Center">
-                                    <TextBlock FontSize="13" FontWeight="Bold" Text="Nombre de photos" />
+                                    <TextBlock FontSize="13" FontWeight="Bold" Text="{md:Tr 'Nombre de photos'}" />
                                     <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap"
-                                               Text="Plus il y en a, plus l'image finale sera propre" />
+                                               Text="{md:Tr 'Plus il y en a, plus l’image finale sera propre'}" />
                                 </StackPanel>
                             </DockPanel>
 
@@ -276,9 +277,9 @@
                                          VerticalContentAlignment="Center" TextAlignment="Center"
                                          Text="{Binding PoseSecondesTexte, UpdateSourceTrigger=PropertyChanged}" />
                                 <StackPanel VerticalAlignment="Center">
-                                    <TextBlock FontSize="13" FontWeight="Bold" Text="Temps de pose (secondes)" />
+                                    <TextBlock FontSize="13" FontWeight="Bold" Text="{md:Tr 'Temps de pose (secondes)'}" />
                                     <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap"
-                                               Text="30 s est un bon départ avec un suivi correct" />
+                                               Text="{md:Tr '30 s est un bon départ avec un suivi correct'}" />
                                 </StackPanel>
                             </DockPanel>
 
@@ -287,9 +288,9 @@
                                          VerticalContentAlignment="Center" TextAlignment="Center"
                                          Text="{Binding GainSerieTexte, UpdateSourceTrigger=PropertyChanged}" />
                                 <StackPanel VerticalAlignment="Center">
-                                    <TextBlock FontSize="13" FontWeight="Bold" Text="Gain / ISO" />
+                                    <TextBlock FontSize="13" FontWeight="Bold" Text="{md:Tr 'Gain / ISO'}" />
                                     <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap"
-                                               Text="Vide = garder le réglage actuel de la caméra" />
+                                               Text="{md:Tr 'Vide = garder le réglage actuel de la caméra'}" />
                                 </StackPanel>
                             </DockPanel>
 
@@ -300,9 +301,9 @@
                                           VerticalAlignment="Center" Margin="10,0,0,0" />
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock FontSize="13" FontWeight="Bold" TextWrapping="Wrap"
-                                               Text="Dithering (décaler un peu entre les photos)" />
+                                               Text="{md:Tr 'Dithering (décaler un peu entre les photos)'}" />
                                     <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap"
-                                               Text="Améliore l'empilement. Nécessite le guidage — ignoré sinon" />
+                                               Text="{md:Tr 'Améliore l’empilement. Nécessite le guidage — ignoré sinon'}" />
                                 </StackPanel>
                             </DockPanel>
 
@@ -311,9 +312,9 @@
                                           VerticalAlignment="Center" Margin="10,0,0,0" />
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock FontSize="13" FontWeight="Bold" TextWrapping="Wrap"
-                                               Text="Retournement au méridien automatique" />
+                                               Text="{md:Tr 'Retournement au méridien automatique'}" />
                                     <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap"
-                                               Text="Si la cible passe plein sud, la monture se retourne toute seule" />
+                                               Text="{md:Tr 'Si la cible passe plein sud, la monture se retourne toute seule'}" />
                                 </StackPanel>
                             </DockPanel>
 
@@ -322,9 +323,9 @@
                                           VerticalAlignment="Center" Margin="10,0,0,0" />
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock FontSize="13" FontWeight="Bold" TextWrapping="Wrap"
-                                               Text="Centrage précis au démarrage" />
+                                               Text="{md:Tr 'Centrage précis au démarrage'}" />
                                     <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap"
-                                               Text="La cible est recalée pile au centre (analyse d'image) avant la 1ʳᵉ photo — cible choisie et monture requises" />
+                                               Text="{md:Tr 'La cible est recalée pile au centre (analyse d’image) avant la 1ʳᵉ photo — cible choisie et monture requises'}" />
                                 </StackPanel>
                             </DockPanel>
 
@@ -333,29 +334,29 @@
                                           VerticalAlignment="Center" Margin="10,0,0,0" />
                                 <StackPanel VerticalAlignment="Center">
                                     <TextBlock FontSize="13" FontWeight="Bold" TextWrapping="Wrap"
-                                               Text="Darks à la fin de la série" />
+                                               Text="{md:Tr 'Darks à la fin de la série'}" />
                                     <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap"
-                                               Text="On vous demandera de couvrir le télescope, puis les images de calibration s'enchaînent toutes seules" />
+                                               Text="{md:Tr 'On vous demandera de couvrir le télescope, puis les images de calibration s’enchaînent toutes seules'}" />
                                 </StackPanel>
                             </DockPanel>
 
                             <!-- Section repliée : la nuit sans surveillance -->
                             <Expander Margin="0,14,0,0" FontSize="13">
                                 <Expander.Header>
-                                    <TextBlock Text="🌙 Laisser tourner sans surveiller" FontWeight="Bold" />
+                                    <TextBlock Text="{md:Tr '🌙 Laisser tourner sans surveiller'}" FontWeight="Bold" />
                                 </Expander.Header>
                                 <StackPanel Margin="0,10,0,0">
                                     <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap" Margin="0,0,0,6"
-                                               Text="Ces options ajoutent à votre série de vraies instructions du séquenceur de N.I.N.A. Elles servent surtout si vous partez dormir." />
+                                               Text="{md:Tr 'Ces options ajoutent à votre série de vraies instructions du séquenceur de N.I.N.A. Elles servent surtout si vous partez dormir.'}" />
 
                                     <DockPanel Margin="0,8,0,0">
                                         <CheckBox DockPanel.Dock="Right" IsChecked="{Binding ModeLectureActif}"
                                                   VerticalAlignment="Center" Margin="10,0,0,0" />
                                         <StackPanel VerticalAlignment="Center">
                                             <TextBlock FontSize="13" FontWeight="Bold" TextWrapping="Wrap"
-                                                       Text="Reposer le mode de lecture au départ" />
+                                                       Text="{md:Tr 'Reposer le mode de lecture au départ'}" />
                                             <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap"
-                                                       Text="N.I.N.A. ne l'envoie qu'à la connexion de la caméra. Si quelque chose l'a changé depuis, la nuit entière peut sortir en 8 bits sans le moindre message. Laissez coché." />
+                                                       Text="{md:Tr 'N.I.N.A. ne l’envoie qu’à la connexion de la caméra. Si quelque chose l’a changé depuis, la nuit entière peut sortir en 8 bits sans le moindre message. Laissez coché.'}" />
                                         </StackPanel>
                                     </DockPanel>
 
@@ -364,14 +365,14 @@
                                                   VerticalAlignment="Center" Margin="10,0,0,0" />
                                         <StackPanel VerticalAlignment="Center">
                                             <TextBlock FontSize="13" FontWeight="Bold" TextWrapping="Wrap"
-                                                       Text="Refroidir avant, réchauffer après" />
+                                                       Text="{md:Tr 'Refroidir avant, réchauffer après'}" />
                                             <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap"
-                                                       Text="Descente progressive sur 5 minutes, remontée idem à la fin. Décoché = vous le faites à la main, comme aujourd'hui." />
+                                                       Text="{md:Tr 'Descente progressive sur 5 minutes, remontée idem à la fin. Décoché = vous le faites à la main, comme aujourd’hui.'}" />
                                         </StackPanel>
                                     </DockPanel>
                                     <DockPanel Margin="20,6,0,0">
                                         <TextBox DockPanel.Dock="Right" Width="90" Text="{Binding TemperatureCibleTexte, UpdateSourceTrigger=PropertyChanged}" />
-                                        <TextBlock Text="Température visée (°C) — la même que vos darks" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                        <TextBlock Text="{md:Tr 'Température visée (°C) — la même que vos darks'}" VerticalAlignment="Center" TextWrapping="Wrap" />
                                     </DockPanel>
 
                                     <DockPanel Margin="0,10,0,0">
@@ -379,14 +380,14 @@
                                                   VerticalAlignment="Center" Margin="10,0,0,0" />
                                         <StackPanel VerticalAlignment="Center">
                                             <TextBlock FontSize="13" FontWeight="Bold" TextWrapping="Wrap"
-                                                       Text="Arrêter quand la cible descend trop bas" />
+                                                       Text="{md:Tr 'Arrêter quand la cible descend trop bas'}" />
                                             <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap"
-                                                       Text="Près de l'horizon, on photographie à travers beaucoup plus d'atmosphère : les images ne valent plus grand-chose." />
+                                                       Text="{md:Tr 'Près de l’horizon, on photographie à travers beaucoup plus d’atmosphère : les images ne valent plus grand-chose.'}" />
                                         </StackPanel>
                                     </DockPanel>
                                     <DockPanel Margin="20,6,0,0">
                                         <TextBox DockPanel.Dock="Right" Width="90" Text="{Binding AltitudeMiniTexte, UpdateSourceTrigger=PropertyChanged}" />
-                                        <TextBlock Text="Hauteur minimale (degrés)" VerticalAlignment="Center" />
+                                        <TextBlock Text="{md:Tr 'Hauteur minimale (degrés)'}" VerticalAlignment="Center" />
                                     </DockPanel>
 
                                     <DockPanel Margin="0,10,0,0">
@@ -394,22 +395,22 @@
                                                   VerticalAlignment="Center" Margin="10,0,0,0" />
                                         <StackPanel VerticalAlignment="Center">
                                             <TextBlock FontSize="13" FontWeight="Bold" TextWrapping="Wrap"
-                                                       Text="Recentrer si la monture dérive" />
+                                                       Text="{md:Tr 'Recentrer si la monture dérive'}" />
                                             <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap"
-                                                       Text="Sans autoguidage, la cible s'échappe lentement du cadre. N.I.N.A. mesure l'écart par analyse d'image et recentre au-delà du seuil." />
+                                                       Text="{md:Tr 'Sans autoguidage, la cible s’échappe lentement du cadre. N.I.N.A. mesure l’écart par analyse d’image et recentre au-delà du seuil.'}" />
                                         </StackPanel>
                                     </DockPanel>
                                     <DockPanel Margin="20,6,0,0">
                                         <TextBox DockPanel.Dock="Right" Width="90" Text="{Binding DeriveMaxTexte, UpdateSourceTrigger=PropertyChanged}" />
-                                        <TextBlock Text="Dérive tolérée (minutes d'arc)" VerticalAlignment="Center" />
+                                        <TextBlock Text="{md:Tr 'Dérive tolérée (minutes d’arc)'}" VerticalAlignment="Center" />
                                     </DockPanel>
                                     <DockPanel Margin="20,6,0,0">
                                         <TextBox DockPanel.Dock="Right" Width="90" Text="{Binding DeriveFrequenceTexte, UpdateSourceTrigger=PropertyChanged}" />
-                                        <TextBlock Text="Vérifier toutes les N photos (en parallèle, sans ralentir)" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                        <TextBlock Text="{md:Tr 'Vérifier toutes les N photos (en parallèle, sans ralentir)'}" VerticalAlignment="Center" TextWrapping="Wrap" />
                                     </DockPanel>
                                     <DockPanel Margin="20,6,0,0">
                                         <TextBox DockPanel.Dock="Right" Width="90" Text="{Binding DeriveAlerteTexte, UpdateSourceTrigger=PropertyChanged}" />
-                                        <TextBlock Text="Alerte « problème » au-delà de (minutes d'arc)" VerticalAlignment="Center" TextWrapping="Wrap" />
+                                        <TextBlock Text="{md:Tr 'Alerte « problème » au-delà de (minutes d’arc)'}" VerticalAlignment="Center" TextWrapping="Wrap" />
                                     </DockPanel>
 
                                     <DockPanel Margin="0,10,0,0">
@@ -417,9 +418,9 @@
                                                   VerticalAlignment="Center" Margin="10,0,0,0" />
                                         <StackPanel VerticalAlignment="Center">
                                             <TextBlock FontSize="13" FontWeight="Bold" TextWrapping="Wrap"
-                                                       Text="Parquer la monture à la fin" />
+                                                       Text="{md:Tr 'Parquer la monture à la fin'}" />
                                             <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap"
-                                                       Text="Elle se remet en position repos toute seule une fois la série terminée." />
+                                                       Text="{md:Tr 'Elle se remet en position repos toute seule une fois la série terminée.'}" />
                                         </StackPanel>
                                     </DockPanel>
                                 </StackPanel>
@@ -428,31 +429,31 @@
                             <!-- Section repliée : tous les réglages, pour qui veut aller plus loin -->
                             <Expander Margin="0,14,0,0" FontSize="13">
                                 <Expander.Header>
-                                    <TextBlock Text="🔧 Tous les réglages (au besoin)" FontWeight="Bold" />
+                                    <TextBlock Text="{md:Tr '🔧 Tous les réglages (au besoin)'}" FontWeight="Bold" />
                                 </Expander.Header>
                                 <StackPanel Margin="0,10,0,0">
                                     <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap" Margin="0,0,0,6"
-                                               Text="Laissez un champ vide pour garder le réglage habituel. Ces valeurs sont mémorisées." />
+                                               Text="{md:Tr 'Laissez un champ vide pour garder le réglage habituel. Ces valeurs sont mémorisées.'}" />
 
                                     <DockPanel Margin="0,6,0,0">
                                         <TextBox DockPanel.Dock="Right" Width="90" Text="{Binding OffsetSerieTexte, UpdateSourceTrigger=PropertyChanged}" />
-                                        <TextBlock Text="Offset de la caméra" VerticalAlignment="Center" />
+                                        <TextBlock Text="{md:Tr 'Offset de la caméra'}" VerticalAlignment="Center" />
                                     </DockPanel>
                                     <DockPanel Margin="0,6,0,0">
                                         <TextBox DockPanel.Dock="Right" Width="90" Text="{Binding BinningSerieTexte, UpdateSourceTrigger=PropertyChanged}" />
-                                        <TextBlock Text="Binning (1, 2, 3…)" VerticalAlignment="Center" />
+                                        <TextBlock Text="{md:Tr 'Binning (1, 2, 3…)'}" VerticalAlignment="Center" />
                                     </DockPanel>
                                     <DockPanel Margin="0,6,0,0">
                                         <TextBox DockPanel.Dock="Right" Width="90" Text="{Binding FiltreSerieTexte, UpdateSourceTrigger=PropertyChanged}" />
-                                        <TextBlock Text="Filtre (nom exact)" VerticalAlignment="Center" />
+                                        <TextBlock Text="{md:Tr 'Filtre (nom exact)'}" VerticalAlignment="Center" />
                                     </DockPanel>
                                     <DockPanel Margin="0,6,0,0">
                                         <TextBox DockPanel.Dock="Right" Width="90" Text="{Binding DitherFrequenceTexte, UpdateSourceTrigger=PropertyChanged}" />
-                                        <TextBlock Text="Dithering : toutes les X photos" VerticalAlignment="Center" />
+                                        <TextBlock Text="{md:Tr 'Dithering : toutes les X photos'}" VerticalAlignment="Center" />
                                     </DockPanel>
                                     <DockPanel Margin="0,6,0,0">
                                         <TextBox DockPanel.Dock="Right" Width="90" Text="{Binding NbDarksTexte, UpdateSourceTrigger=PropertyChanged}" />
-                                        <TextBlock Text="Nombre de darks" VerticalAlignment="Center" />
+                                        <TextBlock Text="{md:Tr 'Nombre de darks'}" VerticalAlignment="Center" />
                                     </DockPanel>
                                 </StackPanel>
                             </Expander>
@@ -468,35 +469,35 @@
                         <Expander FontSize="13">
                             <Expander.Header>
                                 <StackPanel>
-                                    <TextBlock Text="📱 Alertes sur le téléphone (en option)" FontSize="14" FontWeight="Bold" />
+                                    <TextBlock Text="{md:Tr '📱 Alertes sur le téléphone (en option)'}" FontSize="14" FontWeight="Bold" />
                                     <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap"
-                                               Text="À régler une seule fois : soyez prévenu au chaud — série lancée, photo douteuse, série terminée" />
+                                               Text="{md:Tr 'À régler une seule fois : soyez prévenu au chaud — série lancée, photo douteuse, série terminée'}" />
                                 </StackPanel>
                             </Expander.Header>
                             <StackPanel Margin="0,10,0,0">
                                 <TextBlock FontSize="12" TextWrapping="Wrap" Opacity="0.8"
-                                           Text="Une seule fois : installez l'application gratuite « ntfy » (Android ou iPhone), ouvrez-la, « Ajouter un abonnement », et tapez exactement le nom de canal ci-dessous. C'est tout." />
+                                           Text="{md:Tr 'Une seule fois : installez l’application gratuite « ntfy » (Android ou iPhone), ouvrez-la, « Ajouter un abonnement », et tapez exactement le nom de canal ci-dessous. C’est tout.'}" />
 
                                 <DockPanel Margin="0,10,0,0">
                                     <TextBox DockPanel.Dock="Right" Width="200" FontSize="12"
                                              Text="{Binding CanalNtfy, UpdateSourceTrigger=PropertyChanged}" />
-                                    <TextBlock Text="Nom du canal" VerticalAlignment="Center" FontSize="13" />
+                                    <TextBlock Text="{md:Tr 'Nom du canal'}" VerticalAlignment="Center" FontSize="13" />
                                 </DockPanel>
                                 <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap" Margin="0,4,0,0"
-                                           Text="Gardez ce nom pour vous : quiconque le connaît peut lire vos alertes (elles passent par le service public ntfy.sh)." />
+                                           Text="{md:Tr 'Gardez ce nom pour vous : quiconque le connaît peut lire vos alertes (elles passent par le service public ntfy.sh).'}" />
 
                                 <DockPanel Margin="0,10,0,0">
                                     <CheckBox DockPanel.Dock="Right" IsChecked="{Binding AlerteTelActive}"
                                               VerticalAlignment="Center" Margin="10,0,0,0" />
                                     <StackPanel VerticalAlignment="Center">
-                                        <TextBlock FontSize="13" FontWeight="Bold" Text="Activer les alertes" />
+                                        <TextBlock FontSize="13" FontWeight="Bold" Text="{md:Tr 'Activer les alertes'}" />
                                         <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap"
-                                                   Text="Envoyées seulement quand la situation change — pas à chaque photo" />
+                                                   Text="{md:Tr 'Envoyées seulement quand la situation change — pas à chaque photo'}" />
                                     </StackPanel>
                                 </DockPanel>
 
                                 <Button Command="{Binding TesterAlerteCommand}" Height="32" Margin="0,10,0,0"
-                                        FontSize="12" FontWeight="Bold" Content="📨 Envoyer une notification d'essai" />
+                                        FontSize="12" FontWeight="Bold" Content="{md:Tr '📨 Envoyer une notification d’essai'}" />
                                 <TextBlock Text="{Binding MessageAlerteTel}" FontSize="11" TextWrapping="Wrap"
                                            Margin="0,6,0,0" Opacity="0.8" />
                             </StackPanel>
@@ -506,7 +507,7 @@
                     <!-- (Les avertissements et le bouton LANCER sont dans le pied
                          de panneau, tout en haut de ce fichier.) -->
                     <TextBlock FontSize="11" Opacity="0.5" Margin="0,12,0,0" TextWrapping="Wrap"
-                               Text="Le bouton LANCER fabrique une vraie séquence dans le séquenceur avancé de N.I.N.A. et la lance : les photos sont enregistrées comme d'habitude, dans le dossier d'images de N.I.N.A." />
+                               Text="{md:Tr 'Le bouton LANCER fabrique une vraie séquence dans le séquenceur avancé de N.I.N.A. et la lance : les photos sont enregistrées comme d’habitude, dans le dossier d’images de N.I.N.A.'}" />
                 </StackPanel>
 
                 <!-- ═══════════ PHASE 2 : SÉRIE EN COURS (photos ou darks) ═══════════ -->
@@ -543,7 +544,7 @@
                         <Button Command="{Binding MoinsUnCommand}" Content="−1" Height="30" Margin="0,0,4,0" />
                         <Button Command="{Binding PlusUnCommand}" Content="+1" Height="30" Margin="0,0,4,0" />
                         <Button Command="{Binding PlusDixCommand}" Content="+10" Height="30" Margin="0,0,4,0" />
-                        <Button Command="{Binding FinirApresCommand}" Content="Finir après celle-ci" Height="30" FontSize="11" />
+                        <Button Command="{Binding FinirApresCommand}" Content="{md:Tr 'Finir après celle-ci'}" Height="30" FontSize="11" />
                     </UniformGrid>
 
                     <!-- Ce qui est actif pendant la série -->
@@ -553,7 +554,7 @@
                     <Border Background="#111111" CornerRadius="8" Margin="0,12,0,0"
                             Height="220" ClipToBounds="True">
                         <Grid>
-                            <TextBlock Text="En attente de la première photo…" FontSize="12" Opacity="0.5"
+                            <TextBlock Text="{md:Tr 'En attente de la première photo…'}" FontSize="12" Opacity="0.5"
                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
                             <Image Source="{Binding DerniereImage}" Stretch="Uniform" />
                         </Grid>
@@ -580,15 +581,15 @@
                     </Border>
 
                     <TextBlock TextWrapping="Wrap" FontSize="12" Margin="0,10,0,0" Opacity="0.7"
-                               Text="Vous pouvez laisser tourner : tout est automatique. Le verdict compare chaque photo aux meilleures de la série : au moindre doute (netteté en baisse, étoiles qui disparaissent), il passe à l'orange." />
+                               Text="{md:Tr 'Vous pouvez laisser tourner : tout est automatique. Le verdict compare chaque photo aux meilleures de la série : au moindre doute (netteté en baisse, étoiles qui disparaissent), il passe à l’orange.'}" />
 
                     <!-- (Le bouton ARRÊTER est dans le pied de panneau.) -->
                     <Button Command="{Binding VoirSequenceurCommand}" Height="30" Margin="0,12,0,0" FontSize="12"
-                            Content="Voir le détail dans le séquenceur avancé" />
+                            Content="{md:Tr 'Voir le détail dans le séquenceur avancé'}" />
 
                     <!-- Bilan provisoire à la demande, sans attendre la fin -->
                     <Button Command="{Binding GenererBilanCommand}" Height="30" Margin="0,6,0,0" FontSize="12"
-                            Content="📊 Générer le bilan provisoire (état actuel)" />
+                            Content="{md:Tr '📊 Générer le bilan provisoire (état actuel)'}" />
                     <TextBlock Text="{Binding MessageBilan}" FontSize="11" Opacity="0.7"
                                TextWrapping="Wrap" Margin="0,4,0,0" />
                 </StackPanel>
@@ -607,18 +608,18 @@
 
                     <Border Background="#22888888" CornerRadius="8" Padding="12" Margin="0,12,0,0">
                         <StackPanel>
-                            <TextBlock Text="🌡️ C'est quoi, les darks ?" FontSize="14" FontWeight="Bold" />
+                            <TextBlock Text="{md:Tr '🌡️ C’est quoi, les darks ?'}" FontSize="14" FontWeight="Bold" />
                             <TextBlock FontSize="12" TextWrapping="Wrap" Opacity="0.8" Margin="0,6,0,0"
-                                       Text="Des photos prises dans le noir complet, avec exactement les mêmes réglages que vos photos. Elles enregistrent le « bruit » propre à votre capteur, que le logiciel d'empilement (Siril, DeepSkyStacker…) soustraira ensuite de vos images. Résultat : un fond de ciel bien plus propre.&#10;&#10;1. Mettez le bouchon sur le télescope (ou couvrez-le complètement)&#10;2. Ne touchez à rien d'autre&#10;3. Cliquez sur le bouton — et retournez au chaud, le téléphone vous préviendra" />
+                                       Text="{md:Tr 'Des photos prises dans le noir complet, avec exactement les mêmes réglages que vos photos. Elles enregistrent le « bruit » propre à votre capteur, que le logiciel d’empilement (Siril, DeepSkyStacker…) soustraira ensuite de vos images. Résultat : un fond de ciel bien plus propre.&#10;&#10;1. Mettez le bouchon sur le télescope (ou couvrez-le complètement)&#10;2. Ne touchez à rien d’autre&#10;3. Cliquez sur le bouton — et retournez au chaud, le téléphone vous préviendra'}" />
                         </StackPanel>
                     </Border>
 
                     <Button Command="{Binding LancerDarksCommand}" Height="64" Margin="0,16,0,0"
                             Background="#2E7D32" Foreground="White" FontSize="18" FontWeight="Bold"
-                            Content="🌡️  TÉLESCOPE COUVERT — LANCER LES DARKS" />
+                            Content="{md:Tr '🌡️  TÉLESCOPE COUVERT — LANCER LES DARKS'}" />
 
                     <Button Command="{Binding PasserDarksCommand}" Height="34" Margin="0,8,0,0" FontSize="12"
-                            Content="Non merci — terminer sans darks" />
+                            Content="{md:Tr 'Non merci — terminer sans darks'}" />
                 </StackPanel>
 
                 <!-- ═══════════ PHASE 3 : BILAN ═══════════ -->
@@ -637,7 +638,7 @@
                     <TextBlock Text="{Binding DossierImagesTexte}" FontSize="11" Opacity="0.7"
                                TextWrapping="Wrap" Margin="0,8,0,0" />
                     <Button Command="{Binding OuvrirDossierCommand}" Height="30" Margin="0,4,0,0" FontSize="12"
-                            Content="📂 Ouvrir le dossier des photos" />
+                            Content="{md:Tr '📂 Ouvrir le dossier des photos'}" />
 
                     <!-- La dernière photo de la série, en souvenir -->
                     <Border Background="#111111" CornerRadius="8" Margin="0,12,0,0"
@@ -652,20 +653,20 @@
                     <!-- Le bilan de la nuit (caché si aucun rapport n'a pu être écrit) -->
                     <Button Command="{Binding OuvrirBilanCommand}" Height="44" Margin="0,12,0,0"
                             FontSize="14" FontWeight="Bold"
-                            Content="📊  Ouvrir le bilan de la nuit"
+                            Content="{md:Tr '📊  Ouvrir le bilan de la nuit'}"
                             Visibility="{Binding BilanDisponible, Converter={StaticResource BoolVersVisibiliteSeq}}" />
                     <TextBlock Text="{Binding BilanFichier}" FontSize="10" Opacity="0.5" TextWrapping="Wrap" Margin="0,4,0,0"
                                Visibility="{Binding BilanDisponible, Converter={StaticResource BoolVersVisibiliteSeq}}" />
 
                     <TextBlock TextWrapping="Wrap" FontSize="12" Margin="0,10,0,0" Opacity="0.7"
-                               Text="Prochaine étape : empilez vos photos avec un logiciel gratuit comme Siril ou DeepSkyStacker pour révéler votre image finale." />
+                               Text="{md:Tr 'Prochaine étape : empilez vos photos avec un logiciel gratuit comme Siril ou DeepSkyStacker pour révéler votre image finale.'}" />
 
                     <Button Command="{Binding NouvelleSerieCommand}" Height="48" Margin="0,14,0,0"
-                            FontSize="16" FontWeight="Bold" Content="↩  Préparer une nouvelle série" />
+                            FontSize="16" FontWeight="Bold" Content="{md:Tr '↩  Préparer une nouvelle série'}" />
 
                     <!-- Repartir d'une feuille blanche (cible, verdicts, bilan...) -->
                     <Button Command="{Binding NouvelleSessionCommand}" Height="30" Margin="0,8,0,0" FontSize="12"
-                            Content="🧹 Nouvelle session — tout remettre à zéro (réglages conservés)" />
+                            Content="{md:Tr '🧹 Nouvelle session — tout remettre à zéro (réglages conservés)'}" />
                 </StackPanel>
 
             </StackPanel>
