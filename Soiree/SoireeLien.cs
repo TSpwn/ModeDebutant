@@ -152,6 +152,8 @@ namespace ModeDebutant.Soiree {
                 var principale = Application.Current?.MainWindow;
                 if (principale == null) { return; }
                 if (principale.WindowState == WindowState.Minimized) { principale.WindowState = WindowState.Normal; }
+                // Départ voulu : « Ma soirée » ne doit pas reprendre la main aussitôt
+                SoireeFenetre.LaisserPasser();
                 principale.Activate();
             } catch (Exception ex) { Logger.Error(ex); }
         }

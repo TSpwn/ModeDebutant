@@ -40,11 +40,14 @@ namespace ModeDebutant.Soiree {
     /// <summary>
     /// Le « cerveau » de la fenêtre « Ma soirée ».
     ///
-    /// Il ne pilote RIEN lui-même : il regarde, une fois par seconde, où en
-    /// sont le matériel et les deux panneaux, et en déduit l'étape du
-    /// moment. Les vrais boutons (lancer l'alignement, lancer la série)
-    /// restent dans les panneaux, avec tous leurs garde-fous ; ici on vous
-    /// y emmène.
+    /// Il regarde, une fois par seconde, où en sont le matériel et les deux
+    /// panneaux, et en déduit l'étape du moment.
+    ///
+    /// Il ne contient AUCUNE mécanique d'astronomie : ses boutons appuient
+    /// simplement sur ceux des deux panneaux (leurs commandes), qui gardent
+    /// tous leurs garde-fous. On peut donc tout faire d'ici sans quitter
+    /// la fenêtre ; les panneaux de N.I.N.A. restent là pour les réglages
+    /// avancés (un lien y mène à chaque étape).
     /// </summary>
     public class SoireeVM : BaseINPC {
 
@@ -80,8 +83,9 @@ namespace ModeDebutant.Soiree {
             this.monture = monture;
             this.profil = profil;
 
-            Action1Command = new CommandeAsync(Action1);
-            Action2Command = new CommandeSimple(Action2);
+            Action1Command = new CommandeSimple(() => Appuyer(action1));
+            Action2Command = new CommandeSimple(() => Appuyer(action2));
+            LienNinaCommand = new CommandeSimple(() => actionLien?.Invoke());
             PasserCommand = new CommandeSimple(Passer);
             ChoisirEtapeCommand = new CommandeParametre(ChoisirEtape);
             SuivreCommand = new CommandeSimple(() => { etapeChoisie = 0; Rafraichir(); });
@@ -118,12 +122,35 @@ namespace ModeDebutant.Soiree {
         public bool Bouton2Visible => !string.IsNullOrEmpty(Bouton2Texte);
         public string PasserTexte { get; private set; } = "";
         public bool PasserVisible => !string.IsNullOrEmpty(PasserTexte);
+        /// <summary>Le petit lien « voir / régler dans N.I.N.A. » de l'étape.</summary>
+        public string LienNinaTexte { get; private set; } = "";
+        public bool LienNinaVisible => !string.IsNullOrEmpty(LienNinaTexte);
+        /// <summary>Ce qui bloque, en orange (vide = rien).</summary>
+        public string HeroAlerte { get; private set; } = "";
+        public bool HeroAlerteVisible => !string.IsNullOrEmpty(HeroAlerte);
 
+        // Une seule de ces zones est visible à la fois, au centre
         public bool MontrerConnexion { get; private set; }
+        /// <summary>Étape 2, avant de commencer : la durée des photos de réglage.</summary>
+        public bool MontrerPoseReglage { get; private set; }
         public bool MontrerNettete { get; private set; }
         public bool MontrerAlignement { get; private set; }
+        /// <summary>L'erreur et les vis à tourner : seulement une fois la mesure faite.</summary>
+        public bool MontrerConsignes { get; private set; }
+        /// <summary>Étape 4 : chercher une cible, la choisir, pointer.</summary>
+        public bool MontrerCible { get; private set; }
+        /// <summary>Étape 5, avant de lancer : nombre de photos et temps de pose.</summary>
+        public bool MontrerReglagesSerie { get; private set; }
         public bool MontrerSerie { get; private set; }
         public bool MontrerBilan { get; private set; }
+
+        // Textes des panneaux, débarrassés de leurs émojis
+        public string ReglageInfo { get; private set; } = "";
+        public string FraicheurAlignement { get; private set; } = "";
+        public string EtoilesAlignement { get; private set; } = "";
+        public string MessageCibleTexte { get; private set; } = "";
+        public Brush CouleurMessageCible { get; private set; } = Gris;
+        public string DureeSerieTexte { get; private set; } = "";
 
         public string CameraTexte { get; private set; } = "";
         public bool CameraOk { get; private set; }
@@ -161,6 +188,7 @@ namespace ModeDebutant.Soiree {
 
         public ICommand Action1Command { get; }
         public ICommand Action2Command { get; }
+        public ICommand LienNinaCommand { get; }
         public ICommand PasserCommand { get; }
         public ICommand ChoisirEtapeCommand { get; }
         public ICommand SuivreCommand { get; }
@@ -216,12 +244,27 @@ namespace ModeDebutant.Soiree {
             bool serie = seq.EnCours && !seq.DarksEnCours;
             bool darks = seq.EnCours && seq.DarksEnCours;
 
+            // Un pointage vient-il de se terminer ? S'il a réussi (message
+            // qui commence par ✅), on retient sur QUELLE cible.
+            if (seq.PointageEnCours) { pointageVu = true; }
+            else if (pointageVu) {
+                pointageVu = false;
+                ciblePointee = (seq.MessageCible ?? "").StartsWith("\u2705") ? seq.CibleChoisie : null;
+            }
+            var cible = seq.CibleChoisie;
+            if (cible == null) { cibleValidee = null; ciblePointee = null; }
+
             // Ce qui est FAIT, d'après l'état réel
             var fait = new bool[8];
             fait[1] = cam.Connected && mont.Connected;
             fait[2] = CeSoir(al.MiseAuPointFaiteLe);
             fait[3] = CeSoir(al.AlignementTermineLe) && al.AlignementReussi;
-            fait[4] = seq.CibleEstChoisie;
+            // Choisir une ligne dans la liste ne suffit pas : l'étape n'est
+            // faite que quand vous cliquez sur « Continuer » (sinon la fenêtre
+            // filerait à l'étape 5 avant que vous ayez pu pointer). Une série
+            // lancée avec une cible vaut confirmation.
+            if (cible != null && !seq.EnPreparation) { cibleValidee = cible; }
+            fait[4] = cible != null && ReferenceEquals(cible, cibleValidee);
             fait[5] = darks || seq.EnAttenteDarks || seq.EstTerminee;
             fait[6] = seq.EstTerminee;
 
@@ -255,7 +298,9 @@ namespace ModeDebutant.Soiree {
                 : fait[3] ? "réussi — erreur " + Nombre(al.ErreurFinaleAlignement, "0") + "′"
                 : CeSoir(al.AlignementTermineLe) ? "à reprendre — erreur " + Nombre(al.ErreurFinaleAlignement, "0") + "′"
                 : passees.Contains(3) ? "passé ce soir" : "pour des étoiles rondes";
-            details[4] = fait[4] ? seq.CibleChoisie.Nom
+            details[4] = seq.PointageEnCours ? "pointage en cours…"
+                : fait[4] ? cible.Nom
+                : cible != null ? cible.Nom + " — à confirmer"
                 : passees.Contains(4) ? "là où pointe déjà le télescope" : "facultatif";
             details[5] = serie ? seq.PhotosFaites + " / " + seq.NbPhotosTotal + " photos"
                 : fait[5] ? "photos terminées"
@@ -302,12 +347,27 @@ namespace ModeDebutant.Soiree {
             Poser(nameof(CompteurTexte), CompteurTexte, seq.PhotosFaites + " / " + seq.NbPhotosTotal, v => CompteurTexte = v);
             Poser(nameof(CompteurLegende), CompteurLegende, darks ? "darks pris" : "photos prises", v => CompteurLegende = v);
 
+            // ---- Les textes des panneaux, sans leurs émojis ----
+            Poser(nameof(ReglageInfo), ReglageInfo, Nettoyer(al.ReglageInfoTexte), v => ReglageInfo = v);
+            Poser(nameof(FraicheurAlignement), FraicheurAlignement, Nettoyer(al.FraicheurTexte), v => FraicheurAlignement = v);
+            Poser(nameof(EtoilesAlignement), EtoilesAlignement, Nettoyer(al.NbEtoilesTexte), v => EtoilesAlignement = v);
+            string message = seq.MessageCible ?? "";
+            Poser(nameof(MessageCibleTexte), MessageCibleTexte, Nettoyer(message), v => MessageCibleTexte = v);
+            Poser(nameof(CouleurMessageCible), CouleurMessageCible,
+                message.StartsWith("\u2705") ? Vert : (message.StartsWith("\u274c") || message.StartsWith("\u26a0")) ? Orange : Gris,
+                v => CouleurMessageCible = v);
+            Poser(nameof(DureeSerieTexte), DureeSerieTexte, seq.DureeEstimeeTexte ?? "", v => DureeSerieTexte = v);
+
             // ---- Le centre ----
             ConstruireHero(affichee, moment, fait, serie, darks);
 
             Poser(nameof(MontrerConnexion), MontrerConnexion, affichee == 1, v => MontrerConnexion = v);
+            Poser(nameof(MontrerPoseReglage), MontrerPoseReglage, affichee == 2 && al.EnAttente, v => MontrerPoseReglage = v);
             Poser(nameof(MontrerNettete), MontrerNettete, affichee == 2 && al.EnReglage, v => MontrerNettete = v);
             Poser(nameof(MontrerAlignement), MontrerAlignement, affichee == 3 && (al.EnMesure || al.EnAjustement), v => MontrerAlignement = v);
+            Poser(nameof(MontrerConsignes), MontrerConsignes, al.EnAjustement, v => MontrerConsignes = v);
+            Poser(nameof(MontrerCible), MontrerCible, affichee == 4 && seq.EnPreparation, v => MontrerCible = v);
+            Poser(nameof(MontrerReglagesSerie), MontrerReglagesSerie, affichee == 5 && seq.EnPreparation, v => MontrerReglagesSerie = v);
             Poser(nameof(MontrerSerie), MontrerSerie, (affichee == 5 && serie) || (affichee == 6 && darks), v => MontrerSerie = v);
             Poser(nameof(MontrerBilan), MontrerBilan, affichee == 6 && seq.EstTerminee, v => MontrerBilan = v);
 
@@ -333,11 +393,18 @@ namespace ModeDebutant.Soiree {
             Poser(nameof(CouleurResume), CouleurResume, couleur, v => CouleurResume = v);
         }
 
-        /// <summary>Le grand panneau central : titre, explication, boutons.</summary>
+        /// <summary>
+        /// Le grand panneau central : titre, explication, boutons.
+        ///
+        /// Chaque bouton reçoit ici son texte ET son action, ensemble : ainsi
+        /// un clic fait toujours ce qui est écrit dessus, même si l'état a
+        /// changé une demi-seconde avant.
+        /// </summary>
         private void ConstruireHero(int n, int moment, bool[] fait, bool serie, bool darks) {
             var al = Alignement;
             var seq = Sequenceur;
-            string titre = Etapes[n - 1].Titre, texte = "", etat = "", b1 = "", b2 = "", passer = "";
+            string titre = Etapes[n - 1].Titre, texte = "", etat = "", b1 = "", b2 = "", passer = "", lien = "", alerte = "";
+            Action a1 = null, a2 = null, aLien = null;
             Brush couleur = Gris;
 
             switch (n) {
@@ -345,43 +412,112 @@ namespace ModeDebutant.Soiree {
                     if (fait[1]) {
                         texte = "La caméra et la monture répondent. Rien d'autre à faire ici.";
                         etat = "✓ Tout est connecté"; couleur = Vert;
+                        echecConnexion = "";
+                    } else if (connexionEnCours) {
+                        texte = "N.I.N.A. interroge le matériel enregistré dans votre profil. Comptez quelques secondes par appareil.";
+                        etat = "Connexion en cours…"; couleur = Turquoise;
                     } else {
-                        texte = "Branchez la caméra et la monture (câbles USB et alimentations), puis connectez-les à N.I.N.A. "
-                            + "Le bouton ci-dessous connecte le matériel enregistré dans votre profil.";
+                        texte = "Branchez la caméra et la monture (câbles USB et alimentations), puis cliquez : le bouton connecte, "
+                            + "sans quitter cette fenêtre, le matériel enregistré dans votre profil N.I.N.A.";
                         etat = "À faire maintenant"; couleur = Turquoise;
-                        b1 = "Connecter ma caméra et ma monture";
+                        b1 = CameraOk ? "Connecter ma monture" : MontureOk ? "Connecter ma caméra" : "Connecter ma caméra et ma monture";
+                        a1 = () => { _ = Connecter(); };
+                        alerte = echecConnexion;
                     }
-                    b2 = "Ouvrir l'onglet Équipement";
+                    lien = "Changer d'appareil, déconnecter : onglet Équipement de N.I.N.A.";
+                    aLien = () => SoireeLien.VersOnglet(ApplicationTab.EQUIPMENT);
                     break;
 
                 case 2:
                     texte = "Sans étoiles nettes, ni l'alignement ni les photos ne fonctionnent. Visez une étoile bien visible, "
                         + "lancez le réglage, puis tournez doucement la bague de mise au point : le chiffre doit descendre le plus bas possible.";
-                    if (al.EnReglage) { etat = "Réglage en cours — tournez la bague entre deux photos"; couleur = Turquoise; b1 = "Voir le réglage dans N.I.N.A."; }
-                    else if (fait[2]) { etat = "✓ Faite ce soir — meilleure netteté " + Nombre(al.MeilleurHfrMiseAuPoint, "0.00"); couleur = Vert; b1 = "Refaire la mise au point"; }
-                    else { etat = moment == 2 ? "À faire maintenant" : "Pas encore faite ce soir"; couleur = moment == 2 ? Turquoise : Gris; b1 = "Ouvrir la mise au point"; }
-                    if (!fait[2] && !al.EnReglage && !passees.Contains(2)) { passer = "Les étoiles sont déjà nettes — passer cette étape"; }
+                    if (al.EnReglage) {
+                        texte = "Tournez doucement la bague de mise au point, puis attendez la photo suivante : le chiffre doit descendre le plus bas possible.";
+                        etat = "Réglage en cours — tournez la bague entre deux photos"; couleur = Turquoise;
+                        b1 = "J'ai fini : arrêter le réglage";
+                        a1 = () => al.ArreterReglageCommand.Execute(null);
+                    } else if (!al.EnAttente) {
+                        etat = "L'alignement (étape 3) est en cours : terminez-le d'abord"; couleur = Gris;
+                    } else {
+                        if (fait[2]) { etat = "✓ Faite ce soir — meilleure netteté " + Nombre(al.MeilleurHfrMiseAuPoint, "0.00"); couleur = Vert; b1 = "Refaire la mise au point"; }
+                        else { etat = moment == 2 ? "À faire maintenant" : "Pas encore faite ce soir"; couleur = moment == 2 ? Turquoise : Gris; b1 = "Commencer le réglage"; }
+                        // OngletIndex : le panneau de N.I.N.A. montre le même onglet, si vous y jetez un œil
+                        a1 = () => { al.OngletIndex = 1; al.CommencerReglageCommand.Execute(null); };
+                    }
+                    if (!fait[2] && al.EnAttente && !passees.Contains(2)) { passer = "Les étoiles sont déjà nettes — passer cette étape"; }
+                    lien = "Voir ce réglage dans le panneau de N.I.N.A.";
+                    aLien = () => { al.OngletIndex = 1; SoireeLien.VersPanneau(al); };
+                    alerte = Nettoyer(al.Avertissement);
                     break;
 
                 case 3:
                     texte = "La monture doit tourner exactement autour du même axe que la Terre : sinon les étoiles s'étirent en traits. "
-                        + "Le panneau mesure l'erreur en trois photos, puis vous dit quelle vis tourner, et dans quel sens.";
-                    if (al.EnMesure) { etat = "Mesure en cours — ne touchez à rien"; couleur = Turquoise; b1 = "Voir l'alignement dans N.I.N.A."; }
-                    else if (al.EnAjustement) { etat = "À vous : tournez les vis en suivant les flèches"; couleur = Turquoise; b1 = "Voir l'alignement dans N.I.N.A."; }
-                    else if (fait[3]) { etat = "✓ Réussi ce soir — erreur restante " + Nombre(al.ErreurFinaleAlignement, "0") + "′"; couleur = Vert; b1 = "Refaire l'alignement"; }
-                    else if (CeSoir(al.AlignementTermineLe)) { etat = "⚠ Arrêté à " + Nombre(al.ErreurFinaleAlignement, "0") + "′ — au-dessus de la précision visée"; couleur = Orange; b1 = "Reprendre l'alignement"; }
-                    else { etat = moment == 3 ? "À faire maintenant — comptez 5 à 10 minutes" : "Pas encore fait ce soir"; couleur = moment == 3 ? Turquoise : Gris; b1 = "Ouvrir l'alignement"; }
-                    if (!fait[3] && !al.EnMesure && !al.EnAjustement && !passees.Contains(3)) { passer = "La monture n'a pas bougé depuis le dernier alignement — passer"; }
+                        + "L'erreur est mesurée en trois photos, puis on vous dit quelle vis tourner, et dans quel sens.";
+                    if (al.EnMesure) {
+                        texte = "Trois photos, à trois endroits du ciel : la monture se déplace toute seule entre chacune. Le résultat s'affiche ici.";
+                        etat = "Mesure en cours — ne touchez à rien"; couleur = Turquoise;
+                        // « Annuler » : le même mot que dans les messages du panneau
+                        b2 = "Annuler l'alignement";
+                        a2 = () => al.ArreterCommand.Execute(null);
+                    } else if (al.EnAjustement) {
+                        texte = "Tournez une vis à la fois, un peu, puis attendez le chiffre suivant : l'erreur doit descendre.";
+                        etat = "À vous : tournez les vis en suivant les flèches"; couleur = Turquoise;
+                        // Le panneau change le texte de son bouton quand TPPA confirme la réussite
+                        b1 = (al.TexteBoutonTerminer ?? "").Contains("RÉUSSI") ? "Terminer — alignement réussi" : "J'ai fini : terminer l'alignement";
+                        a1 = () => al.ArreterCommand.Execute(null);
+                    } else if (al.EnReglage) {
+                        etat = "La mise au point (étape 2) est en cours : terminez-la d'abord"; couleur = Gris;
+                    } else {
+                        if (fait[3]) { etat = "✓ Réussi ce soir — erreur restante " + Nombre(al.ErreurFinaleAlignement, "0") + "′"; couleur = Vert; b1 = "Refaire l'alignement"; }
+                        else if (CeSoir(al.AlignementTermineLe)) { etat = "⚠ Arrêté à " + Nombre(al.ErreurFinaleAlignement, "0") + "′ — au-dessus de la précision visée"; couleur = Orange; b1 = "Reprendre l'alignement"; }
+                        else { etat = moment == 3 ? "À faire maintenant — comptez 5 à 10 minutes" : "Pas encore fait ce soir"; couleur = moment == 3 ? Turquoise : Gris; b1 = "Démarrer l'alignement"; }
+                        a1 = () => { al.OngletIndex = 2; al.DemarrerCommand.Execute(null); };
+                    }
+                    if (!fait[3] && al.EnAttente && !passees.Contains(3)) { passer = "La monture n'a pas bougé depuis le dernier alignement — passer"; }
+                    lien = "Options (monture GoTo, précision visée…) : panneau dans N.I.N.A.";
+                    aLien = () => { al.OngletIndex = 2; SoireeLien.VersPanneau(al); };
+                    alerte = al.TppaAbsent
+                        ? "Le plugin « Three Point Polar Alignment » n'est pas installé dans N.I.N.A. : l'alignement ne peut pas démarrer. Le panneau de N.I.N.A. explique comment l'installer."
+                        : Nettoyer(al.Avertissement);
                     break;
 
-                case 4:
-                    texte = "Tapez un nom (M31, M42…) ou demandez des idées : le séquenceur propose les cibles visibles ce soir depuis chez vous, "
-                        + "puis pointe le télescope dessus et vérifie par une photo qu'il vise juste.";
-                    if (seq.PointageEnCours) { etat = "Pointage en cours — le télescope bouge"; couleur = Turquoise; b1 = "Voir le pointage dans N.I.N.A."; }
-                    else if (fait[4]) { etat = "✓ Cible choisie : " + seq.CibleChoisie.Nom; couleur = Vert; b1 = "Changer de cible"; }
-                    else { etat = moment == 4 ? "À faire maintenant" : "Aucune cible choisie"; couleur = moment == 4 ? Turquoise : Gris; b1 = "Choisir ma cible"; }
-                    if (!fait[4] && !passees.Contains(4)) { passer = "Photographier là où pointe déjà le télescope — passer"; }
+                case 4: {
+                    var cible = seq.CibleChoisie;
+                    texte = "Tapez un nom (M31, M42…) ou demandez des idées pour ce soir. "
+                        + "Le pointage déplace le télescope, puis vérifie par une photo qu'il vise juste.";
+                    // Une fois la liste affichée, l'explication laisse sa place aux résultats
+                    if (seq.Resultats.Count > 0) { texte = "Cliquez sur une cible dans la liste, puis pointez le télescope dessus."; }
+                    Action valider = () => { cibleValidee = Sequenceur.CibleChoisie; etapeChoisie = 0; };
+                    if (!seq.EnPreparation) {
+                        texte = "La cible se choisit avant de lancer la série.";
+                        etat = cible != null ? "✓ Cible de la série : " + cible.Nom : "Série lancée là où pointait le télescope";
+                        couleur = cible != null ? Vert : Gris;
+                    } else if (seq.PointageEnCours) {
+                        etat = "Pointage en cours — le télescope bouge"; couleur = Turquoise;
+                        b2 = "Annuler le pointage";
+                        a2 = () => seq.AnnulerPointageCommand.Execute(null);
+                    } else if (cible == null) {
+                        etat = moment == 4 ? "À faire maintenant" : "Aucune cible choisie"; couleur = moment == 4 ? Turquoise : Gris;
+                    } else if (ReferenceEquals(cible, ciblePointee)) {
+                        etat = "✓ Télescope pointé sur " + cible.Nom; couleur = Vert;
+                        if (!fait[4]) { b1 = "Continuer vers la série"; a1 = valider; }
+                        b2 = "Pointer à nouveau";
+                        a2 = () => seq.PointerCommand.Execute(null);
+                    } else {
+                        etat = (fait[4] ? "✓ Cible retenue : " : "Cible choisie : ") + cible.Nom; couleur = fait[4] ? Vert : Turquoise;
+                        b1 = "Pointer le télescope";
+                        a1 = () => seq.PointerCommand.Execute(null);
+                        // Sans pointage maintenant, la série centrera elle-même la cible à son départ
+                        if (!fait[4]) { b2 = "Continuer sans pointer"; a2 = valider; }
+                    }
+                    if (seq.EnPreparation && !seq.PointageEnCours) {
+                        if (cible != null) { passer = "Finalement, pas de cible : photographier là où pointe déjà le télescope"; }
+                        else if (!passees.Contains(4)) { passer = "Photographier là où pointe déjà le télescope — passer"; }
+                    }
+                    lien = "Fenêtre de ciel et autres options : panneau dans N.I.N.A.";
+                    aLien = () => SoireeLien.VersPanneau(seq);
                     break;
+                }
 
                 case 5:
                     if (serie) {
@@ -389,18 +525,26 @@ namespace ModeDebutant.Soiree {
                         texte = "Tout est automatique : vous pouvez rentrer au chaud. Si quelque chose cloche, c'est écrit ici "
                             + "(et sur votre téléphone si l'alerte est activée).";
                         etat = seq.TempsRestantTexte; couleur = Turquoise;
-                        b1 = "Voir la série dans N.I.N.A.";
+                        b2 = TexteArret(seq, "Arrêter la série");
+                        a2 = () => seq.ArreterCommand.Execute(null);
+                        lien = "Ajouter des photos, voir le détail : panneau dans N.I.N.A.";
                     } else if (fait[5]) {
                         texte = "Les photos de cette série sont sur le disque.";
                         etat = "✓ Photos terminées"; couleur = Vert;
-                        b1 = "Voir dans N.I.N.A.";
+                        lien = "Voir le panneau dans N.I.N.A.";
                     } else {
-                        texte = "Dernière vérification du nombre de photos et du temps de pose, puis le gros bouton vert du séquenceur. "
-                            + "Prévu pour l'instant : " + seq.NbPhotosTexte + " photos de " + seq.PoseSecondesTexte + " s. " + seq.DureeEstimeeTexte;
+                        texte = "Vérifiez le nombre de photos et le temps de pose, puis lancez : la série se déroule toute seule. "
+                            + (seq.CibleChoisie != null ? "Cible : " + seq.CibleChoisie.Nom + "." : "Sans cible choisie : là où pointe déjà le télescope.");
                         etat = moment == 5 ? "Tout est prêt : c'est le moment" : "Après les étapes précédentes";
                         couleur = moment == 5 ? Turquoise : Gris;
-                        b1 = "Aller lancer la série";
+                        // Des avertissements attendent ? Le panneau demande un second clic pour confirmer
+                        b1 = (seq.TexteBoutonGo ?? "").Contains("QUAND MÊME") ? "Lancer quand même" : "Lancer la série";
+                        a1 = () => seq.DemarrerCommand.Execute(null);
+                        // Le panneau cite son propre bouton, en capitales : ici il s'appelle autrement
+                        alerte = Nettoyer(seq.Avertissement).Replace("LANCER QUAND MÊME", "Lancer quand même");
+                        lien = "Tous les réglages (gain, darks, dithering…) : panneau dans N.I.N.A.";
                     }
+                    aLien = () => SoireeLien.VersPanneau(seq);
                     break;
 
                 default:
@@ -409,27 +553,40 @@ namespace ModeDebutant.Soiree {
                         texte = "Pour ranger : parquez la monture, déconnectez le matériel dans l'onglet Équipement, remettez le bouchon, "
                             + "puis coupez les alimentations. Le bilan résume la nuit et explique comment assembler les photos.";
                         etat = SansPicto(seq.TitreBilan); couleur = seq.CouleurBilan ?? Vert;
-                        b1 = seq.BilanDisponible ? "Ouvrir le bilan de la nuit" : "Voir dans N.I.N.A.";
+                        if (seq.BilanDisponible) { b1 = "Ouvrir le bilan de la nuit"; a1 = () => seq.OuvrirBilanCommand.Execute(null); }
                         b2 = "Ouvrir le dossier des photos";
+                        a2 = () => seq.OuvrirDossierCommand.Execute(null);
                         passer = "Il reste du temps ? Préparer une autre série ce soir";
                     } else if (darks) {
                         titre = "Les darks sont en cours";
                         texte = "Le télescope est couvert : la caméra enregistre son propre « bruit », que le logiciel d'assemblage "
                             + "retirera de vos photos. Ne touchez à rien, c'est automatique.";
                         etat = seq.TempsRestantTexte; couleur = Turquoise;
-                        b1 = "Voir les darks dans N.I.N.A.";
+                        b2 = TexteArret(seq, "Arrêter les darks");
+                        a2 = () => seq.ArreterCommand.Execute(null);
                     } else if (seq.EnAttenteDarks) {
                         texte = "Les photos sont faites. Avant de ranger : mettez le bouchon sur le télescope, puis lancez les darks "
                             + "(des photos dans le noir, avec les mêmes réglages). Ils rendent l'image finale bien plus propre.";
                         etat = "À vous : couvrez le télescope"; couleur = Turquoise;
-                        b1 = "Aller lancer les darks";
+                        b1 = "Télescope couvert : lancer les darks";
+                        a1 = () => seq.LancerDarksCommand.Execute(null);
+                        b2 = "Terminer sans darks";
+                        a2 = () => seq.PasserDarksCommand.Execute(null);
+                        // Le panneau écrit là son refus (« la caméra n'est plus connectée »)
+                        if ((seq.AttenteDarksTexte ?? "").StartsWith("\u26a0")) { alerte = Nettoyer(seq.AttenteDarksTexte); }
                     } else {
                         texte = "Après la dernière photo : les darks (télescope couvert), puis le rangement. "
                             + "Cette étape s'ouvrira toute seule à la fin de la série.";
                         etat = "Après la série"; couleur = Gris;
                     }
+                    lien = "Voir le panneau dans N.I.N.A.";
+                    aLien = () => SoireeLien.VersPanneau(seq);
                     break;
             }
+
+            action1 = a1;
+            action2 = a2;
+            actionLien = aLien;
 
             Poser(nameof(HeroNumero), HeroNumero, "ÉTAPE " + n + " SUR 6", v => HeroNumero = v);
             Poser(nameof(HeroChiffre), HeroChiffre, n.ToString(), v => HeroChiffre = v);
@@ -440,6 +597,14 @@ namespace ModeDebutant.Soiree {
             if (Bouton1Texte != b1) { Bouton1Texte = b1; RaisePropertyChanged(nameof(Bouton1Texte)); RaisePropertyChanged(nameof(Bouton1Visible)); }
             if (Bouton2Texte != b2) { Bouton2Texte = b2; RaisePropertyChanged(nameof(Bouton2Texte)); RaisePropertyChanged(nameof(Bouton2Visible)); }
             if (PasserTexte != passer) { PasserTexte = passer; RaisePropertyChanged(nameof(PasserTexte)); RaisePropertyChanged(nameof(PasserVisible)); }
+            if (LienNinaTexte != lien) { LienNinaTexte = lien; RaisePropertyChanged(nameof(LienNinaTexte)); RaisePropertyChanged(nameof(LienNinaVisible)); }
+            alerte = alerte ?? "";
+            if (HeroAlerte != alerte) { HeroAlerte = alerte; RaisePropertyChanged(nameof(HeroAlerte)); RaisePropertyChanged(nameof(HeroAlerteVisible)); }
+        }
+
+        /// <summary>Le bouton d'arrêt : « Arrêt en cours… » une fois cliqué (le panneau le sait).</summary>
+        private static string TexteArret(SequenceurDockableVM seq, string normal) {
+            return (seq.TexteBoutonArret ?? "").Contains("Arrêt en cours") ? "Arrêt en cours…" : normal;
         }
 
         /// <summary>Ne réveille l'écran que si la valeur a vraiment changé.</summary>
@@ -460,6 +625,26 @@ namespace ModeDebutant.Soiree {
             return texte.Substring(i);
         }
 
+        /// <summary>
+        /// Retire TOUS les émojis d'un texte des panneaux (ils s'affichent en
+        /// carrés vides ici), en gardant ⚠ et les flèches ; ✅ devient ✓.
+        /// </summary>
+        private static string Nettoyer(string texte) {
+            if (string.IsNullOrEmpty(texte)) { return ""; }
+            var propre = new System.Text.StringBuilder(texte.Length);
+            foreach (char c in texte) {
+                if (c == '\u2705') { propre.Append('\u2713'); continue; }
+                if (c == '\u274c') { propre.Append('\u2717'); continue; }
+                if (c == '\u26a0' || c == '\u2713' || c == '\u2717') { propre.Append(c); continue; }
+                if (char.IsSurrogate(c) || c == '\ufe0f' || c == '\u200d') { continue; }       // émojis récents
+                if ((c >= '\u2300' && c <= '\u23ff') || (c >= '\u2600' && c <= '\u27bf')      // sabliers, pictos
+                    || (c >= '\u2b00' && c <= '\u2bff')) { continue; }                         // étoile jaune
+                propre.Append(c);
+            }
+            // Un émoji retiré en tête de ligne laisse une espace : on la retire aussi
+            return string.Join("\n", propre.ToString().Split('\n').Select(l => l.Trim())).Trim();
+        }
+
         private static string Nombre(double valeur, string format) {
             return double.IsNaN(valeur) ? "—" : valeur.ToString(format, Francais);
         }
@@ -468,42 +653,59 @@ namespace ModeDebutant.Soiree {
         // Les boutons
         // ------------------------------------------------------------------
 
-        private bool connexionEnCours;
+        // Ce que font les deux boutons et le lien de l'étape affichée
+        // (posés par ConstruireHero, en même temps que leur texte)
+        private Action action1, action2, actionLien;
 
-        private async Task Action1() {
-            var al = Alignement;
-            var seq = Sequenceur;
-            switch (EtapeAffichee) {
-                case 1:
-                    // On montre l'onglet Équipement : si N.I.N.A. pose une
-                    // question (synchroniser la position ?), elle se voit.
-                    SoireeLien.VersOnglet(ApplicationTab.EQUIPMENT);
-                    if (connexionEnCours) { return; }
-                    connexionEnCours = true;
-                    try {
-                        if (!camera.GetInfo().Connected) { await camera.Connect(); }
-                        if (!monture.GetInfo().Connected) { await monture.Connect(); }
-                    } finally { connexionEnCours = false; }
-                    break;
-                case 2: al.OngletIndex = 1; SoireeLien.VersPanneau(al); break;
-                case 3: al.OngletIndex = 2; SoireeLien.VersPanneau(al); break;
-                case 4:
-                case 5: SoireeLien.VersPanneau(seq); break;
-                default:
-                    if (seq.EstTerminee && seq.BilanDisponible) { seq.OuvrirBilanCommand.Execute(null); }
-                    else { SoireeLien.VersPanneau(seq); }
-                    break;
-            }
+        // La cible confirmée par « Continuer », et celle sur laquelle le
+        // dernier pointage a réussi
+        private CibleTrouvee cibleValidee, ciblePointee;
+        private bool pointageVu;
+
+        private bool connexionEnCours;
+        private string echecConnexion = "";
+
+        /// <summary>Un clic sur un bouton : l'action, puis l'écran tout de suite à jour.</summary>
+        private void Appuyer(Action action) {
+            if (action == null) { return; }
+            action();
+            Rafraichir();
         }
 
-        private void Action2() {
-            if (EtapeAffichee == 1) { SoireeLien.VersOnglet(ApplicationTab.EQUIPMENT); }
-            else if (EtapeAffichee == 6) { Sequenceur.OuvrirDossierCommand.Execute(null); }
+        /// <summary>
+        /// Connecte la caméra puis la monture du profil, sans quitter la
+        /// fenêtre. Si N.I.N.A. pose une question (synchroniser la position
+        /// de la monture ?), sa boîte s'ouvre par-dessus, comme d'habitude.
+        /// </summary>
+        private async Task Connecter() {
+            if (connexionEnCours) { return; }
+            connexionEnCours = true;
+            echecConnexion = "";
+            var rates = new List<string>();
+            try {
+                // Une exception sur un appareil ne doit pas empêcher d'essayer l'autre
+                try { if (!camera.GetInfo().Connected && !await camera.Connect()) { rates.Add("la caméra"); } }
+                catch (Exception ex) { Logger.Error(ex); rates.Add("la caméra"); }
+                Rafraichir();
+                try { if (!monture.GetInfo().Connected && !await monture.Connect()) { rates.Add("la monture"); } }
+                catch (Exception ex) { Logger.Error(ex); rates.Add("la monture"); }
+            } finally {
+                connexionEnCours = false;
+                if (rates.Count > 0) {
+                    echecConnexion = "Pas de réponse de " + string.Join(" ni de ", rates) + ". Vérifiez le câble USB et l'alimentation, puis recliquez. "
+                        + "Si ce n'est pas le bon appareil qui est choisi, le lien ci-dessous ouvre l'onglet Équipement.";
+                }
+                Rafraichir();
+            }
         }
 
         private void Passer() {
             int n = EtapeAffichee;
-            if (n >= 2 && n <= 4) { passees.Add(n); etapeChoisie = 0; Rafraichir(); }
+            if (n >= 2 && n <= 4) {
+                // Étape 4 : « pas de cible » efface aussi celle qui était choisie
+                if (n == 4 && Sequenceur.EnPreparation) { Sequenceur.CibleChoisie = null; }
+                passees.Add(n); etapeChoisie = 0; Rafraichir();
+            }
             // Soirée terminée : le même lien sert à repartir pour une autre série
             else if (n == 6 && Sequenceur.EstTerminee) { Sequenceur.NouvelleSerieCommand.Execute(null); etapeChoisie = 0; Rafraichir(); }
         }

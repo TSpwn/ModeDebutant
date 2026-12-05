@@ -58,7 +58,7 @@ namespace ModeDebutant.Soiree {
             Activated += (s, e) => pastilleRenvoyee = false;
             // La place est retenue dès qu'on quitte la fenêtre des yeux : à la
             // fermeture de N.I.N.A., il est trop tard (le profil est déjà enregistré).
-            Deactivated += (s, e) => RetenirPlace();
+            Deactivated += (s, e) => { RetenirPlace(); QuandOnPerdLaMain(); };
 
             // N.I.N.A. se ferme : cette fois on ferme pour de bon
             var nina = Application.Current?.MainWindow;
@@ -94,6 +94,65 @@ namespace ModeDebutant.Soiree {
             }
         }
 
+        // ------------------------------------------------------------------
+        // Rester devant
+        //
+        // Quand un bouton d'ici lance un pointage, N.I.N.A. ouvre sa petite
+        // boîte « Slew and center »… et sa grande fenêtre repasse devant
+        // celle-ci (Windows met toujours une boîte ET sa fenêtre mère devant).
+        // On reprend donc la main, sauf dans trois cas :
+        //  - c'est VOUS qui êtes allé voir N.I.N.A. (clic, Alt+Tab, barre des
+        //    tâches, ou un lien « … dans N.I.N.A. » d'ici) ;
+        //  - vous êtes parti dans un autre programme ;
+        //  - N.I.N.A. attend une réponse (boîte « modale » : elle gèle les
+        //    autres fenêtres) — on attend alors que vous ayez répondu.
+        // ------------------------------------------------------------------
+
+        private DispatcherTimer minuteurDevant;
+        private int essaisDevant;
+        private static DateTime departVouluJusqua;
+
+        /// <summary>Un lien d'ici emmène dans N.I.N.A. : on ne reprendra pas la main.</summary>
+        internal static void LaisserPasser() {
+            departVouluJusqua = DateTime.Now.AddSeconds(2);
+        }
+
+        private void QuandOnPerdLaMain() {
+            if (!IsVisible || WindowState == WindowState.Minimized || DateTime.Now < departVouluJusqua) { return; }
+            // Un bouton de souris, Alt ou la touche Windows enfoncés : c'est un geste voulu
+            if (Enfoncee(0x01) || Enfoncee(0x02) || Enfoncee(0x12) || Enfoncee(0x5B) || Enfoncee(0x5C)) { return; }
+            // Le curseur est sur un autre programme (la barre des tâches, par exemple) : voulu aussi
+            if (GetCursorPos(out POINT curseur)) {
+                GetWindowThreadProcessId(WindowFromPoint(curseur), out uint proprietaire);
+                if (proprietaire != (uint)Environment.ProcessId) { return; }
+            }
+            essaisDevant = 0;
+            if (minuteurDevant == null) {
+                minuteurDevant = new DispatcherTimer(DispatcherPriority.Background, Dispatcher) { Interval = TimeSpan.FromMilliseconds(150) };
+                minuteurDevant.Tick += (s, e) => ReprendreLaMain();
+            }
+            minuteurDevant.Start();
+        }
+
+        private void ReprendreLaMain() {
+            IntPtr devant = GetForegroundWindow();
+            GetWindowThreadProcessId(devant, out uint proprietaire);
+            bool abandon = IsActive || !IsVisible || WindowState == WindowState.Minimized
+                || DateTime.Now < departVouluJusqua
+                || (devant != IntPtr.Zero && proprietaire != (uint)Environment.ProcessId)   // parti dans un autre programme
+                || ++essaisDevant > 2400;                                                   // 6 minutes : on n'insiste plus
+            if (abandon) { minuteurDevant.Stop(); return; }
+            // N.I.N.A. pose une question : sa boîte doit rester visible, on attend
+            if (!IsWindowEnabled(new WindowInteropHelper(this).Handle)) { return; }
+            minuteurDevant.Stop();
+            Activate();
+        }
+
+        /// <summary>true si cette touche (ou ce bouton de souris) est enfoncée en ce moment.</summary>
+        private static bool Enfoncee(int touche) {
+            return (GetAsyncKeyState(touche) & 0x8000) != 0;
+        }
+
         /// <summary>La croix cache la fenêtre : elle garde ainsi tout son état.</summary>
         protected override void OnClosing(CancelEventArgs e) {
             RetenirPlace();
@@ -104,6 +163,7 @@ namespace ModeDebutant.Soiree {
             }
             minuteurFilante.Stop();
             minuteurPastille.Stop();
+            minuteurDevant?.Stop();
             try { pastille?.Close(); } catch { }
             base.OnClosing(e);
         }
@@ -368,7 +428,27 @@ namespace ModeDebutant.Soiree {
         [DllImport("user32.dll")]
         private static extern uint GetWindowThreadProcessId(IntPtr fenetre, out uint processus);
 
+        [DllImport("user32.dll")]
+        private static extern IntPtr GetForegroundWindow();
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool IsWindowEnabled(IntPtr fenetre);
+
+        [DllImport("user32.dll")]
+        private static extern short GetAsyncKeyState(int touche);
+
+        [DllImport("user32.dll")]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool GetCursorPos(out POINT point);
+
+        [DllImport("user32.dll")]
+        private static extern IntPtr WindowFromPoint(POINT point);
+
         [StructLayout(LayoutKind.Sequential)]
         internal struct RECT { public int Left, Top, Right, Bottom; }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct POINT { public int X, Y; }
     }
 }

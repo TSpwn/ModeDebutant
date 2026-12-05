@@ -12,8 +12,9 @@ features:
   Includes tonight's target suggestions, an hourly cloud forecast, phone notifications,
   automatic darks and an HTML night report.
 - 🌙 **Ma soirée ("My evening")** — a separate, very visual window showing the six steps of the
-  night, where you are, what to do next, with a button that takes you to the right place in
-  N.I.N.A. Made for coming back after months away from the hobby.
+  night, where you are and what to do next. Since 0.8.0 the whole night is driven from it
+  (connect, focus, polar-align, pick and slew to a target, run the series and the darks)
+  without going back to N.I.N.A. Made for coming back after months away from the hobby.
 
 Written by Tom S (amateur astrophotographer) with the assistance of Claude (Anthropic).
 License: MPL-2.0.
@@ -254,6 +255,13 @@ The short version:
   window; a small owned "pill" window stays on N.I.N.A. when the main one is hidden or covered
   (real z-order via `EnumWindows`). N.I.N.A.'s application-level implicit styles reach any
   window, so every text and button carries an explicit style/template.
+- **Driving everything from "Ma soirée" (0.8.0)**: the window's buttons execute the panels'
+  own commands and its text boxes bind to the panels' own properties, so no logic or guard is
+  duplicated. Each step's button label and action are set together (a click always does what
+  it says). When N.I.N.A. opens one of its dialogs (e.g. "Slew and center") its main window
+  comes forward with it; the window re-activates itself 150 ms after losing activation unless
+  a mouse button or Alt/Win is down, the cursor is over another process (taskbar), a modal
+  dialog is waiting (`IsWindowEnabled` false), or the user clicked one of its "in N.I.N.A." links.
 - Target search: N.I.N.A.'s local sky database (`NINA.Astrometry.DatabaseInteraction`).
   Suggestions: local altitude simulation + NOVAS Moon position/illumination.
   Weather & terrain elevation: open-meteo (free, no key). Geolocation: ipapi.co.

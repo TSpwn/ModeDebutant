@@ -12,8 +12,8 @@ fonctions existantes :
   Suggestions de cibles pour ce soir, météo de la nuit, alertes sur votre téléphone, darks
   automatiques et bilan de nuit inclus.
 - 🌙 **Ma soirée** — une fenêtre à part, très visuelle, qui montre les six étapes de la nuit,
-  celle où vous en êtes, quoi faire ensuite, et vous emmène au bon endroit de N.I.N.A. Faite
-  pour retrouver ses repères après des mois sans astro.
+  celle où vous en êtes, quoi faire ensuite — et d'où tout se lance, sans retourner dans
+  N.I.N.A. Faite pour retrouver ses repères après des mois sans astro.
 
 Écrit par Tom S (astrophotographe amateur), avec l'assistance de Claude (Anthropic).
 Licence : MPL-2.0.
@@ -43,18 +43,31 @@ copie automatiquement au bon endroit.
 
 Une fenêtre indépendante (elle a sa case dans la barre des tâches, se déplace sur un second
 écran) qui s'ouvre au démarrage de N.I.N.A. — ou par le bouton « ⭐ Ouvrir Ma soirée » en haut
-des deux panneaux. Elle ne remplace pas les panneaux : elle les **regarde** et vous y **emmène**.
+des deux panneaux. Depuis la 0.8.0, **toute la soirée se fait d'ici** : ses boutons appuient
+sur ceux des deux panneaux, qui restent là pour les réglages avancés.
 
 - **À gauche, les six étapes** : brancher et connecter → mise au point → alignement polaire →
   choix de la cible → série de photos → darks et rangement. Une coche verte quand c'est fait
   (détecté tout seul : matériel connecté, mise au point faite ce soir, alignement réussi, cible
   choisie…), un rond qui « respire » sur l'étape du moment. Un clic sur une étape l'affiche.
-- **Au centre, l'étape en grand** : ce qu'il faut faire, pourquoi, et LE bouton qui ouvre le bon
-  panneau de N.I.N.A. au bon onglet (ou connecte la caméra et la monture du profil). Pendant
-  une mise au point ou un alignement, la netteté ou l'erreur s'y affichent en direct ; pendant
-  la série, un anneau de progression, le temps restant, la dernière photo et son verdict.
+- **Au centre, l'étape en grand** : ce qu'il faut faire, pourquoi, et les boutons qui le font,
+  sur place :
+  1. *Connecter* la caméra et la monture du profil (un message dit laquelle n'a pas répondu) ;
+  2. *Mise au point* : durée des photos de réglage, puis la netteté en direct, la tendance et
+     la photo ;
+  3. *Alignement* : démarrer, puis l'erreur et les vis à tourner, la photo de TPPA, terminer ;
+  4. *Cible* : chercher par nom ou demander les meilleures cibles de ce soir, choisir dans la
+     liste, pointer (et annuler), ou continuer sans pointer ;
+  5. *Série* : nombre de photos, temps de pose, durée estimée, avertissements à confirmer,
+     lancer, arrêter ; pendant la série, anneau de progression, temps restant, dernière photo ;
+  6. *Darks* : les lancer une fois le télescope couvert (ou terminer sans), puis le bilan.
+
   Les étapes 2 à 4 peuvent être passées (« les étoiles sont déjà nettes », « la monture n'a
-  pas bougé »…).
+  pas bougé »…). Sous les boutons, un petit lien mène au panneau complet de N.I.N.A. pour le
+  reste (gain, dithering, nombre de darks, monture GoTo, fenêtre de ciel, choix des appareils).
+- **Elle reste devant** : quand N.I.N.A. ouvre une de ses boîtes (« Slew and center » pendant un
+  pointage) et repasse devant, la fenêtre reprend sa place toute seule — sauf si c'est vous
+  qui êtes allé voir N.I.N.A., ou si N.I.N.A. attend une réponse de votre part.
 - **À droite** : la frise de la nuit (jour, crépuscules, nuit noire, nuages prévus, curseur
   « maintenant »), la Lune avec sa vraie phase, la météo, et ce qui reste à régler sur le
   matériel.
@@ -64,8 +77,9 @@ des deux panneaux. Elle ne remplace pas les panneaux : elle les **regarde** et v
 - **En bas** : trois interrupteurs — animations (ciel étoilé, étoiles filantes), toujours
   au-dessus, ouverture au démarrage. Fermer la fenêtre ne ferme pas N.I.N.A.
 
-Les vrais boutons (démarrer l'alignement, LANCER la série) restent dans les panneaux, avec
-leurs garde-fous : la fenêtre ne lance rien d'elle-même, à part la connexion du matériel.
+La fenêtre ne contient aucune mécanique d'astronomie : chaque bouton exécute la commande du
+panneau correspondant, avec tous ses garde-fous (les refus et avertissements des panneaux
+s'affichent en orange au-dessus des boutons).
 
 ---
 
@@ -287,7 +301,7 @@ ModeDebutant/
 │   ├── MessagesTppa.cs                          Messages sortants vers TPPA (IMessage)
 │   ├── TestCharge.cs                            Test de la monture (alimentation, suivi réel)
 │   └── Controle.cs                              Une ligne de la vérification générale « Prêt ? »
-├── Soiree/                                      La fenêtre « Ma soirée » (v0.7.0)
+├── Soiree/                                      La fenêtre « Ma soirée » (v0.7.0, pilotage complet v0.8.0)
 │   ├── SoireeLien.cs                            Registre statique : les deux panneaux s'y inscrivent ;
 │   │                                            ouvre la fenêtre, change d'onglet N.I.N.A., active un
 │   │                                            panneau (AvalonDock, par réflexion)
@@ -612,10 +626,40 @@ de N.I.N.A. (caméra et monture), pas encore sur le ciel.
 - **Animations** peu coûteuses et coupées quand la fenêtre est cachée ou réduite (un tiers des
   étoiles scintille, à 12 images/s) ; interrupteur pour tout arrêter.
 
+## Version 0.8.0 (tout piloter depuis « Ma soirée », décembre 2026)
+
+Demande : « quand on clique sur connecter la monture ça met N.I.N.A. en premier plan, c'est pas
+possible de faire tous les choix directement dans la mini app ? ». **Essayée sur les
+simulateurs**, pas encore sur le ciel.
+
+- **Les boutons agissent sur place.** `SoireeVM.ConstruireHero` pose pour chaque étape le texte
+  des deux boutons ET leur action (un `Action` qui exécute la commande du panneau :
+  `CommencerReglageCommand`, `DemarrerCommand`, `PointerCommand`, `LancerDarksCommand`…). Texte
+  et action sont posés ensemble : un clic fait toujours ce qui est écrit, même si l'état a
+  changé juste avant. Aucune mécanique n'est dupliquée : les garde-fous restent ceux des panneaux.
+- **Les champs sont les mêmes réglages** : les `TextBox` de la fenêtre sont liées aux propriétés
+  des panneaux (`Sequenceur.NbPhotosTexte`, `Alignement.PoseReglageTexte`, `Sequenceur.CibleTexte`…),
+  la liste des cibles à `Sequenceur.Resultats` / `CibleChoisie`.
+- **Étape 4 confirmée, pas devinée** : choisir une ligne ne suffit plus à cocher l'étape (la
+  fenêtre filerait à l'étape 5 avant qu'on ait pu pointer). Elle l'est sur « Continuer », ou
+  quand une série est lancée avec une cible.
+- **Connexion sans changer d'onglet** : `camera.Connect()` puis `monture.Connect()` ; un échec
+  est expliqué dans la fenêtre (« pas de réponse de la caméra »).
+- **Rester devant** (`SoireeFenetre.QuandOnPerdLaMain`) : Windows met une boîte ET sa fenêtre
+  mère devant ; quand N.I.N.A. ouvre « Slew and center », sa grande fenêtre recouvre donc
+  « Ma soirée ». À la perte de la main, si aucun bouton de souris ni Alt/Windows n'est enfoncé
+  et que le curseur n'est pas sur un autre programme (barre des tâches), la fenêtre se
+  réactive 150 ms plus tard. Elle attend si N.I.N.A. a ouvert une boîte modale
+  (`IsWindowEnabled` faux), et laisse passer les liens « … dans N.I.N.A. » (`LaisserPasser`).
+- **Boutons toujours visibles** : ils sont sortis de la zone qui défile. Les textes des panneaux
+  passent par `Nettoyer` (les émojis récents s'affichent en carrés dans cette fenêtre).
+
 ## État et suite prévue
-- **À valider sur le ciel (v0.7.0)** : la fenêtre « Ma soirée » pendant une vraie nuit — vues
-  « mise au point » et « alignement » en direct (non exercées sur simulateurs), étape darks
-  complète, pastille sur deux écrans, coût des animations sur le portable pendant une série.
+- **À valider sur le ciel (v0.8.0)** : la soirée complète menée depuis « Ma soirée » avec de
+  vraies étoiles — mise au point et alignement jusqu'au bout (sur simulateurs, seuls le
+  démarrage, l'affichage et l'arrêt ont pu être joués), pointage réussi, « rester devant » quand
+  N.I.N.A. pose une vraie question (synchronisation de la monture), pastille sur deux écrans,
+  coût des animations sur le portable pendant une série.
 - **Fait, testé de jour** : affichage des deux panneaux, options, persistance, alertes matériel
   (dont monture parquée), démarrage/annulation, alertes téléphone (essai), suggestions de cibles,
   météo.

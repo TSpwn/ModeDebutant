@@ -8,9 +8,11 @@
     l'étape du moment en grand, à droite le ciel de cette nuit et
     l'état du matériel.
 
-    Elle ne remplace pas les deux panneaux de N.I.N.A. : elle les
-    regarde (DataContext = SoireeVM, qui connaît les deux) et vous y
-    emmène au bon moment.
+    Tout se fait d'ici : ses boutons et ses champs sont branchés sur les
+    deux panneaux de N.I.N.A. (DataContext = SoireeVM, qui connaît les
+    deux : « Alignement.xxx », « Sequenceur.xxx »). Ce sont donc les
+    MÊMES réglages et les mêmes garde-fous que dans les panneaux, qui
+    restent là pour les options avancées.
 
     Deux pièges WPF expliquent quelques lourdeurs ci-dessous :
      - N.I.N.A. impose ses styles à TOUTES les fenêtres de l'application.
@@ -244,6 +246,85 @@
             </Setter>
         </Style>
 
+        <!-- ───────── Les champs de saisie ─────────
+             Modèle complet, là encore : sinon le champ serait gris clair
+             comme ceux de N.I.N.A. PART_ContentHost est le nom que WPF
+             exige pour l'endroit où le texte se tape. -->
+        <Style x:Key="Champ" TargetType="TextBox">
+            <Setter Property="Background" Value="#0C1226" />
+            <Setter Property="Foreground" Value="#F1F4FB" />
+            <Setter Property="CaretBrush" Value="#2DD4BF" />
+            <Setter Property="SelectionBrush" Value="#2DD4BF" />
+            <Setter Property="BorderBrush" Value="#3A4566" />
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Padding" Value="12,8" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="Cadre" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="1.5" CornerRadius="10">
+                            <ScrollViewer x:Name="PART_ContentHost" Style="{x:Null}" Focusable="False" Margin="{TemplateBinding Padding}"
+                                          HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden" VerticalAlignment="Center" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Cadre" Property="BorderBrush" Value="#5B6785" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Cadre" Property="BorderBrush" Value="#2DD4BF" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- ───────── La liste des cibles trouvées ───────── -->
+        <Style x:Key="LigneCible" TargetType="ListBoxItem">
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Fond" Background="Transparent" CornerRadius="8" Padding="12,7" Margin="0,1">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Fond" Property="Background" Value="#1C2644" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Fond" Property="Background" Value="#1F8F82" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="ListeCibles" TargetType="ListBox">
+            <Setter Property="ItemContainerStyle" Value="{StaticResource LigneCible}" />
+            <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBox">
+                        <Border Background="#0C1226" BorderBrush="#1AFFFFFF" BorderThickness="1" CornerRadius="10" Padding="4">
+                            <ScrollViewer Focusable="False" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <ItemsPresenter />
+                            </ScrollViewer>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <!-- Rien trouvé (ou rien cherché) : la liste ne prend aucune place -->
+                <Trigger Property="HasItems" Value="False">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
         <!-- ───────── Une étape, dans la liste de gauche ─────────
              Un rond numéroté relié au suivant par un trait ; le rond
              devient une coche verte quand l'étape est faite, et celui
@@ -426,198 +507,313 @@
                                    FontFamily="Segoe UI" HorizontalAlignment="Right" VerticalAlignment="Top"
                                    Margin="0,-90,14,0" IsHitTestVisible="False" />
 
-                        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                            <Grid x:Name="Hero" Margin="32,24,32,20">
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="*" />
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="Auto" />
-                                </Grid.RowDefinitions>
+                        <DockPanel x:Name="Hero">
+                            <!-- Les boutons de l'étape : ils agissent ICI, sans passer par N.I.N.A.
+                                 Hors de la zone qui défile : toujours sous la main. -->
+                            <StackPanel DockPanel.Dock="Bottom" Margin="32,6,32,16">
+                                <WrapPanel>
+                                    <Button Style="{StaticResource BoutonPrincipal}" Content="{Binding Bouton1Texte}"
+                                            Command="{Binding Action1Command}" Margin="0,0,12,8"
+                                            Visibility="{Binding Bouton1Visible, Converter={StaticResource Vis}}" />
+                                    <Button Style="{StaticResource BoutonSecondaire}" Content="{Binding Bouton2Texte}"
+                                            Command="{Binding Action2Command}" Margin="0,0,0,8"
+                                            Visibility="{Binding Bouton2Visible, Converter={StaticResource Vis}}" />
+                                </WrapPanel>
+                                <Button Style="{StaticResource BoutonLien}" Content="{Binding PasserTexte}" Command="{Binding PasserCommand}"
+                                        HorizontalAlignment="Left" Margin="-4,2,0,0"
+                                        Visibility="{Binding PasserVisible, Converter={StaticResource Vis}}" />
+                                <!-- Pour les réglages avancés seulement : le panneau complet, dans N.I.N.A. -->
+                                <Button Style="{StaticResource BoutonLien}" Content="{Binding LienNinaTexte}" Command="{Binding LienNinaCommand}"
+                                        Foreground="#6F7B96" FontSize="12" HorizontalAlignment="Left" Margin="-4,2,0,0"
+                                        Visibility="{Binding LienNinaVisible, Converter={StaticResource Vis}}" />
+                            </StackPanel>
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                                <Grid Margin="32,24,32,6">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="*" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
 
-                                <DockPanel>
-                                    <Button DockPanel.Dock="Right" Style="{StaticResource BoutonLien}"
-                                            Content="←  Revenir à l'étape en cours" Command="{Binding SuivreCommand}"
-                                            Visibility="{Binding RetourVisible, Converter={StaticResource Vis}}" />
-                                    <TextBlock Style="{StaticResource TEtiquette}" Text="{Binding HeroNumero}" VerticalAlignment="Center" />
-                                </DockPanel>
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource BoutonLien}"
+                                                Content="←  Revenir à l'étape en cours" Command="{Binding SuivreCommand}"
+                                                Visibility="{Binding RetourVisible, Converter={StaticResource Vis}}" />
+                                        <TextBlock Style="{StaticResource TEtiquette}" Text="{Binding HeroNumero}" VerticalAlignment="Center" />
+                                    </DockPanel>
 
-                                <TextBlock Grid.Row="1" Style="{StaticResource T}" Text="{Binding HeroTitre}" FontSize="34" FontWeight="SemiBold"
-                                           FontFamily="Segoe UI Variable Display, Segoe UI" Margin="0,6,0,0" />
+                                    <TextBlock Grid.Row="1" Style="{StaticResource T}" Text="{Binding HeroTitre}" FontSize="34" FontWeight="SemiBold"
+                                               FontFamily="Segoe UI Variable Display, Segoe UI" Margin="0,6,0,0" />
 
-                                <TextBlock Grid.Row="2" Style="{StaticResource TSiPresent}" Text="{Binding HeroEtat}"
-                                           Foreground="{Binding CouleurHeroEtat}" FontSize="17" FontWeight="SemiBold" Margin="0,6,0,0" />
+                                    <TextBlock Grid.Row="2" Style="{StaticResource TSiPresent}" Text="{Binding HeroEtat}"
+                                               Foreground="{Binding CouleurHeroEtat}" FontSize="17" FontWeight="SemiBold" Margin="0,6,0,0" />
 
-                                <TextBlock Grid.Row="3" Style="{StaticResource TDoux}" Text="{Binding HeroTexte}" FontSize="15"
-                                           LineHeight="23" Margin="0,14,0,0" MaxWidth="640" HorizontalAlignment="Left" />
+                                    <TextBlock Grid.Row="3" Style="{StaticResource TDoux}" Text="{Binding HeroTexte}" FontSize="15"
+                                               LineHeight="23" Margin="0,14,0,0" MaxWidth="640" HorizontalAlignment="Left" />
 
-                                <!-- La zone « en direct » : une seule de ces vues à la fois -->
-                                <Grid Grid.Row="4" Margin="0,16,0,12" VerticalAlignment="Center">
+                                    <!-- La zone « en direct » : une seule de ces vues à la fois -->
+                                    <Grid Grid.Row="4" Margin="0,16,0,12" VerticalAlignment="Center">
 
-                                    <!-- Étape 1 : caméra et monture -->
-                                    <UniformGrid Columns="2" Visibility="{Binding MontrerConnexion, Converter={StaticResource Vis}}">
-                                        <Border Style="{StaticResource Tuile}" Margin="0,0,8,0">
+                                        <!-- Étape 1 : caméra et monture -->
+                                        <UniformGrid Columns="2" Visibility="{Binding MontrerConnexion, Converter={StaticResource Vis}}">
+                                            <Border Style="{StaticResource Tuile}" Margin="0,0,8,0">
+                                                <DockPanel>
+                                                    <Ellipse DockPanel.Dock="Left" Width="14" Height="14" VerticalAlignment="Center" Margin="0,0,14,0">
+                                                        <Ellipse.Style>
+                                                            <Style TargetType="Ellipse">
+                                                                <Setter Property="Fill" Value="#5B6785" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding CameraOk}" Value="True">
+                                                                        <Setter Property="Fill" Value="#5CD68A" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Ellipse.Style>
+                                                    </Ellipse>
+                                                    <StackPanel>
+                                                        <TextBlock Style="{StaticResource TDiscret}" Text="CAMÉRA" FontWeight="Bold" />
+                                                        <TextBlock Style="{StaticResource T}" Text="{Binding CameraTexte}" FontSize="15" FontWeight="SemiBold" />
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </Border>
+                                            <Border Style="{StaticResource Tuile}" Margin="8,0,0,0">
+                                                <DockPanel>
+                                                    <Ellipse DockPanel.Dock="Left" Width="14" Height="14" VerticalAlignment="Center" Margin="0,0,14,0">
+                                                        <Ellipse.Style>
+                                                            <Style TargetType="Ellipse">
+                                                                <Setter Property="Fill" Value="#5B6785" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding MontureOk}" Value="True">
+                                                                        <Setter Property="Fill" Value="#5CD68A" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Ellipse.Style>
+                                                    </Ellipse>
+                                                    <StackPanel>
+                                                        <TextBlock Style="{StaticResource TDiscret}" Text="MONTURE" FontWeight="Bold" />
+                                                        <TextBlock Style="{StaticResource T}" Text="{Binding MontureTexte}" FontSize="15" FontWeight="SemiBold" />
+                                                    </StackPanel>
+                                                </DockPanel>
+                                            </Border>
+                                        </UniformGrid>
+
+                                        <!-- Étape 2, avant de commencer : la durée des photos de réglage -->
+                                        <Border Style="{StaticResource Tuile}" Visibility="{Binding MontrerPoseReglage, Converter={StaticResource Vis}}">
                                             <DockPanel>
-                                                <Ellipse DockPanel.Dock="Left" Width="14" Height="14" VerticalAlignment="Center" Margin="0,0,14,0">
-                                                    <Ellipse.Style>
-                                                        <Style TargetType="Ellipse">
-                                                            <Setter Property="Fill" Value="#5B6785" />
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding CameraOk}" Value="True">
-                                                                    <Setter Property="Fill" Value="#5CD68A" />
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </Ellipse.Style>
-                                                </Ellipse>
-                                                <StackPanel>
-                                                    <TextBlock Style="{StaticResource TDiscret}" Text="CAMÉRA" FontWeight="Bold" />
-                                                    <TextBlock Style="{StaticResource T}" Text="{Binding CameraTexte}" FontSize="15" FontWeight="SemiBold" />
+                                                <TextBox DockPanel.Dock="Right" Style="{StaticResource Champ}" Width="84" TextAlignment="Center"
+                                                         VerticalAlignment="Center" Margin="16,0,0,0"
+                                                         Text="{Binding Alignement.PoseReglageTexte, UpdateSourceTrigger=PropertyChanged}" />
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock Style="{StaticResource TDiscret}" Text="DURÉE DE CHAQUE PHOTO DE RÉGLAGE (secondes)" FontWeight="Bold" />
+                                                    <TextBlock Style="{StaticResource TDoux}" FontSize="13" Margin="0,3,0,0"
+                                                               Text="2 s conviennent presque toujours. Montez à 4 ou 5 si aucune étoile n'apparaît." />
                                                 </StackPanel>
                                             </DockPanel>
                                         </Border>
-                                        <Border Style="{StaticResource Tuile}" Margin="8,0,0,0">
+
+                                        <!-- Étape 2 : la netteté en direct -->
+                                        <Border Style="{StaticResource Tuile}" Visibility="{Binding MontrerNettete, Converter={StaticResource Vis}}">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock Style="{StaticResource TDiscret}" Text="NETTETÉ — plus c'est petit, plus c'est net" FontWeight="Bold" />
+                                                    <TextBlock Style="{StaticResource T}" Text="{Binding Alignement.HfrGeantTexte}" FontSize="68" FontWeight="Bold"
+                                                               FontFamily="Segoe UI Variable Display, Segoe UI" Margin="0,-6,0,0" TextWrapping="NoWrap" />
+                                                    <DockPanel>
+                                                        <TextBlock DockPanel.Dock="Left" Style="{StaticResource T}" Text="{Binding Alignement.TendanceFleche}"
+                                                                   Foreground="{Binding Alignement.CouleurTendance}" FontSize="22" FontWeight="Bold"
+                                                                   Margin="0,0,8,0" VerticalAlignment="Center" />
+                                                        <TextBlock Style="{StaticResource T}" Text="{Binding Alignement.TendanceTexte}"
+                                                                   Foreground="{Binding Alignement.CouleurTendance}" FontSize="15" FontWeight="SemiBold"
+                                                                   VerticalAlignment="Center" />
+                                                    </DockPanel>
+                                                    <TextBlock Style="{StaticResource TSiPresent}" Text="{Binding ReglageInfo}" Foreground="#A9B4CC"
+                                                               FontSize="12.5" Margin="0,4,0,0" />
+                                                </StackPanel>
+                                                <!-- La photo de réglage : on y voit l'étoile rapetisser -->
+                                                <Border Grid.Column="1" CornerRadius="8" BorderBrush="#26FFFFFF" BorderThickness="1" Background="#05070F"
+                                                        Margin="16,0,0,0" VerticalAlignment="Center">
+                                                    <Image Source="{Binding Alignement.DerniereImage}" Stretch="Uniform" MaxHeight="130" MaxWidth="170"
+                                                           MinHeight="70" MinWidth="100" />
+                                                </Border>
+                                            </Grid>
+                                        </Border>
+
+                                        <!-- Étape 3 : l'erreur d'alignement et les vis à tourner -->
+                                        <StackPanel Visibility="{Binding MontrerAlignement, Converter={StaticResource Vis}}">
+                                            <!-- Pendant les trois photos de mesure, il n'y a encore aucun chiffre : tuile cachée -->
+                                            <Border Style="{StaticResource Tuile}" Margin="0,0,0,10"
+                                                    Visibility="{Binding MontrerConsignes, Converter={StaticResource Vis}}">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <StackPanel VerticalAlignment="Center">
+                                                        <TextBlock Style="{StaticResource TDiscret}" Text="ERREUR TOTALE" FontWeight="Bold" />
+                                                        <TextBlock Style="{StaticResource T}" Text="{Binding Alignement.ErreurTotaleTexte}"
+                                                                   Foreground="{Binding Alignement.CouleurEtat}" FontSize="58" FontWeight="Bold"
+                                                                   FontFamily="Segoe UI Variable Display, Segoe UI" TextWrapping="NoWrap" />
+                                                        <TextBlock Style="{StaticResource TSiPresent}" Text="{Binding Alignement.NiveauTexte}"
+                                                                   Foreground="{Binding Alignement.CouleurEtat}" FontWeight="SemiBold" MaxWidth="240" />
+                                                    </StackPanel>
+                                                    <StackPanel Grid.Column="1" Margin="28,0,0,0" VerticalAlignment="Center">
+                                                        <DockPanel>
+                                                            <TextBlock DockPanel.Dock="Left" Style="{StaticResource T}" Text="{Binding Alignement.FlecheAzimut}"
+                                                                       FontSize="30" FontWeight="Bold" Width="46" VerticalAlignment="Center" />
+                                                            <TextBlock Style="{StaticResource TSiPresent}" Text="{Binding Alignement.ConsigneAzimut}"
+                                                                       FontSize="14.5" VerticalAlignment="Center" />
+                                                        </DockPanel>
+                                                        <DockPanel Margin="0,10,0,0">
+                                                            <TextBlock DockPanel.Dock="Left" Style="{StaticResource T}" Text="{Binding Alignement.FlecheAltitude}"
+                                                                       FontSize="30" FontWeight="Bold" Width="46" VerticalAlignment="Center" />
+                                                            <TextBlock Style="{StaticResource TSiPresent}" Text="{Binding Alignement.ConsigneAltitude}"
+                                                                       FontSize="14.5" VerticalAlignment="Center" />
+                                                        </DockPanel>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                            <!-- La dernière photo de TPPA, et de quand date la mesure -->
                                             <DockPanel>
-                                                <Ellipse DockPanel.Dock="Left" Width="14" Height="14" VerticalAlignment="Center" Margin="0,0,14,0">
-                                                    <Ellipse.Style>
-                                                        <Style TargetType="Ellipse">
-                                                            <Setter Property="Fill" Value="#5B6785" />
-                                                            <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding MontureOk}" Value="True">
-                                                                    <Setter Property="Fill" Value="#5CD68A" />
-                                                                </DataTrigger>
-                                                            </Style.Triggers>
-                                                        </Style>
-                                                    </Ellipse.Style>
-                                                </Ellipse>
-                                                <StackPanel>
-                                                    <TextBlock Style="{StaticResource TDiscret}" Text="MONTURE" FontWeight="Bold" />
-                                                    <TextBlock Style="{StaticResource T}" Text="{Binding MontureTexte}" FontSize="15" FontWeight="SemiBold" />
+                                                <Border DockPanel.Dock="Left" CornerRadius="8" BorderBrush="#26FFFFFF" BorderThickness="1" Background="#05070F"
+                                                        Margin="0,0,14,0" VerticalAlignment="Center">
+                                                    <Image Source="{Binding Alignement.DerniereImage}" Stretch="Uniform" MaxHeight="84" MaxWidth="124"
+                                                           MinHeight="56" MinWidth="84" />
+                                                </Border>
+                                                <StackPanel VerticalAlignment="Center">
+                                                    <TextBlock Style="{StaticResource TSiPresent}" Text="{Binding FraicheurAlignement}"
+                                                               Foreground="{Binding Alignement.CouleurFraicheur}" FontSize="13" FontWeight="SemiBold" />
+                                                    <TextBlock Style="{StaticResource TSiPresent}" Text="{Binding EtoilesAlignement}" Foreground="#A9B4CC"
+                                                               FontSize="12.5" Margin="0,2,0,0" />
+                                                    <TextBlock Style="{StaticResource TSiPresent}" Text="{Binding Alignement.DetailTechnique}" Foreground="#6F7B96"
+                                                               FontSize="12" Margin="0,2,0,0" />
                                                 </StackPanel>
                                             </DockPanel>
-                                        </Border>
-                                    </UniformGrid>
-
-                                    <!-- Étape 2 : la netteté en direct -->
-                                    <Border Style="{StaticResource Tuile}" Visibility="{Binding MontrerNettete, Converter={StaticResource Vis}}">
-                                        <StackPanel Orientation="Horizontal">
-                                            <TextBlock Style="{StaticResource T}" Text="{Binding Alignement.HfrGeantTexte}" FontSize="76" FontWeight="Bold"
-                                                       FontFamily="Segoe UI Variable Display, Segoe UI" VerticalAlignment="Center" />
-                                            <StackPanel Margin="24,0,0,0" VerticalAlignment="Center">
-                                                <TextBlock Style="{StaticResource TDiscret}" Text="NETTETÉ — plus le chiffre est petit, plus c'est net" FontWeight="Bold" />
-                                                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                                                    <TextBlock Style="{StaticResource T}" Text="{Binding Alignement.TendanceFleche}"
-                                                               Foreground="{Binding Alignement.CouleurTendance}" FontSize="26" FontWeight="Bold" />
-                                                    <TextBlock Style="{StaticResource T}" Text="{Binding Alignement.TendanceTexte}"
-                                                               Foreground="{Binding Alignement.CouleurTendance}" FontSize="17" FontWeight="SemiBold"
-                                                               Margin="10,0,0,0" VerticalAlignment="Center" />
-                                                </StackPanel>
-                                            </StackPanel>
                                         </StackPanel>
-                                    </Border>
 
-                                    <!-- Étape 3 : l'erreur d'alignement et les vis à tourner -->
-                                    <Border Style="{StaticResource Tuile}" Visibility="{Binding MontrerAlignement, Converter={StaticResource Vis}}">
-                                        <Grid>
+                                        <!-- Étape 4 : chercher une cible, la choisir -->
+                                        <StackPanel Visibility="{Binding MontrerCible, Converter={StaticResource Vis}}">
+                                            <DockPanel>
+                                                <Button DockPanel.Dock="Right" Style="{StaticResource BoutonSecondaire}" Content="Chercher"
+                                                        Padding="18,9" Margin="10,0,0,0" Command="{Binding Sequenceur.RechercherCommand}" />
+                                                <TextBox Style="{StaticResource Champ}"
+                                                         Text="{Binding Sequenceur.CibleTexte, UpdateSourceTrigger=PropertyChanged}"
+                                                         ToolTip="Le nom d'un objet du ciel : M31, NGC 7000, Orion Nebula… puis Entrée.">
+                                                    <TextBox.InputBindings>
+                                                        <!-- Entrée dans le champ = clic sur « Chercher » -->
+                                                        <KeyBinding Key="Return" Command="{Binding Sequenceur.RechercherCommand}" />
+                                                    </TextBox.InputBindings>
+                                                </TextBox>
+                                            </DockPanel>
+                                            <Button Style="{StaticResource BoutonLien}" Foreground="#2DD4BF" HorizontalAlignment="Left" Margin="-4,6,0,0"
+                                                    Content="Pas d'idée ? Proposer les meilleures cibles de ce soir"
+                                                    Command="{Binding Sequenceur.ProposerCiblesCommand}" />
+                                            <ListBox Style="{StaticResource ListeCibles}" MaxHeight="190" Margin="0,8,0,0"
+                                                     ItemsSource="{Binding Sequenceur.Resultats}"
+                                                     SelectedItem="{Binding Sequenceur.CibleChoisie}">
+                                                <ListBox.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding Description}" Foreground="#F1F4FB" FontSize="13.5" TextWrapping="Wrap" />
+                                                    </DataTemplate>
+                                                </ListBox.ItemTemplate>
+                                            </ListBox>
+                                            <TextBlock Style="{StaticResource TSiPresent}" Text="{Binding MessageCibleTexte}"
+                                                       Foreground="{Binding CouleurMessageCible}" FontSize="13" Margin="0,8,0,0" />
+                                        </StackPanel>
+
+                                        <!-- Étape 5, avant de lancer : combien de photos, de combien de secondes -->
+                                        <StackPanel Visibility="{Binding MontrerReglagesSerie, Converter={StaticResource Vis}}">
+                                            <UniformGrid Columns="2">
+                                                <Border Style="{StaticResource Tuile}" Margin="0,0,8,0">
+                                                    <StackPanel>
+                                                        <TextBlock Style="{StaticResource TDiscret}" Text="NOMBRE DE PHOTOS" FontWeight="Bold" />
+                                                        <TextBox Style="{StaticResource Champ}" FontSize="22" Margin="0,8,0,0"
+                                                                 Text="{Binding Sequenceur.NbPhotosTexte, UpdateSourceTrigger=PropertyChanged}" />
+                                                    </StackPanel>
+                                                </Border>
+                                                <Border Style="{StaticResource Tuile}" Margin="8,0,0,0">
+                                                    <StackPanel>
+                                                        <TextBlock Style="{StaticResource TDiscret}" Text="TEMPS DE POSE (secondes)" FontWeight="Bold" />
+                                                        <TextBox Style="{StaticResource Champ}" FontSize="22" Margin="0,8,0,0"
+                                                                 Text="{Binding Sequenceur.PoseSecondesTexte, UpdateSourceTrigger=PropertyChanged}" />
+                                                    </StackPanel>
+                                                </Border>
+                                            </UniformGrid>
+                                            <TextBlock Style="{StaticResource TSiPresent}" Text="{Binding DureeSerieTexte}" Foreground="#A9B4CC"
+                                                       FontSize="13.5" Margin="2,10,0,0" />
+                                        </StackPanel>
+
+                                        <!-- Étapes 5 et 6 : la série (ou les darks) qui avance -->
+                                        <Grid Visibility="{Binding MontrerSerie, Converter={StaticResource Vis}}">
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto" />
                                                 <ColumnDefinition Width="*" />
                                             </Grid.ColumnDefinitions>
-                                            <StackPanel VerticalAlignment="Center">
-                                                <TextBlock Style="{StaticResource TDiscret}" Text="ERREUR TOTALE" FontWeight="Bold" />
-                                                <TextBlock Style="{StaticResource T}" Text="{Binding Alignement.ErreurTotaleTexte}"
-                                                           Foreground="{Binding Alignement.CouleurEtat}" FontSize="58" FontWeight="Bold"
-                                                           FontFamily="Segoe UI Variable Display, Segoe UI" TextWrapping="NoWrap" />
-                                                <TextBlock Style="{StaticResource TSiPresent}" Text="{Binding Alignement.NiveauTexte}"
-                                                           Foreground="{Binding Alignement.CouleurEtat}" FontWeight="SemiBold" MaxWidth="240" />
-                                            </StackPanel>
-                                            <StackPanel Grid.Column="1" Margin="28,0,0,0" VerticalAlignment="Center">
-                                                <DockPanel>
-                                                    <TextBlock DockPanel.Dock="Left" Style="{StaticResource T}" Text="{Binding Alignement.FlecheAzimut}"
-                                                               FontSize="30" FontWeight="Bold" Width="46" VerticalAlignment="Center" />
-                                                    <TextBlock Style="{StaticResource TSiPresent}" Text="{Binding Alignement.ConsigneAzimut}"
-                                                               FontSize="14.5" VerticalAlignment="Center" />
-                                                </DockPanel>
-                                                <DockPanel Margin="0,10,0,0">
-                                                    <TextBlock DockPanel.Dock="Left" Style="{StaticResource T}" Text="{Binding Alignement.FlecheAltitude}"
-                                                               FontSize="30" FontWeight="Bold" Width="46" VerticalAlignment="Center" />
-                                                    <TextBlock Style="{StaticResource TSiPresent}" Text="{Binding Alignement.ConsigneAltitude}"
-                                                               FontSize="14.5" VerticalAlignment="Center" />
-                                                </DockPanel>
-                                            </StackPanel>
+                                            <Grid Width="166" Height="166" VerticalAlignment="Center">
+                                                <local:AnneauProgression x:Name="Anneau" Cible="{Binding Progression}" Actif="{Binding SerieTravaille}" />
+                                                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                                                    <TextBlock Style="{StaticResource T}" Text="{Binding CompteurTexte}" FontSize="31" FontWeight="Bold"
+                                                               FontFamily="Segoe UI Variable Display, Segoe UI" HorizontalAlignment="Center" TextWrapping="NoWrap" />
+                                                    <TextBlock Style="{StaticResource TDoux}" Text="{Binding CompteurLegende}" FontSize="12.5" HorizontalAlignment="Center" />
+                                                </StackPanel>
+                                            </Grid>
+                                            <Border Grid.Column="1" Style="{StaticResource Tuile}" Margin="24,0,0,0" VerticalAlignment="Center">
+                                                <StackPanel>
+                                                    <TextBlock Style="{StaticResource TDiscret}" Text="DERNIÈRE PHOTO" FontWeight="Bold" />
+                                                    <Border CornerRadius="8" BorderBrush="#26FFFFFF" BorderThickness="1" Background="#05070F"
+                                                            Margin="0,8,0,0" HorizontalAlignment="Left">
+                                                        <Image Source="{Binding Sequenceur.DerniereImage}" Stretch="Uniform" MaxHeight="100" MinHeight="60" MinWidth="90" />
+                                                    </Border>
+                                                    <TextBlock Style="{StaticResource TSiPresent}" Text="{Binding Sequenceur.VerdictPhoto}"
+                                                               Foreground="{Binding Sequenceur.CouleurVerdict}" FontWeight="SemiBold" Margin="0,8,0,0" />
+                                                    <TextBlock Style="{StaticResource TSiPresent}" Text="{Binding Sequenceur.NbEtoilesTexte}"
+                                                               Foreground="#A9B4CC" FontSize="12.5" Margin="0,2,0,0" />
+                                                </StackPanel>
+                                            </Border>
                                         </Grid>
-                                    </Border>
 
-                                    <!-- Étapes 5 et 6 : la série (ou les darks) qui avance -->
-                                    <Grid Visibility="{Binding MontrerSerie, Converter={StaticResource Vis}}">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="Auto" />
-                                            <ColumnDefinition Width="*" />
-                                        </Grid.ColumnDefinitions>
-                                        <Grid Width="166" Height="166" VerticalAlignment="Center">
-                                            <local:AnneauProgression x:Name="Anneau" Cible="{Binding Progression}" Actif="{Binding SerieTravaille}" />
-                                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                                                <TextBlock Style="{StaticResource T}" Text="{Binding CompteurTexte}" FontSize="31" FontWeight="Bold"
-                                                           FontFamily="Segoe UI Variable Display, Segoe UI" HorizontalAlignment="Center" TextWrapping="NoWrap" />
-                                                <TextBlock Style="{StaticResource TDoux}" Text="{Binding CompteurLegende}" FontSize="12.5" HorizontalAlignment="Center" />
-                                            </StackPanel>
-                                        </Grid>
-                                        <Border Grid.Column="1" Style="{StaticResource Tuile}" Margin="24,0,0,0" VerticalAlignment="Center">
-                                            <StackPanel>
-                                                <TextBlock Style="{StaticResource TDiscret}" Text="DERNIÈRE PHOTO" FontWeight="Bold" />
-                                                <Border CornerRadius="8" BorderBrush="#26FFFFFF" BorderThickness="1" Background="#05070F"
-                                                        Margin="0,8,0,0" HorizontalAlignment="Left">
-                                                    <Image Source="{Binding Sequenceur.DerniereImage}" Stretch="Uniform" MaxHeight="100" MinHeight="60" MinWidth="90" />
-                                                </Border>
-                                                <TextBlock Style="{StaticResource TSiPresent}" Text="{Binding Sequenceur.VerdictPhoto}"
-                                                           Foreground="{Binding Sequenceur.CouleurVerdict}" FontWeight="SemiBold" Margin="0,8,0,0" />
-                                                <TextBlock Style="{StaticResource TSiPresent}" Text="{Binding Sequenceur.NbEtoilesTexte}"
-                                                           Foreground="#A9B4CC" FontSize="12.5" Margin="0,2,0,0" />
-                                            </StackPanel>
+                                        <!-- Fin de soirée : le résumé du bilan -->
+                                        <Border Style="{StaticResource Tuile}" Visibility="{Binding MontrerBilan, Converter={StaticResource Vis}}">
+                                            <TextBlock Style="{StaticResource T}" Text="{Binding Sequenceur.ResumeBilan}"
+                                                       Foreground="{Binding Sequenceur.CouleurBilan}" FontSize="14.5" LineHeight="22" />
                                         </Border>
                                     </Grid>
 
-                                    <!-- Fin de soirée : le résumé du bilan -->
-                                    <Border Style="{StaticResource Tuile}" Visibility="{Binding MontrerBilan, Converter={StaticResource Vis}}">
-                                        <TextBlock Style="{StaticResource T}" Text="{Binding Sequenceur.ResumeBilan}"
-                                                   Foreground="{Binding Sequenceur.CouleurBilan}" FontSize="14.5" LineHeight="22" />
-                                    </Border>
+                                    <StackPanel Grid.Row="5">
+                                        <!-- Ce qui empêche d'avancer (le refus d'un panneau, un avertissement à confirmer) -->
+                                        <Border CornerRadius="10" Background="#33FFB74D" BorderBrush="#FFB74D" BorderThickness="1"
+                                                Padding="14,10" Margin="0,0,0,14"
+                                                Visibility="{Binding HeroAlerteVisible, Converter={StaticResource Vis}}">
+                                            <TextBlock Style="{StaticResource T}" Text="{Binding HeroAlerte}" Foreground="#FFD699"
+                                                       FontSize="13.5" FontWeight="SemiBold" />
+                                        </Border>
+
+                                        <!-- L'alerte « plus aucune photo n'arrive », s'il y en a une -->
+                                        <Border CornerRadius="10" Background="#33FFB74D" BorderBrush="#FFB74D" BorderThickness="1"
+                                                Padding="14,10" Margin="0,0,0,14">
+                                            <Border.Style>
+                                                <Style TargetType="Border">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Sequenceur.AlerteBlocage}" Value="">
+                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Border.Style>
+                                            <TextBlock Style="{StaticResource T}" Text="{Binding Sequenceur.AlerteBlocage}" Foreground="#FFD699" FontWeight="SemiBold" />
+                                        </Border>
+                                    </StackPanel>
+
                                 </Grid>
-
-                                <!-- L'alerte « plus aucune photo n'arrive », s'il y en a une -->
-                                <Border Grid.Row="5" CornerRadius="10" Background="#33FFB74D" BorderBrush="#FFB74D" BorderThickness="1"
-                                        Padding="14,10" Margin="0,0,0,14">
-                                    <Border.Style>
-                                        <Style TargetType="Border">
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding Sequenceur.AlerteBlocage}" Value="">
-                                                    <Setter Property="Visibility" Value="Collapsed" />
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Border.Style>
-                                    <TextBlock Style="{StaticResource T}" Text="{Binding Sequenceur.AlerteBlocage}" Foreground="#FFD699" FontWeight="SemiBold" />
-                                </Border>
-
-                                <!-- Les boutons de l'étape -->
-                                <StackPanel Grid.Row="6">
-                                    <WrapPanel>
-                                        <Button Style="{StaticResource BoutonPrincipal}" Content="{Binding Bouton1Texte}"
-                                                Command="{Binding Action1Command}" Margin="0,0,12,8"
-                                                Visibility="{Binding Bouton1Visible, Converter={StaticResource Vis}}" />
-                                        <Button Style="{StaticResource BoutonSecondaire}" Content="{Binding Bouton2Texte}"
-                                                Command="{Binding Action2Command}" Margin="0,0,0,8"
-                                                Visibility="{Binding Bouton2Visible, Converter={StaticResource Vis}}" />
-                                    </WrapPanel>
-                                    <Button Style="{StaticResource BoutonLien}" Content="{Binding PasserTexte}" Command="{Binding PasserCommand}"
-                                            HorizontalAlignment="Left" Margin="-4,2,0,0"
-                                            Visibility="{Binding PasserVisible, Converter={StaticResource Vis}}" />
-                                </StackPanel>
-                            </Grid>
-                        </ScrollViewer>
+                            </ScrollViewer>
+                        </DockPanel>
                     </Grid>
                 </Border>
 
