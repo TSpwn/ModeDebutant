@@ -264,6 +264,11 @@ The short version:
   comes forward with it; the window re-activates itself 150 ms after losing activation unless
   a mouse button or Alt/Win is down, the cursor is over another process (taskbar), a modal
   dialog is waiting (`IsWindowEnabled` false), or the user clicked one of its "in N.I.N.A." links.
+- **Mount safety (0.9.2)**: after polar alignment the plugin no longer re-enables tracking by
+  itself; it warns that TPPA switched tracking off and tracking comes back through the
+  “Resume tracking” button or the next centring / sequence start. The mount stress test always
+  sends the stop command to both axes and aborts with a clear error if a stop is refused or the
+  mount keeps moving. Automated tests: `dotnet test Tests -p:DeployToNina=false`.
 - **French / English (0.9.1)**: the whole UI is available in both languages. Use the
   "English / Français" button at the bottom of the "Ma soirée" window, then restart N.I.N.A.
   The code is written in French; every displayed string goes through `Langue.T("…")` (or

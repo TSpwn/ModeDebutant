@@ -35,6 +35,15 @@
     <PackageReference Include="NINA.Plugin" Version="3.2.0.9001" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Le dossier Tests est un projet à part (les tests automatiques) :
+         son code ne doit pas être compilé DANS le plugin. -->
+    <Compile Remove="Tests\**" />
+    <EmbeddedResource Remove="Tests\**" />
+    <None Remove="Tests\**" />
+    <Page Remove="Tests\**" />
+  </ItemGroup>
+
   <!-- Après chaque compilation réussie, la DLL est copiée automatiquement
        dans le dossier où N.I.N.A. cherche ses plugins.
        Il suffit donc de compiler, puis de (re)démarrer N.I.N.A.

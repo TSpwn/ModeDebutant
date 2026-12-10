@@ -30,9 +30,43 @@ namespace ModeDebutant.AlignementPolaire {
     ///      repos en début de test — ce qui absorbe d'un coup le suivi
     ///      sidéral, les arrondis et la latence de rafraîchissement.
     /// </summary>
+    /// <summary>
+    /// Ce que le test demande à une monture — et rien d'autre. Passer par ce
+    /// petit « contrat » plutôt que par N.I.N.A. directement permet de
+    /// brancher une FAUSSE monture dans les tests automatiques (une qui
+    /// refuse de s'arrêter, par exemple) sans sortir le matériel.
+    /// </summary>
+    public interface IMontureTest {
+        bool Connectee { get; }
+        bool SuiviActif { get; set; }
+        /// <summary>Position en degrés (ascension droite, déclinaison).</summary>
+        (double ad, double dec) Position();
+        /// <summary>Fait tourner un axe (0 ou 1) ; vitesse 0 = arrêt. Lève une exception si la monture refuse.</summary>
+        void Bouger(int axe, double vitesse);
+    }
+
+    /// <summary>La vraie monture, vue à travers N.I.N.A.</summary>
+    public class MontureNina : IMontureTest {
+        private readonly ITelescopeMediator mediateur;
+        public MontureNina(ITelescopeMediator mediateur) { this.mediateur = mediateur; }
+        public bool Connectee => mediateur.GetInfo().Connected;
+        public bool SuiviActif {
+            get => mediateur.GetInfo().TrackingEnabled;
+            set => mediateur.SetTrackingEnabled(value);
+        }
+        public (double ad, double dec) Position() {
+            var info = mediateur.GetInfo();
+            return (info.RightAscension * 15.0, info.Declination);
+        }
+        public void Bouger(int axe, double vitesse) {
+            // MoveAxis ne renvoie rien : seule une exception signale un refus.
+            mediateur.MoveAxis(axe == 0 ? TelescopeAxes.Primary : TelescopeAxes.Secondary, vitesse);
+        }
+    }
+
     public class TestCharge {
 
-        private readonly ITelescopeMediator telescopeMediator;
+        private readonly IMontureTest monture;
 
         /// <summary>
         /// Comment prendre une photo. Fournie par l'écran appelant : le test
@@ -43,8 +77,12 @@ namespace ModeDebutant.AlignementPolaire {
         private readonly Func<double, CancellationToken, Task> prendreUnePhoto;
 
         public TestCharge(ITelescopeMediator telescopeMediator,
+                          Func<double, CancellationToken, Task> prendreUnePhoto = null)
+            : this(new MontureNina(telescopeMediator), prendreUnePhoto) { }
+
+        public TestCharge(IMontureTest monture,
                           Func<double, CancellationToken, Task> prendreUnePhoto = null) {
-            this.telescopeMediator = telescopeMediator;
+            this.monture = monture;
             this.prendreUnePhoto = prendreUnePhoto;
         }
 
@@ -72,6 +110,13 @@ namespace ModeDebutant.AlignementPolaire {
 
             /// <summary>Durée des poses de la caméra, en secondes.</summary>
             public double PoseCamera = 2.0;
+
+            /// <summary>
+            /// Comment patienter (millisecondes). Les tests automatiques la
+            /// remplacent par une attente instantanée : ils déroulent ainsi
+            /// en un clin d'œil un test qui dure plusieurs minutes.
+            /// </summary>
+            public Func<int, CancellationToken, Task> Attendre = (ms, jeton) => Task.Delay(ms, jeton);
 
             public string Nom => NbCycles == 0 ? Langue.T("verification du suivi")
                 : AvecCamera ? Langue.T("DUR (moteurs + caméra)") : "normal";
@@ -111,6 +156,9 @@ namespace ModeDebutant.AlignementPolaire {
             public int Mesures;                 // nombre d'allers ou retours evalues
             public int PasBouge;                // commande, mais rien n'a bouge
             public int PasArrete;               // continue apres l'ordre d'arret
+            public int ArretsRefuses;           // ordres d'arret refuses par la monture (exception)
+            /// <summary>Pourquoi le test s'est arrêté avant la fin, en clair (vide = il est allé au bout).</summary>
+            public string Abandon = "";
             public int Deconnexions;
             public int Erreurs;
             public int PhotosPrises;
@@ -152,10 +200,7 @@ namespace ModeDebutant.AlignementPolaire {
 
         // ------------------------------------------------------------------
 
-        private (double ad, double dec) Position() {
-            var info = telescopeMediator.GetInfo();
-            return (info.RightAscension * 15.0, info.Declination);
-        }
+        private (double ad, double dec) Position() => monture.Position();
 
         private static double Ecart((double ad, double dec) a, (double ad, double dec) b) {
             // L'ascension droite boucle a 360 deg : on prend le plus court chemin
@@ -165,33 +210,53 @@ namespace ModeDebutant.AlignementPolaire {
         }
 
         private bool Connectee() {
-            try { return telescopeMediator.GetInfo().Connected; } catch { return false; }
+            try { return monture.Connectee; } catch { return false; }
         }
 
-        private bool Bouger(int axe, double vitesse) {
+        /// <summary>Donne un ordre à un axe. Renvoie null si tout va bien, sinon le message d'erreur.</summary>
+        private string Bouger(int axe, double vitesse) {
             try {
-                // MoveAxis ne renvoie rien : seule une exception signale un refus.
-                telescopeMediator.MoveAxis(
-                    axe == 0 ? TelescopeAxes.Primary : TelescopeAxes.Secondary, vitesse);
-                return true;
-            } catch {
-                return false;
+                monture.Bouger(axe, vitesse);
+                return null;
+            } catch (Exception ex) {
+                return string.IsNullOrEmpty(ex.Message) ? ex.GetType().Name : ex.Message;
             }
+        }
+
+        private static string NomAxe(int axe) => axe == 0 ? Langue.T("axe 1 (ascension droite)") : Langue.T("axe 2 (déclinaison)");
+
+        /// <summary>
+        /// L'ordre d'arrêt, donné aux DEUX axes quoi qu'il arrive : un refus
+        /// sur le premier ne doit surtout pas empêcher d'arrêter le second.
+        /// (Avant la 0.9.2, « !Bouger(0, 0) || !Bouger(1, 0) » sautait le
+        /// second arrêt quand le premier échouait : le « || » de C# n'évalue
+        /// pas sa partie droite si la gauche suffit à conclure.)
+        /// Renvoie la liste des refus, en clair ; vide = les deux ordres sont passés.
+        /// </summary>
+        private List<string> ArreterLesAxes(Resultat r) {
+            var refus = new List<string>();
+            for (int axe = 0; axe <= 1; axe++) {
+                string erreur = Bouger(axe, 0);
+                if (erreur == null) { continue; }
+                r.ArretsRefuses++;
+                r.Erreurs++;
+                refus.Add(NomAxe(axe) + " : " + erreur);
+                r.Noter(Langue.T("ORDRE D'ARRET REFUSE — ") + NomAxe(axe) + " : " + erreur);
+            }
+            return refus;
         }
 
         /// <summary>
         /// Observe la position pendant N secondes et renvoie la vitesse de
         /// déplacement observée, en degrés par seconde.
         /// </summary>
-        private async Task<double> MesurerDerive(int secondes, Resultat r, CancellationToken jeton) {
+        private async Task<double> MesurerDerive(int secondes, Options o, Resultat r, CancellationToken jeton) {
             var debut = Position();
-            var t0 = DateTime.UtcNow;
             for (int i = 0; i < secondes; i++) {
-                await Task.Delay(1000, jeton);
+                await o.Attendre(1000, jeton);
                 if (!Connectee()) { r.Deconnexions++; }
             }
-            double duree = (DateTime.UtcNow - t0).TotalSeconds;
-            return duree > 0 ? Ecart(debut, Position()) / duree : 0;
+            return secondes > 0 ? Ecart(debut, Position()) / secondes : 0;
         }
 
         // ------------------------------------------------------------------
@@ -210,7 +275,7 @@ namespace ModeDebutant.AlignementPolaire {
             // On memorise l'etat du suivi pour le rendre tel qu'on l'a trouve.
             // Voir la note sur MoveAxis(0) dans le bloc finally.
             bool suiviAuDepart = false;
-            try { suiviAuDepart = telescopeMediator.GetInfo().TrackingEnabled; } catch { }
+            try { suiviAuDepart = monture.SuiviActif; } catch { }
 
             // La caméra tourne en tâche de fond pendant tout le test
             CancellationTokenSource arretCamera = null;
@@ -228,7 +293,7 @@ namespace ModeDebutant.AlignementPolaire {
 
                 // ---- Phase 1 : dérive au repos (la référence) ---------------
                 dire(Langue.T("Phase 1/3 — mesure au repos (") + DureeReposSec + Langue.T(" s), ne touchez à rien…"));
-                r.DeriveReposDegParSec = await MesurerDerive(DureeReposSec, r, jeton);
+                r.DeriveReposDegParSec = await MesurerDerive(DureeReposSec, o, r, jeton);
                 r.Noter(Langue.T("Derive au repos : ") + (r.DeriveReposDegParSec * 3600).ToString("0.0", CultureInfo.InvariantCulture)
                     + Langue.T(" arcsec/s"));
 
@@ -236,31 +301,43 @@ namespace ModeDebutant.AlignementPolaire {
                 double attendu = o.Vitesse * (o.DureeMouvementMs / 1000.0);
 
                 // ---- Phase 2 : sous charge ----------------------------------
-                for (int cycle = 1; cycle <= o.NbCycles && !jeton.IsCancellationRequested; cycle++) {
+                // Dès qu'un arrêt est refusé, ou que la monture bouge encore après
+                // un arrêt, on ne commande PLUS AUCUN mouvement : le test s'arrête là.
+                for (int cycle = 1; cycle <= o.NbCycles && !jeton.IsCancellationRequested && r.Abandon == ""; cycle++) {
                     foreach (var sens in new[] { 1.0, -1.0 }) {
-                        if (jeton.IsCancellationRequested) { break; }
+                        if (jeton.IsCancellationRequested || r.Abandon != "") { break; }
 
                         string etiquette = Langue.T("cycle ") + cycle + "/" + o.NbCycles + (sens > 0 ? Langue.T(" aller") : Langue.T(" retour"));
                         dire(Langue.T("Phase 2/3 — ") + etiquette + "…");
 
                         var depart = Position();
 
-                        // Les deux axes ensemble : pire cas pour l'alimentation
-                        if (!Bouger(0, o.Vitesse * sens) || !Bouger(1, o.Vitesse * sens)) { r.Erreurs++; }
-                        await Task.Delay(o.DureeMouvementMs, jeton);
+                        // Les deux axes ensemble : pire cas pour l'alimentation.
+                        // (Si le premier refuse de partir, on ne lance pas le second.)
+                        string refusDepart = Bouger(0, o.Vitesse * sens) ?? Bouger(1, o.Vitesse * sens);
+                        if (refusDepart != null) {
+                            r.Erreurs++;
+                            r.Noter(etiquette + Langue.T(" | ordre de mouvement refuse : ") + refusDepart);
+                        }
+                        await o.Attendre(o.DureeMouvementMs, jeton);
 
                         double parcouru = Ecart(depart, Position());
                         bool aBouge = parcouru >= attendu * FractionMouvementAttendu;
 
                         // L'ORDRE D'ARRÊT — le moment de vérité
-                        if (!Bouger(0, 0) || !Bouger(1, 0)) { r.Erreurs++; }
+                        var refus = ArreterLesAxes(r);
+                        if (refus.Count > 0) {
+                            r.Abandon = Langue.T("Ordre d'arrêt refusé pendant le ") + etiquette + " — " + string.Join(" ; ", refus);
+                            r.Noter(Langue.T("TEST INTERROMPU : ") + r.Abandon);
+                            break;
+                        }
 
                         // On laisse largement le temps à la monture de freiner
                         // ET à N.I.N.A. de rafraîchir sa copie de la position
                         dire(Langue.T("Phase 2/3 — ") + etiquette + Langue.T(" : contrôle de l'arrêt…"));
-                        await Task.Delay(AttenteApresStopMs, jeton);
+                        await o.Attendre(AttenteApresStopMs, jeton);
 
-                        double deriveApres = await MesurerDerive(FenetreControleSec, r, jeton);
+                        double deriveApres = await MesurerDerive(FenetreControleSec, o, r, jeton);
                         bool sestArrete = deriveApres <= seuil;
 
                         if (!aBouge) { r.PasBouge++; }
@@ -275,6 +352,15 @@ namespace ModeDebutant.AlignementPolaire {
                             + Langue.T(" arcsec/s (seuil ") + (seuil * 3600).ToString("0.0", CultureInfo.InvariantCulture) + ")"
                             + (aBouge ? "" : Langue.T("  >> N'A PAS BOUGE"))
                             + (sestArrete ? "" : Langue.T("  >> NE S'EST PAS ARRETE")));
+
+                        if (!sestArrete) {
+                            r.Abandon = etiquette + Langue.T(" : encore ")
+                                + (deriveApres * 3600).ToString("0", CultureInfo.InvariantCulture)
+                                + Langue.T("″/s plusieurs secondes après l'arrêt, pour un seuil de ")
+                                + (seuil * 3600).ToString("0", CultureInfo.InvariantCulture) + "″/s";
+                            r.Noter(Langue.T("TEST INTERROMPU : la monture bouge encore apres l'ordre d'arret — ") + r.Abandon);
+                            break;
+                        }
                     }
                 }
 
@@ -299,10 +385,14 @@ namespace ModeDebutant.AlignementPolaire {
                 //   2. apres un arret, on remet le suivi dans l'etat ou on
                 //      l'avait trouve.
                 if (!o.SuiviSeulement) {
-                    try { Bouger(0, 0); } catch { }
-                    try { Bouger(1, 0); } catch { }
+                    // Dernier arrêt, des deux axes, chacun de son côté — même
+                    // (surtout) si le test vient d'être interrompu.
+                    var derniersRefus = ArreterLesAxes(r);
+                    if (derniersRefus.Count > 0 && r.Abandon == "") {
+                        r.Abandon = Langue.T("Ordre d'arrêt refusé à la fin du test — ") + string.Join(" ; ", derniersRefus);
+                    }
                     try {
-                        telescopeMediator.SetTrackingEnabled(suiviAuDepart);
+                        monture.SuiviActif = suiviAuDepart;
                         r.Noter(Langue.T("Suivi remis dans son etat initial : ") + suiviAuDepart);
                     } catch (Exception ex) {
                         r.Noter(Langue.T("Impossible de remettre le suivi : ") + ex.Message);

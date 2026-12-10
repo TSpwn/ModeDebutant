@@ -669,6 +669,8 @@ namespace ModeDebutant.AlignementPolaire {
             telescopeMediator.SetTrackingMode(TrackingMode.Sidereal);
             telescopeMediator.SetTrackingEnabled(true);
             Logger.Info("ModeDebutant : suivi sideral remis depuis le bandeau monture");
+            // Le message « TPPA a coupé le suivi » n'a plus lieu d'être
+            if (SuiviRemisTexte != "") { SuiviRemisTexte = ""; NotifierToutChange(); }
         }
 
         private void RafraichirMonture() {
@@ -1282,7 +1284,8 @@ namespace ModeDebutant.AlignementPolaire {
 
             // Objectif atteint : TPPA va s'arrêter tout seul… et couper le suivi.
             // ⚠ Pas tout de suite : il attend une 2e résolution de confirmation
-            // (~10 s). D'où une SURVEILLANCE, pas un réglage unique.
+            // (~10 s). D'où une VEILLE d'une minute, qui prévient l'utilisateur
+            // (elle ne touche pas à la monture).
             if (termine && !suiviRemisCetteFois) {
                 suiviRemisCetteFois = true;
                 SurveillerSuivi(Langue.T("objectif atteint"));
@@ -1619,8 +1622,7 @@ namespace ModeDebutant.AlignementPolaire {
                 SuiviRemisTexte = "";
                 derniereMesureLe = DateTime.MinValue;
                 derniereErreurArcmin = double.NaN;
-                // Pendant les mesures, TPPA fait tourner la monture lui-même :
-                // une surveillance restée active ne doit pas s'en mêler
+                // Nouvel alignement : la veille de l'alignement précédent s'arrête
                 try { surveillanceSuivi?.Cancel(); } catch { }
                 demarreLe = DateTime.UtcNow;
                 dernierSigneTppa = demarreLe;
@@ -1681,10 +1683,9 @@ namespace ModeDebutant.AlignementPolaire {
                 Avertissement = Langue.T("⚠ Impossible de prévenir TPPA : ") + ex.Message;
                 NotifierToutChange();
             }
-            // TPPA coupe le suivi quand il s'arrête : on repasse derrière lui.
-            // TOUJOURS, même si « objectif atteint » a déjà lancé une
-            // surveillance : le message d'arrêt peut faire recouper le suivi
-            // par TPPA, après que nous l'avons remis.
+            // TPPA coupe le suivi quand il s'arrête : on le guette pour prévenir
+            // l'utilisateur. TOUJOURS, même si « objectif atteint » a déjà lancé
+            // une veille : le message d'arrêt peut faire couper le suivi plus tard.
             SurveillerSuivi(Langue.T("fin de l'alignement"));
         }
 
@@ -1698,7 +1699,7 @@ namespace ModeDebutant.AlignementPolaire {
         // Durée de la surveillance après chaque déclenchement
         private static readonly TimeSpan DureeSurveillanceSuivi = TimeSpan.FromSeconds(60);
 
-        /// <summary>Confirmation affichée quand le suivi a été remis (vide = rien à dire).</summary>
+        /// <summary>Message sur le suivi après TPPA (vide = rien à dire).</summary>
         public string SuiviRemisTexte { get; private set; } = "";
 
         /// <summary>
@@ -1709,39 +1710,39 @@ namespace ModeDebutant.AlignementPolaire {
         /// TPPA 2.2.6.7 IGNORE notre demande StopTrackingWhenDone = false
         /// (vu le 23 sept 2026 : journal « Stop tracking when done: True »).
         ///
-        /// Première version (22 sept) : remettre le sidéral UNE fois, 5 s
-        /// après la 1re mesure sous la tolérance. Raté : TPPA attend une
-        /// 2e résolution de confirmation et n'a coupé le suivi que ~9 s plus
-        /// tard — APRÈS notre passage. D'où une surveillance : pendant 60 s,
-        /// toutes les 2 s, si le suivi est coupé, on le remet. Peu importe
-        /// quand TPPA le coupe, ou combien de fois.
+        /// Jusqu'à la version 0.9.1, on remettait nous-mêmes le sidéral,
+        /// toutes les 2 s pendant 60 s. Défaut : pendant cette minute, un
+        /// arrêt du suivi VOULU par l'utilisateur était annulé lui aussi.
+        /// Depuis la 0.9.2 on se contente de REGARDER (voir VeilleSuivi) et
+        /// de prévenir. Le suivi revient par un geste explicite — le bouton
+        /// « ▶ Remettre le suivi » du bandeau — ou par l'opération d'imagerie
+        /// suivante : le centrage et le début de la séquence le demandent.
         /// </summary>
         private async void SurveillerSuivi(string raison) {
             try { surveillanceSuivi?.Cancel(); } catch { }
             var jeton = new CancellationTokenSource();
             surveillanceSuivi = jeton;
-            Logger.Info("ModeDebutant : surveillance du suivi apres TPPA (" + raison + ")");
+            Logger.Info("ModeDebutant : veille du suivi apres TPPA, sans aucun ordre a la monture (" + raison + ")");
 
-            var fin = DateTime.UtcNow + DureeSurveillanceSuivi;
             try {
-                while (DateTime.UtcNow < fin) {
-                    await Task.Delay(2000, jeton.Token);
-                    var m = telescopeMediator.GetInfo();
-                    if (!m.Connected || m.AtPark || m.TrackingEnabled) { continue; }
-
-                    telescopeMediator.SetTrackingMode(TrackingMode.Sidereal);
-                    telescopeMediator.SetTrackingEnabled(true);
-                    Logger.Info("ModeDebutant : suivi coupe detecte apres TPPA -> sideral remis (" + raison + ")");
-                    SuiviRemisTexte = Langue.T("✔ Suivi sidéral remis en marche (TPPA l'avait coupé, ") + raison + ")";
-                    NotifierToutChange();
-                }
+                await VeilleSuivi.Observer(
+                    () => {
+                        var m = telescopeMediator.GetInfo();
+                        return new VeilleSuivi.Etat { Connectee = m.Connected, Parquee = m.AtPark, SuiviActif = m.TrackingEnabled };
+                    },
+                    DureeSurveillanceSuivi, TimeSpan.FromSeconds(2),
+                    coupe => {
+                        if (coupe) { Logger.Info("ModeDebutant : suivi coupe apres TPPA (" + raison + ") - utilisateur prevenu"); }
+                        SuiviRemisTexte = coupe
+                            ? Langue.T("⚠ TPPA a coupé le suivi de la monture. Cliquez sur « ▶ Remettre le suivi » ci-dessus — sinon il sera remis au prochain centrage ou au lancement de la séquence.")
+                            : "";
+                        NotifierToutChange();
+                    },
+                    jeton.Token);
             } catch (OperationCanceledException) {
-                // nouvelle surveillance ou nouvel alignement : on s'efface
+                // nouvelle veille ou nouvel alignement : on s'efface
             } catch (Exception ex) {
                 Logger.Error(ex);
-                SuiviRemisTexte = Langue.T("⚠ Impossible de remettre le suivi : ") + ex.Message
-                    + Langue.T(" — faites-le à la main : Équipement > Monture > Sidereal.");
-                NotifierToutChange();
             }
         }
 
@@ -1881,12 +1882,21 @@ namespace ModeDebutant.AlignementPolaire {
                           + Langue.T("Vérifiez que le mode de suivi est bien « Sidereal » et non lunaire ou solaire.");
                         CouleurTestCharge = BrosseOrange;
                     }
+                } else if (r.ArretsRefuses > 0) {
+                    v = Langue.T("⛔ TEST INTERROMPU : LA MONTURE A REFUSÉ L'ORDRE D'ARRÊT") + Environment.NewLine
+                      + r.Abandon
+                      + Environment.NewLine + Environment.NewLine
+                      + Langue.T("Le test s'est arrêté aussitôt et a redemandé l'arrêt des deux axes. Regardez la monture : ")
+                      + Langue.T("si elle bouge encore, coupez son alimentation. Pistes : liaison série ou USB, pilote ASCOM, alimentation.");
+                    CouleurTestCharge = BrosseRouge;
                 } else if (r.Mesures == 0) {
                     v = Langue.T("Test non réalisé.");
                     CouleurTestCharge = BrosseGris;
                 } else if (r.PasArrete > 0) {
                     v = Langue.T("⛔ PROBLÈME CONFIRMÉ") + Environment.NewLine
-                      + r.PasArrete + Langue.T(" fois sur ") + r.Mesures + Langue.T(", un axe a continué de bouger APRÈS l'ordre d'arrêt.")
+                      + Langue.T("Un axe a continué de bouger APRÈS l'ordre d'arrêt (") + r.Abandon + ")."
+                      + Environment.NewLine
+                      + Langue.T("Le test s'est interrompu aussitôt, par sécurité, et a redemandé l'arrêt des deux axes.")
                       + Environment.NewLine + Environment.NewLine
                       + Langue.T("C'est exactement ce qui fait partir la monture n'importe où en pleine séance : l'ordre d'arrêt ")
                       + Langue.T("part, la monture l'accepte sans erreur, mais l'axe ne s'immobilise pas. ")

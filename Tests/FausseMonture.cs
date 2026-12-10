@@ -1,0 +1,53 @@
+using ModeDebutant.AlignementPolaire;
+using System;
+using System.Collections.Generic;
+
+namespace ModeDebutant.Tests {
+
+    /// <summary>
+    /// Une monture de théâtre : elle note tous les ordres reçus, et on peut
+    /// lui demander de mal se conduire (refuser un arrêt, continuer de
+    /// tourner…) pour vérifier que le test de charge réagit bien.
+    ///
+    /// Le temps y est faux lui aussi : c'est `Avancer`, appelé par l'attente
+    /// instantanée des tests, qui fait « tourner » les axes.
+    /// </summary>
+    public class FausseMonture : IMontureTest {
+
+        public bool Connectee { get; set; } = true;
+        public bool SuiviActif { get; set; } = true;
+
+        /// <summary>Tous les ordres reçus, dans l'ordre : (axe, vitesse).</summary>
+        public readonly List<(int axe, double vitesse)> Ordres = new List<(int, double)>();
+
+        /// <summary>Axes dont l'ordre d'ARRÊT lève une exception.</summary>
+        public readonly HashSet<int> ArretRefuse = new HashSet<int>();
+
+        /// <summary>Axes qui acceptent l'ordre d'arrêt… mais continuent de tourner.</summary>
+        public readonly HashSet<int> ArretIgnore = new HashSet<int>();
+
+        private readonly double[] position = { 150.0, 60.0 };   // degrés
+        private readonly double[] vitesse = { 0.0, 0.0 };       // degrés par seconde
+
+        public (double ad, double dec) Position() => (position[0], position[1]);
+
+        public void Bouger(int axe, double v) {
+            Ordres.Add((axe, v));
+            if (v == 0 && ArretRefuse.Contains(axe)) {
+                throw new InvalidOperationException("la monture ne répond pas");
+            }
+            if (v == 0 && ArretIgnore.Contains(axe)) { return; }   // ordre « accepté », axe toujours en marche
+            vitesse[axe] = v;
+        }
+
+        /// <summary>Fait passer le temps : les axes en marche avancent.</summary>
+        public void Avancer(int millisecondes) {
+            for (int axe = 0; axe < 2; axe++) {
+                position[axe] += vitesse[axe] * millisecondes / 1000.0;
+            }
+        }
+
+        public int NbMouvements => Ordres.FindAll(o => o.vitesse != 0).Count;
+        public int NbArrets(int axe) => Ordres.FindAll(o => o.axe == axe && o.vitesse == 0).Count;
+    }
+}

@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- ============================================================
+       Tests automatiques du plugin : ils vérifient, avec une FAUSSE
+       monture, les comportements dangereux à tester en vrai (une
+       monture qui refuse de s'arrêter, par exemple).
+
+       Lancer :
+           dotnet test Tests -p:DeployToNina=false
+       (DeployToNina=false : compiler le plugin sans l'installer.)
+       ============================================================ -->
+
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <IsPackable>false</IsPackable>
+    <Nullable>disable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+    <!-- La même brique N.I.N.A. que le plugin -->
+    <PackageReference Include="NINA.Plugin" Version="3.2.0.9001" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\ModeDebutant.csproj" />
+  </ItemGroup>
+
+</Project>

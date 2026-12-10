@@ -718,6 +718,21 @@ Demande : mettre dans la fenêtre les trois choses qui obligeaient encore à pas
   désactive lui-même ce contrôle (Sécurité Windows > Contrôle des applications et du navigateur)
   — un choix de sécurité qui lui revient.
 
+## Version 0.9.2 (sécurité du pilotage de la monture, décembre 2026)
+
+Deux corrections demandées à la relecture du plugin par le mainteneur de N.I.N.A. :
+
+- **Suivi après l'alignement polaire** : le plugin ne remet plus lui-même le suivi sidéral
+  (avant : toutes les 2 s pendant 60 s, ce qui annulait aussi un arrêt du suivi voulu). Il
+  **prévient** que TPPA a coupé le suivi ; on le remet avec le bouton « ▶ Remettre le suivi »,
+  et le centrage comme le début de la séquence le remettent de toute façon.
+- **Test de charge de la monture** : l'ordre d'arrêt est toujours envoyé aux **deux** axes, même
+  si le premier le refuse ; et le test **s'interrompt aussitôt**, avec un message clair, si un
+  arrêt est refusé ou si la monture bouge encore après l'arrêt (plus aucun nouveau mouvement).
+- **Tests automatiques** (`Tests/`, fausse monture) : `dotnet test Tests -p:DeployToNina=false`.
+
+---
+
 ## Version 0.9.1 (raccourci du bureau « Ma soirée » en plein écran, décembre 2026)
 
 Demande : un raccourci sur le bureau qui ouvre l'addon en plein écran d'un double-clic.

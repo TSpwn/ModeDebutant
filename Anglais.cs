@@ -2025,6 +2025,39 @@ namespace ModeDebutant {
                 "west",
             ["croissante"] =
                 "waxing",
+            // --- 0.9.2 : veille du suivi et arrêt du test de charge
+            ["⚠ TPPA a coupé le suivi de la monture. Cliquez sur « ▶ Remettre le suivi » ci-dessus — sinon il sera remis au prochain centrage ou au lancement de la séquence."] =
+                "⚠ TPPA switched off the mount tracking. Click “▶ Resume tracking” above — otherwise it will be turned back on at the next centring or when the sequence starts.",
+            ["⛔ TEST INTERROMPU : LA MONTURE A REFUSÉ L'ORDRE D'ARRÊT"] =
+                "⛔ TEST ABORTED: THE MOUNT REFUSED THE STOP COMMAND",
+            ["Le test s'est arrêté aussitôt et a redemandé l'arrêt des deux axes. Regardez la monture : "] =
+                "The test stopped at once and asked both axes to stop again. Look at the mount: ",
+            ["si elle bouge encore, coupez son alimentation. Pistes : liaison série ou USB, pilote ASCOM, alimentation."] =
+                "if it is still moving, cut its power. Leads: serial or USB link, ASCOM driver, power supply.",
+            ["Un axe a continué de bouger APRÈS l'ordre d'arrêt ("] =
+                "An axis kept moving AFTER the stop command (",
+            ["Le test s'est interrompu aussitôt, par sécurité, et a redemandé l'arrêt des deux axes."] =
+                "The test aborted at once, for safety, and asked both axes to stop again.",
+            ["axe 1 (ascension droite)"] =
+                "axis 1 (right ascension)",
+            ["axe 2 (déclinaison)"] =
+                "axis 2 (declination)",
+            ["ORDRE D'ARRET REFUSE — "] =
+                "STOP COMMAND REFUSED — ",
+            [" | ordre de mouvement refuse : "] =
+                " | move command refused: ",
+            ["Ordre d'arrêt refusé pendant le "] =
+                "Stop command refused during ",
+            ["TEST INTERROMPU : "] =
+                "TEST ABORTED: ",
+            [" : encore "] =
+                ": still ",
+            ["″/s plusieurs secondes après l'arrêt, pour un seuil de "] =
+                "″/s several seconds after the stop, for a threshold of ",
+            ["TEST INTERROMPU : la monture bouge encore apres l'ordre d'arret — "] =
+                "TEST ABORTED: the mount is still moving after the stop command — ",
+            ["Ordre d'arrêt refusé à la fin du test — "] =
+                "Stop command refused at the end of the test — ",
         };
     }
 }
