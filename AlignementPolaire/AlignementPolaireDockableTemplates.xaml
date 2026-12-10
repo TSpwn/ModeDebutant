@@ -69,7 +69,7 @@
                 <StackPanel Visibility="{Binding EnAttente, Converter={StaticResource BoolVersVisibilite}}">
 
                     <!-- Avertissement : TPPA a coupé le suivi (on prévient, on ne le remet pas d’office) -->
-                    <TextBlock Text="{Binding SuiviRemisTexte}" FontSize="13" FontWeight="Bold"
+                    <TextBlock Text="{Binding SuiviCoupeTexte}" FontSize="13" FontWeight="Bold"
                                Foreground="#FFB74D" TextWrapping="Wrap" Margin="0,0,0,8" />
 
                     <!-- Avertissement si TPPA n'est pas installé -->

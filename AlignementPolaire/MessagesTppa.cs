@@ -66,8 +66,10 @@ namespace ModeDebutant.AlignementPolaire {
         // alignement : étoiles filées, plate solve impossible, centrage
         // impossible. ⚠ TPPA 2.2.6.7 IGNORE cette option dans le message
         // (vérifié le 23 sept 2026 : « True » au journal malgré false ici).
-        // Gardée pour les versions futures ; la vraie protection est la
-        // surveillance SurveillerSuivi côté panneau.
+        // Gardée pour les versions futures. En attendant, le panneau guette
+        // la coupure et PRÉVIENT (SurveillerSuivi / VeilleSuivi) : le suivi
+        // revient par le bouton « Remettre le suivi », le centrage ou le
+        // début de la séquence — jamais d'office.
         public object StopTrackingWhenDone { get; set; }
     }
 

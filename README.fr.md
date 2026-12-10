@@ -164,7 +164,9 @@ d'étoiles + netteté (HFR) pour surveiller la qualité.
 toute seule au démarrage**, pas de démarrage pendant un test de la monture. Chien de garde :
 TPPA muet au départ, TPPA qui s'arrête en route (il ne prévient pas : c'est son silence qui est
 détecté), astrométrie qui échoue en boucle — l'alerte s'affiche aussi pendant l'ajustement.
-À la fin, le suivi sidéral que TPPA coupe est remis en marche automatiquement.
+À la fin, TPPA coupe le suivi sidéral : le plugin vous **prévient** (il ne le remet plus d'office
+depuis la 0.9.2) ; bouton **▶ Remettre le suivi**, sinon le centrage et le début de la séquence
+le remettent.
 
 ---
 
@@ -724,12 +726,20 @@ Deux corrections demandées à la relecture du plugin par le mainteneur de N.I.N
 
 - **Suivi après l'alignement polaire** : le plugin ne remet plus lui-même le suivi sidéral
   (avant : toutes les 2 s pendant 60 s, ce qui annulait aussi un arrêt du suivi voulu). Il
-  **prévient** que TPPA a coupé le suivi ; on le remet avec le bouton « ▶ Remettre le suivi »,
-  et le centrage comme le début de la séquence le remettent de toute façon.
+  **prévient** que le suivi est coupé ; on le remet avec le bouton « ▶ Remettre le suivi »
+  (bandeau du panneau, et carte « Tout est prêt ? » de « Ma soirée »), et le centrage comme le
+  début de la séquence le remettent de toute façon. L'avertissement s'efface dès que le suivi
+  est revenu.
 - **Test de charge de la monture** : l'ordre d'arrêt est toujours envoyé aux **deux** axes, même
   si le premier le refuse ; et le test **s'interrompt aussitôt**, avec un message clair, si un
   arrêt est refusé ou si la monture bouge encore après l'arrêt (plus aucun nouveau mouvement).
-- **Tests automatiques** (`Tests/`, fausse monture) : `dotnet test Tests -p:DeployToNina=false`.
+- Le test ne donne un ordre d'arrêt que s'il a lui-même mis les axes en marche (interrompu
+  pendant la mesure au repos, il ne touche à rien).
+- **Tests automatiques** (`Tests/`, fausse monture, 14 tests) : `dotnet test Tests` — ils
+  n'installent jamais le plugin dans N.I.N.A.
+- **Essayé avec les simulateurs** (caméra N.I.N.A., monture ASCOM .NET) le 9 décembre 2026 :
+  test normal complet, annulation de TPPA puis suivi laissé coupé, bouton de remise du suivi
+  dans le panneau et dans « Ma soirée ». Pas encore essayé sur la vraie monture.
 
 ---
 

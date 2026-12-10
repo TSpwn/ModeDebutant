@@ -6,8 +6,9 @@
        monture qui refuse de s'arrêter, par exemple).
 
        Lancer :
-           dotnet test Tests -p:DeployToNina=false
-       (DeployToNina=false : compiler le plugin sans l'installer.)
+           dotnet test Tests
+       (le plugin est compilé pour l'occasion, mais jamais installé
+       dans N.I.N.A. : voir DeployToNina plus bas.)
        ============================================================ -->
 
   <PropertyGroup>
@@ -27,7 +28,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\ModeDebutant.csproj" />
+    <!-- DeployToNina=false : lancer les tests ne doit JAMAIS installer le plugin dans N.I.N.A. -->
+    <ProjectReference Include="..\ModeDebutant.csproj" AdditionalProperties="DeployToNina=false" />
   </ItemGroup>
 
 </Project>

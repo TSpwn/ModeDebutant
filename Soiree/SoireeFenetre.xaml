@@ -1118,6 +1118,15 @@
                                 </ItemsControl>
                                 <TextBlock Style="{StaticResource TSiPresent}" Text="{Binding MontureResume}"
                                            Foreground="{Binding Alignement.CouleurMonture}" FontSize="12.5" Margin="0,8,0,0" />
+                                <!-- TPPA coupe le suivi en fin d’alignement : on prévient, et on offre le bouton
+                                     (le plugin ne le remet plus d’office depuis la 0.9.2). Même règle que le
+                                     bandeau du panneau : le bouton n’apparaît que quand c’est à vous d’agir. -->
+                                <TextBlock Style="{StaticResource TSiPresent}" Text="{Binding Alignement.SuiviCoupeTexte}"
+                                           Foreground="#FFB74D" FontSize="12.5" Margin="0,6,0,0" />
+                                <Button Style="{StaticResource BoutonSecondaire}" Content="{md:Tr '▶ Remettre le suivi'}"
+                                        HorizontalAlignment="Left" Padding="14,7" Margin="0,8,0,0"
+                                        Command="{Binding Alignement.RemettreSuiviCommand}"
+                                        Visibility="{Binding Alignement.BoutonSuiviVisible, Converter={StaticResource Vis}}" />
                             </StackPanel>
                         </Border>
                     </StackPanel>

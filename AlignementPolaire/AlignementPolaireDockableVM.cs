@@ -670,11 +670,20 @@ namespace ModeDebutant.AlignementPolaire {
             telescopeMediator.SetTrackingEnabled(true);
             Logger.Info("ModeDebutant : suivi sideral remis depuis le bandeau monture");
             // Le message « TPPA a coupé le suivi » n'a plus lieu d'être
-            if (SuiviRemisTexte != "") { SuiviRemisTexte = ""; NotifierToutChange(); }
+            if (SuiviCoupeTexte != "") { SuiviCoupeTexte = ""; NotifierToutChange(); }
         }
 
         private void RafraichirMonture() {
             var monture = telescopeMediator.GetInfo();
+
+            // L'avertissement « suivi coupé » ne vaut que tant qu'il l'est :
+            // dès que le suivi revient (bouton, centrage, séquence, ou depuis
+            // N.I.N.A.), que la monture est parquée ou débranchée, on l'efface.
+            // (La veille de 60 s ne suffit pas : passé ce délai elle ne regarde plus.)
+            if (SuiviCoupeTexte != "" && (!monture.Connected || monture.AtPark || monture.TrackingEnabled)) {
+                SuiviCoupeTexte = "";
+                RaisePropertyChanged(nameof(SuiviCoupeTexte));
+            }
             if (!monture.Connected) {
                 // On l'affiche quand même : un bandeau qui disparaît laisse
                 // croire que la fonction n'existe pas
@@ -1286,8 +1295,8 @@ namespace ModeDebutant.AlignementPolaire {
             // ⚠ Pas tout de suite : il attend une 2e résolution de confirmation
             // (~10 s). D'où une VEILLE d'une minute, qui prévient l'utilisateur
             // (elle ne touche pas à la monture).
-            if (termine && !suiviRemisCetteFois) {
-                suiviRemisCetteFois = true;
+            if (termine && !veilleLanceeCetteFois) {
+                veilleLanceeCetteFois = true;
                 SurveillerSuivi(Langue.T("objectif atteint"));
             }
 
@@ -1618,8 +1627,8 @@ namespace ModeDebutant.AlignementPolaire {
                 DetailTechnique = "";
                 tppaADonneSigneDeVie = false;
                 echecsConsecutifs = 0;
-                suiviRemisCetteFois = false;
-                SuiviRemisTexte = "";
+                veilleLanceeCetteFois = false;
+                SuiviCoupeTexte = "";
                 derniereMesureLe = DateTime.MinValue;
                 derniereErreurArcmin = double.NaN;
                 // Nouvel alignement : la veille de l'alignement précédent s'arrête
@@ -1690,17 +1699,17 @@ namespace ModeDebutant.AlignementPolaire {
         }
 
         // ------------------------------------------------------------------
-        // Filet de sécurité : remettre le suivi après TPPA
+        // Filet de sécurité : prévenir quand TPPA a coupé le suivi
         // ------------------------------------------------------------------
 
-        private bool suiviRemisCetteFois;
+        private bool veilleLanceeCetteFois;
         private CancellationTokenSource surveillanceSuivi;
 
-        // Durée de la surveillance après chaque déclenchement
+        // Durée de la veille après chaque déclenchement
         private static readonly TimeSpan DureeSurveillanceSuivi = TimeSpan.FromSeconds(60);
 
-        /// <summary>Message sur le suivi après TPPA (vide = rien à dire).</summary>
-        public string SuiviRemisTexte { get; private set; } = "";
+        /// <summary>Avertissement « le suivi est coupé » après TPPA (vide = rien à dire).</summary>
+        public string SuiviCoupeTexte { get; private set; } = "";
 
         /// <summary>
         /// TPPA a une option « Stop tracking when done », activée par défaut,
@@ -1733,8 +1742,8 @@ namespace ModeDebutant.AlignementPolaire {
                     DureeSurveillanceSuivi, TimeSpan.FromSeconds(2),
                     coupe => {
                         if (coupe) { Logger.Info("ModeDebutant : suivi coupe apres TPPA (" + raison + ") - utilisateur prevenu"); }
-                        SuiviRemisTexte = coupe
-                            ? Langue.T("⚠ TPPA a coupé le suivi de la monture. Cliquez sur « ▶ Remettre le suivi » ci-dessus — sinon il sera remis au prochain centrage ou au lancement de la séquence.")
+                        SuiviCoupeTexte = coupe
+                            ? Langue.T("⚠ Le suivi de la monture est coupé — TPPA le coupe à la fin de l'alignement. Cliquez sur « ▶ Remettre le suivi » ; sinon il sera remis au prochain centrage ou au lancement de la séquence.")
                             : "";
                         NotifierToutChange();
                     },

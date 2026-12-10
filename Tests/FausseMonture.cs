@@ -40,8 +40,12 @@ namespace ModeDebutant.Tests {
             vitesse[axe] = v;
         }
 
-        /// <summary>Fait passer le temps : les axes en marche avancent.</summary>
+        /// <summary>La fausse horloge : elle n'avance que quand le test « attend ».</summary>
+        public DateTime Heure { get; private set; } = new DateTime(2026, 12, 9, 22, 0, 0, DateTimeKind.Utc);
+
+        /// <summary>Fait passer le temps : l'horloge tourne, les axes en marche avancent.</summary>
         public void Avancer(int millisecondes) {
+            Heure = Heure.AddMilliseconds(millisecondes);
             for (int axe = 0; axe < 2; axe++) {
                 position[axe] += vitesse[axe] * millisecondes / 1000.0;
             }

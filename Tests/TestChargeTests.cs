@@ -15,10 +15,20 @@ namespace ModeDebutant.Tests {
     public class TestChargeTests {
 
         /// <summary>Lance un test « normal » (4 allers-retours) sans attendre pour de vrai.</summary>
-        private static async Task<TestCharge.Resultat> Lancer(FausseMonture monture) {
+        private static async Task<TestCharge.Resultat> Lancer(FausseMonture monture, CancellationToken jeton = default) {
             var options = TestCharge.Normal();
-            options.Attendre = (ms, jeton) => { monture.Avancer(ms); return Task.CompletedTask; };
-            return await new TestCharge(monture).Lancer(options, _ => { }, CancellationToken.None);
+            Brancher(options, monture);
+            return await new TestCharge(monture).Lancer(options, _ => { }, jeton);
+        }
+
+        /// <summary>Remplace l'attente et l'horloge réelles par celles de la fausse monture.</summary>
+        private static void Brancher(TestCharge.Options options, FausseMonture monture) {
+            options.Attendre = (ms, jeton) => {
+                jeton.ThrowIfCancellationRequested();
+                monture.Avancer(ms);
+                return Task.CompletedTask;
+            };
+            options.Maintenant = () => monture.Heure;
         }
 
         [Fact]
@@ -32,6 +42,9 @@ namespace ModeDebutant.Tests {
             Assert.Equal(0, r.ArretsRefuses);
             Assert.Equal(16, monture.NbMouvements);     // 8 poussées × 2 axes
             Assert.True(monture.SuiviActif);            // suivi rendu comme on l'avait trouvé
+            // Le dernier ordre reçu par chaque axe est un arrêt
+            Assert.Equal(0.0, monture.Ordres.Last(o => o.axe == 0).vitesse);
+            Assert.Equal(0.0, monture.Ordres.Last(o => o.axe == 1).vitesse);
         }
 
         [Fact]
@@ -45,6 +58,10 @@ namespace ModeDebutant.Tests {
             int premierArret = monture.Ordres.FindIndex(o => o.vitesse == 0);
             Assert.Equal((0, 0.0), monture.Ordres[premierArret]);
             Assert.Equal((1, 0.0), monture.Ordres[premierArret + 1]);
+            // … et en sortant, le test redemande l'arrêt des DEUX axes
+            Assert.Equal(2, monture.NbArrets(0));
+            Assert.Equal(2, monture.NbArrets(1));
+            Assert.Equal(2, r.ArretsRefuses);           // l'axe 1 a refusé les deux fois
         }
 
         [Fact]
@@ -94,10 +111,59 @@ namespace ModeDebutant.Tests {
         public async Task Verification_du_suivi_aucun_ordre_a_la_monture() {
             var monture = new FausseMonture();
             var options = TestCharge.VerificationSuivi();
-            options.Attendre = (ms, jeton) => Task.CompletedTask;
+            Brancher(options, monture);
             await new TestCharge(monture).Lancer(options, _ => { }, CancellationToken.None);
 
             Assert.Empty(monture.Ordres);
+        }
+
+        [Fact]
+        public async Task Monture_a_l_arret_la_derive_mesuree_est_celle_du_ciel() {
+            // Suivi coupé : la position rapportée file à la vitesse sidérale (15″/s)
+            var monture = new FausseMonture();
+            monture.Bouger(0, 15.0 / 3600);
+            monture.Ordres.Clear();
+            var options = TestCharge.VerificationSuivi();
+            Brancher(options, monture);
+            var r = await new TestCharge(monture).Lancer(options, _ => { }, CancellationToken.None);
+
+            Assert.Equal(15.0, r.DeriveReposDegParSec * 3600, 1);
+        }
+
+        [Fact]
+        public async Task Arret_par_l_utilisateur_en_plein_mouvement_les_deux_axes_sont_arretes() {
+            var monture = new FausseMonture();
+            using (var arret = new CancellationTokenSource()) {
+                var options = TestCharge.Normal();
+                Brancher(options, monture);
+                var attendre = options.Attendre;
+                // L'utilisateur clique « Arrêter » pendant la première poussée
+                options.Attendre = (ms, jeton) => {
+                    if (monture.NbMouvements > 0) { arret.Cancel(); }
+                    return attendre(ms, jeton);
+                };
+                var r = await new TestCharge(monture).Lancer(options, _ => { }, arret.Token);
+
+                Assert.True(r.Interrompu);
+                Assert.Equal(2, monture.NbMouvements);
+                Assert.Equal(0.0, monture.Ordres.Last(o => o.axe == 0).vitesse);
+                Assert.Equal(0.0, monture.Ordres.Last(o => o.axe == 1).vitesse);
+                Assert.True(monture.SuiviActif);
+            }
+        }
+
+        [Fact]
+        public async Task Arret_par_l_utilisateur_pendant_la_mesure_au_repos_aucun_ordre() {
+            // Rien n'a été mis en marche : il n'y a rien à arrêter (et sur
+            // certaines montures un ordre d'arrêt coupe aussi le suivi).
+            var monture = new FausseMonture();
+            using (var arret = new CancellationTokenSource()) {
+                arret.Cancel();
+                var r = await Lancer(monture, arret.Token);
+
+                Assert.True(r.Interrompu);
+                Assert.Empty(monture.Ordres);
+            }
         }
     }
 }

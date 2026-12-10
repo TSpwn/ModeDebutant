@@ -105,8 +105,9 @@ sharpness (HFR) keep an eye on image quality.
 **Guards**: camera/mount connected, focal length and pixel size filled in, **mount unparked
 automatically on start**, no start while a mount test is running. Watchdog: TPPA silent at
 start, TPPA stopping midway (it never says so — its silence is what gets detected), plate
-solving failing in a loop — the warning also shows during adjustment. At the end, the sidereal
-tracking that TPPA switches off is turned back on automatically.
+solving failing in a loop — the warning also shows during adjustment. At the end, TPPA switches
+sidereal tracking off: the plugin **warns** you (since 0.9.2 it no longer turns it back on by
+itself); use **▶ Resume tracking**, or let the next centring / sequence start turn it back on.
 
 ---
 
@@ -268,7 +269,8 @@ The short version:
   itself; it warns that TPPA switched tracking off and tracking comes back through the
   “Resume tracking” button or the next centring / sequence start. The mount stress test always
   sends the stop command to both axes and aborts with a clear error if a stop is refused or the
-  mount keeps moving. Automated tests: `dotnet test Tests -p:DeployToNina=false`.
+  mount keeps moving. Automated tests (fake mount): `dotnet test Tests`. Tried with the N.I.N.A.
+  camera simulator and the ASCOM .NET telescope simulator; not yet on the real mount.
 - **French / English (0.9.1)**: the whole UI is available in both languages. Use the
   "English / Français" button at the bottom of the "Ma soirée" window, then restart N.I.N.A.
   The code is written in French; every displayed string goes through `Langue.T("…")` (or

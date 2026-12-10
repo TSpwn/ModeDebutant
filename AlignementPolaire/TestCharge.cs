@@ -118,6 +118,9 @@ namespace ModeDebutant.AlignementPolaire {
             /// </summary>
             public Func<int, CancellationToken, Task> Attendre = (ms, jeton) => Task.Delay(ms, jeton);
 
+            /// <summary>L'heure qu'il est. Les tests automatiques fournissent une fausse horloge, qui avance avec leur fausse attente.</summary>
+            public Func<DateTime> Maintenant = () => DateTime.UtcNow;
+
             public string Nom => NbCycles == 0 ? Langue.T("verification du suivi")
                 : AvecCamera ? Langue.T("DUR (moteurs + caméra)") : "normal";
 
@@ -252,11 +255,15 @@ namespace ModeDebutant.AlignementPolaire {
         /// </summary>
         private async Task<double> MesurerDerive(int secondes, Options o, Resultat r, CancellationToken jeton) {
             var debut = Position();
+            var t0 = o.Maintenant();
             for (int i = 0; i < secondes; i++) {
                 await o.Attendre(1000, jeton);
                 if (!Connectee()) { r.Deconnexions++; }
             }
-            return secondes > 0 ? Ecart(debut, Position()) / secondes : 0;
+            // Le temps VRAIMENT écoulé (une attente « d'une seconde » dure
+            // toujours un peu plus, surtout quand l'ordinateur est occupé)
+            double duree = (o.Maintenant() - t0).TotalSeconds;
+            return duree > 0 ? Ecart(debut, Position()) / duree : 0;
         }
 
         // ------------------------------------------------------------------
@@ -276,6 +283,9 @@ namespace ModeDebutant.AlignementPolaire {
             // Voir la note sur MoveAxis(0) dans le bloc finally.
             bool suiviAuDepart = false;
             try { suiviAuDepart = monture.SuiviActif; } catch { }
+
+            // A-t-on demandé au moins un mouvement ? Sinon il n'y aura rien à arrêter.
+            bool mouvementCommande = false;
 
             // La caméra tourne en tâche de fond pendant tout le test
             CancellationTokenSource arretCamera = null;
@@ -314,6 +324,7 @@ namespace ModeDebutant.AlignementPolaire {
 
                         // Les deux axes ensemble : pire cas pour l'alimentation.
                         // (Si le premier refuse de partir, on ne lance pas le second.)
+                        mouvementCommande = true;
                         string refusDepart = Bouger(0, o.Vitesse * sens) ?? Bouger(1, o.Vitesse * sens);
                         if (refusDepart != null) {
                             r.Erreurs++;
@@ -346,7 +357,7 @@ namespace ModeDebutant.AlignementPolaire {
                         r.Mesures++;
 
                         r.Noter(etiquette
-                            + " | parcouru " + parcouru.ToString("0.00", CultureInfo.InvariantCulture)
+                            + Langue.T(" | parcouru ") + parcouru.ToString("0.00", CultureInfo.InvariantCulture)
                             + Langue.T(" deg (attendu ~") + attendu.ToString("0.0", CultureInfo.InvariantCulture) + ")"
                             + Langue.T(" | apres arret ") + (deriveApres * 3600).ToString("0.0", CultureInfo.InvariantCulture)
                             + Langue.T(" arcsec/s (seuil ") + (seuil * 3600).ToString("0.0", CultureInfo.InvariantCulture) + ")"
@@ -380,11 +391,12 @@ namespace ModeDebutant.AlignementPolaire {
                 //
                 // Deux regles depuis :
                 //   1. on n'arrete que les axes qu'on a soi-meme mis en marche
-                //      (en mode verification du suivi, aucun mouvement n'a ete
-                //      commande : il n'y a rien a arreter) ;
+                //      (en mode verification du suivi, ou si le test est
+                //      interrompu pendant la mesure au repos, aucun mouvement
+                //      n'a ete commande : il n'y a rien a arreter) ;
                 //   2. apres un arret, on remet le suivi dans l'etat ou on
                 //      l'avait trouve.
-                if (!o.SuiviSeulement) {
+                if (mouvementCommande) {
                     // Dernier arrêt, des deux axes, chacun de son côté — même
                     // (surtout) si le test vient d'être interrompu.
                     var derniersRefus = ArreterLesAxes(r);

@@ -465,6 +465,8 @@ namespace ModeDebutant {
                 "Phase 2/3 — ",
             [" : contrôle de l'arrêt…"] =
                 ": checking the stop…",
+            [" | parcouru "] =
+                " | travelled ",
             [" deg (attendu ~"] =
                 " deg (expected ~",
             [" | apres arret "] =
@@ -2026,8 +2028,8 @@ namespace ModeDebutant {
             ["croissante"] =
                 "waxing",
             // --- 0.9.2 : veille du suivi et arrêt du test de charge
-            ["⚠ TPPA a coupé le suivi de la monture. Cliquez sur « ▶ Remettre le suivi » ci-dessus — sinon il sera remis au prochain centrage ou au lancement de la séquence."] =
-                "⚠ TPPA switched off the mount tracking. Click “▶ Resume tracking” above — otherwise it will be turned back on at the next centring or when the sequence starts.",
+            ["⚠ Le suivi de la monture est coupé — TPPA le coupe à la fin de l'alignement. Cliquez sur « ▶ Remettre le suivi » ; sinon il sera remis au prochain centrage ou au lancement de la séquence."] =
+                "⚠ Mount tracking is off — TPPA switches it off when the alignment ends. Click “▶ Resume tracking”; otherwise it will be turned back on at the next centring or when the sequence starts.",
             ["⛔ TEST INTERROMPU : LA MONTURE A REFUSÉ L'ORDRE D'ARRÊT"] =
                 "⛔ TEST ABORTED: THE MOUNT REFUSED THE STOP COMMAND",
             ["Le test s'est arrêté aussitôt et a redemandé l'arrêt des deux axes. Regardez la monture : "] =
