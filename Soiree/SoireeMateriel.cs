@@ -1,13 +1,13 @@
+using Microsoft.Win32;
 using NINA.Core.Utility;
 using NINA.Equipment.Equipment.MyCamera;
 using NINA.Equipment.Equipment.MyTelescope;
 using NINA.Equipment.Interfaces;
-using NINA.Equipment.Interfaces.ViewModel;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Linq;
-using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
@@ -17,16 +17,17 @@ namespace ModeDebutant.Soiree {
 
     /// <summary>Un appareil proposé dans la liste de l'étape 1.</summary>
     public class AppareilPropose {
-        public IDevice Appareil { get; }
+        /// <summary>L'identifiant que N.I.N.A. range dans le profil (« ASCOM.Simulator.Telescope »…).</summary>
+        public string Id { get; }
         /// <summary>Le nom lisible (« SVBONY SV405CC »).</summary>
         public string Nom { get; }
-        /// <summary>La famille du pilote (« ASCOM », « ZWOptical »…).</summary>
+        /// <summary>La famille du pilote (« ASCOM », « N.I.N.A. »…), vide si inconnue.</summary>
         public string Famille { get; }
 
-        public AppareilPropose(IDevice appareil) {
-            Appareil = appareil;
-            Nom = string.IsNullOrWhiteSpace(appareil.DisplayName) ? appareil.Name : appareil.DisplayName;
-            Famille = appareil.Category ?? "";
+        public AppareilPropose(string id, string nom, string famille) {
+            Id = id;
+            Nom = nom;
+            Famille = famille ?? "";
         }
     }
 
@@ -45,57 +46,135 @@ namespace ModeDebutant.Soiree {
         // Étape 1 : choisir la caméra et la monture
         // ------------------------------------------------------------------
         //
-        // N.I.N.A. ne donne pas aux plugins la liste des appareils : seulement
-        // « connecter l'appareil choisi ». La liste vit dans le « sélecteur »
-        // de l'onglet Équipement (celui du menu déroulant). On va le chercher
-        // par réflexion — c'est-à-dire en demandant à .NET « donne-moi le
-        // champ qui s'appelle handler », même s'il n'est pas public.
-        //
-        // C'est fragile par nature : une future version de N.I.N.A. peut
-        // renommer ce champ. Dans ce cas les sélecteurs valent null, les
-        // liens « Changer » disparaissent, et tout le reste marche comme
-        // avant (le lien vers l'onglet Équipement est toujours là).
-
-        private IDeviceChooserVM selecteurCamera, selecteurMonture;
-        private bool selecteursCherches;
+        // N.I.N.A. ne donne pas aux plugins sa liste détaillée des appareils.
+        // Jusqu'à la 0.9.2, on allait la lire dans un champ PRIVÉ de N.I.N.A.
+        // (par « réflexion ») : ça marchait, mais une mise à jour de N.I.N.A.
+        // pouvait le casser du jour au lendemain. Le mainteneur de N.I.N.A.
+        // a demandé de passer par l'API publique. Depuis la 0.9.3, on
+        // n'utilise plus que ce que N.I.N.A. offre officiellement :
+        //   - Rescan() du médiateur : refait le tour des appareils branchés et
+        //     renvoie leurs IDENTIFIANTS (pas leurs noms) ;
+        //   - le profil (CameraSettings.Id, TelescopeSettings.Id) : l'appareil
+        //     choisi. Après un Rescan(), N.I.N.A. sélectionne de lui-même
+        //     l'appareil du profil — exactement ce qu'il fait à son démarrage ;
+        //   - Connect(), Disconnect() et GetDevice() du médiateur.
+        // Les noms lisibles viennent du profil, de notre mémoire des appareils
+        // déjà vus connectés, et du registre ASCOM (le nom de chaque pilote).
 
         /// <summary>L'identifiant du faux appareil « aucun » de N.I.N.A.</summary>
         private const string AucunAppareil = "No_Device";
 
-        private static IDeviceChooserVM TrouverSelecteur(object mediateur) {
-            try {
-                // Le champ est déclaré dans une classe parente : on remonte
-                for (var type = mediateur.GetType(); type != null; type = type.BaseType) {
-                    var champ = type.GetField("handler", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public | BindingFlags.DeclaredOnly);
-                    if (champ == null) { continue; }
-                    var vm = champ.GetValue(mediateur);
-                    return vm?.GetType().GetProperty("DeviceChooserVM")?.GetValue(vm) as IDeviceChooserVM;
+        /// <summary>Le résultat du dernier Rescan() (null = pas encore cherché).</summary>
+        private IList<string> idsCameras, idsMontures;
+
+        /// <summary>Les appareils intégrés à N.I.N.A. ont un identifiant fixe.</summary>
+        private static readonly Dictionary<string, (string nom, string famille)> AppareilsIntegres =
+            new Dictionary<string, (string nom, string famille)> {
+                ["4C0BBF74-0D95-41F6-AAD8-D6D58668CF2C"] = ("N.I.N.A. Simulator Camera", "N.I.N.A."),
+                ["209D6981-1E09-438C-A1B6-7452F5C34A59"] = ("N.I.N.A. File Camera", "N.I.N.A."),
+                ["Nikon"] = ("Nikon", "Nikon"),
+            };
+
+        /// <summary>Les appareils déjà vus connectés, gardés d'une soirée à l'autre.</summary>
+        private Dictionary<string, (string nom, string famille)> appareilsVus;
+
+        private static string FichierAppareils => Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NINA", "ModeDebutant.appareils");
+
+        private Dictionary<string, (string nom, string famille)> AppareilsVus {
+            get {
+                if (appareilsVus != null) { return appareilsVus; }
+                appareilsVus = new Dictionary<string, (string nom, string famille)>(StringComparer.Ordinal);
+                try {
+                    if (File.Exists(FichierAppareils)) {
+                        // Une ligne par appareil : identifiant, nom, famille (séparés par une tabulation)
+                        foreach (var ligne in File.ReadAllLines(FichierAppareils)) {
+                            var morceaux = ligne.Split('\t');
+                            if (morceaux.Length >= 2 && morceaux[0] != "" && morceaux[1] != "") {
+                                appareilsVus[morceaux[0]] = (morceaux[1], morceaux.Length > 2 ? morceaux[2] : "");
+                            }
+                        }
+                    }
+                } catch (Exception ex) {
+                    Logger.Error(ex);
                 }
+                return appareilsVus;
+            }
+        }
+
+        private static string SansTabulation(string s) => (s ?? "").Replace('\t', ' ').Replace('\r', ' ').Replace('\n', ' ').Trim();
+
+        /// <summary>Note le vrai nom d'un appareil connecté (on ne réécrit le fichier que s'il change).</summary>
+        private void RetenirAppareil(IDevice appareil) {
+            try {
+                if (appareil == null || string.IsNullOrWhiteSpace(appareil.Id) || appareil.Id == AucunAppareil) { return; }
+                string nom = SansTabulation(string.IsNullOrWhiteSpace(appareil.DisplayName) ? appareil.Name : appareil.DisplayName);
+                if (nom == "") { return; }
+                string famille = SansTabulation(appareil.Category);
+                AppareilsVus.TryGetValue(appareil.Id, out var deja);
+                if (deja.nom == nom && deja.famille == famille) { return; }
+                AppareilsVus[appareil.Id] = (nom, famille);
+                File.WriteAllLines(FichierAppareils,
+                    AppareilsVus.Select(a => SansTabulation(a.Key) + "\t" + a.Value.nom + "\t" + a.Value.famille));
             } catch (Exception ex) {
                 Logger.Error(ex);
+            }
+        }
+
+        /// <summary>
+        /// Le nom d'un pilote ASCOM, tel qu'il est inscrit dans le registre
+        /// de Windows (lecture seule). C'est là qu'ASCOM range ses pilotes
+        /// depuis toujours : « ASCOM.Simulator.Telescope » → « Telescope
+        /// Simulator for .NET ». null = ce n'est pas un pilote ASCOM.
+        /// </summary>
+        private static string NomAscom(string id, bool camera) {
+            if (string.IsNullOrWhiteSpace(id) || id.Contains("\\")) { return null; }
+            string type = camera ? "Camera" : "Telescope";
+            foreach (var racine in new[] { @"SOFTWARE\WOW6432Node\ASCOM\", @"SOFTWARE\ASCOM\" }) {
+                try {
+                    using (var cle = Registry.LocalMachine.OpenSubKey(racine + type + " Drivers\\" + id)) {
+                        if (cle?.GetValue("") is string nom && !string.IsNullOrWhiteSpace(nom)) { return nom.Trim(); }
+                    }
+                } catch {
+                    // registre illisible : on essaie l'autre emplacement
+                }
             }
             return null;
         }
 
-        private void ChercherSelecteurs() {
-            if (selecteursCherches) { return; }
-            selecteursCherches = true;
-            selecteurCamera = TrouverSelecteur(camera);
-            selecteurMonture = TrouverSelecteur(monture);
-            if (selecteurCamera == null || selecteurMonture == null) {
-                Logger.Warning("Mode Debutant : selecteurs d'appareils introuvables, le choix se fera dans l'onglet Equipement");
-            }
-        }
-
-        /// <summary>Le nom de l'appareil choisi dans un sélecteur (« » = aucun).</summary>
-        private static string NomChoisi(IDeviceChooserVM selecteur) {
+        /// <summary>L'appareil choisi dans le profil N.I.N.A. (« » = aucun).</summary>
+        private string IdChoisi(bool camera) {
             try {
-                var choisi = selecteur?.SelectedDevice;
-                if (choisi == null || choisi.Id == AucunAppareil) { return ""; }
-                return string.IsNullOrWhiteSpace(choisi.DisplayName) ? (choisi.Name ?? "") : choisi.DisplayName;
+                string id = camera ? profil.ActiveProfile.CameraSettings.Id : profil.ActiveProfile.TelescopeSettings.Id;
+                return string.IsNullOrWhiteSpace(id) || id == AucunAppareil ? "" : id;
             } catch {
                 return "";
             }
+        }
+
+        /// <summary>Nom et famille d'un appareil à partir de son seul identifiant.</summary>
+        private (string nom, string famille) Decrire(string id, bool camera) {
+            // 1. Déjà vu connecté : c'est le nom exact donné par son pilote
+            if (AppareilsVus.TryGetValue(id, out var vu)) { return vu; }
+            string ascom = NomAscom(id, camera);
+            // 2. L'appareil du profil : N.I.N.A. y a noté son nom
+            try {
+                string nomProfil = camera ? profil.ActiveProfile.CameraSettings.LastDeviceName : profil.ActiveProfile.TelescopeSettings.LastDeviceName;
+                if (id == IdChoisi(camera) && !string.IsNullOrWhiteSpace(nomProfil)) {
+                    return (nomProfil, ascom != null ? "ASCOM" : "");
+                }
+            } catch { }
+            // 3. Les appareils intégrés à N.I.N.A., puis les pilotes ASCOM
+            if (AppareilsIntegres.TryGetValue(id, out var integre)) { return integre; }
+            if (ascom != null) { return (ascom, "ASCOM"); }
+            // 4. Faute de mieux, l'identifiant lui-même, un peu nettoyé
+            return (id.Replace('_', ' '), "");
+        }
+
+        /// <summary>Le nom de l'appareil choisi dans le profil (« » = aucun).</summary>
+        private string NomChoisi(bool camera) {
+            string id = IdChoisi(camera);
+            return id == "" ? "" : Decrire(id, camera).nom;
         }
 
         /// <summary>true = quelque chose tourne : on ne change pas de matériel maintenant.</summary>
@@ -139,13 +218,11 @@ namespace ModeDebutant.Soiree {
         private void InitialiserMateriel() {
             ChangerCameraCommand = new CommandeSimple(() => OuvrirListe("camera"));
             ChangerMontureCommand = new CommandeSimple(() => OuvrirListe("monture"));
-            ActualiserAppareilsCommand = new CommandeSimple(() => { _ = ChercherAppareils(); });
+            ActualiserAppareilsCommand = new CommandeSimple(() => { _ = ChercherAppareils(true); });
             FermerListeAppareilsCommand = new CommandeSimple(() => { choixOuvert = ""; Rafraichir(); });
             RangerCommand = new CommandeSimple(() => { _ = Ranger(false); });
             ReparquerCommand = new CommandeSimple(() => { _ = Ranger(true); });
         }
-
-        private IDeviceChooserVM SelecteurOuvert => choixOuvert == "camera" ? selecteurCamera : choixOuvert == "monture" ? selecteurMonture : null;
 
         private void OuvrirListe(string lequel) {
             if (Occupe) { return; }
@@ -155,26 +232,27 @@ namespace ModeDebutant.Soiree {
             RaisePropertyChanged(nameof(ListeAppareilsInfo));
             if (choixOuvert != "") {
                 RemplirListe();
-                // N.I.N.A. n'a pas encore cherché (ou n'a rien trouvé) : on cherche
-                if (Appareils.Count == 0) { _ = ChercherAppareils(); }
+                // Pas encore cherché (ou rien trouvé) : on demande à N.I.N.A. de chercher
+                if (Appareils.Count == 0) { _ = ChercherAppareils(false); }
             }
             Rafraichir();
         }
 
-        /// <summary>Recopie la liste du sélecteur de N.I.N.A., sans son faux appareil « aucun ».</summary>
+        /// <summary>Remplit la liste à partir du dernier Rescan(), sans le faux appareil « aucun ».</summary>
         private void RemplirListe() {
             chargementListe = true;
             try {
                 Appareils.Clear();
-                var selecteur = SelecteurOuvert;
-                var liste = selecteur?.Devices;
-                if (liste != null) {
-                    foreach (var appareil in liste.Where(a => a != null && a.Id != AucunAppareil).ToList()) {
-                        Appareils.Add(new AppareilPropose(appareil));
+                bool cam = choixOuvert == "camera";
+                var ids = cam ? idsCameras : idsMontures;
+                if (ids != null && choixOuvert != "") {
+                    foreach (var id in ids.Where(i => !string.IsNullOrWhiteSpace(i) && i != AucunAppareil).Distinct().ToList()) {
+                        var (nom, famille) = Decrire(id, cam);
+                        Appareils.Add(new AppareilPropose(id, nom, famille));
                     }
                 }
-                string idChoisi = selecteur?.SelectedDevice?.Id;
-                appareilChoisi = Appareils.FirstOrDefault(a => a.Appareil.Id == idChoisi);
+                string idChoisi = IdChoisi(cam);
+                appareilChoisi = Appareils.FirstOrDefault(a => a.Id == idChoisi);
             } catch (Exception ex) {
                 Logger.Error(ex);
             } finally {
@@ -186,16 +264,38 @@ namespace ModeDebutant.Soiree {
         /// <summary>
         /// Demande à N.I.N.A. de refaire le tour des appareils branchés
         /// (le bouton « rafraîchir » de l'onglet Équipement).
+        /// N.I.N.A. grise ce bouton tant que l'appareil est connecté : on suit
+        /// la même règle. À l'ouverture de la liste (demandeExplicite = false),
+        /// on montre alors seulement l'appareil connecté ; un clic sur
+        /// « Chercher à nouveau » (true) le déconnecte d'abord.
         /// </summary>
-        private async Task ChercherAppareils() {
+        private async Task ChercherAppareils(bool demandeExplicite) {
             if (rechercheEnCours || choixOuvert == "") { return; }
             rechercheEnCours = true;
             string pour = choixOuvert;
-            ListeAppareilsInfo = Langue.T("Recherche des appareils branchés… (quelques secondes)");
-            RaisePropertyChanged(nameof(ListeAppareilsInfo));
+            bool cestLaCamera = pour == "camera";
             string info = "";
             try {
-                if (pour == "camera") { await camera.Rescan(); } else { await monture.Rescan(); }
+                bool connecte = cestLaCamera ? camera.GetInfo().Connected : monture.GetInfo().Connected;
+                if (connecte && !demandeExplicite) {
+                    // Pas de recherche : seulement l'appareil en place
+                    var actuel = cestLaCamera ? camera.GetDevice() : monture.GetDevice();
+                    var seul = new List<string>();
+                    if (actuel != null && !string.IsNullOrWhiteSpace(actuel.Id)) { seul.Add(actuel.Id); }
+                    if (cestLaCamera) { idsCameras = seul; } else { idsMontures = seul; }
+                    info = cestLaCamera
+                        ? Langue.T("La caméra est connectée : N.I.N.A. ne cherche pas d'autres appareils pendant ce temps. « Chercher à nouveau » la déconnecte d'abord.")
+                        : Langue.T("La monture est connectée : N.I.N.A. ne cherche pas d'autres appareils pendant ce temps. « Chercher à nouveau » la déconnecte d'abord.");
+                } else {
+                    if (connecte) {
+                        ListeAppareilsInfo = Langue.T("Déconnexion de l'appareil précédent…");
+                        RaisePropertyChanged(nameof(ListeAppareilsInfo));
+                        if (cestLaCamera) { await camera.Disconnect(); } else { await monture.Disconnect(); }
+                    }
+                    ListeAppareilsInfo = Langue.T("Recherche des appareils branchés… (quelques secondes)");
+                    RaisePropertyChanged(nameof(ListeAppareilsInfo));
+                    if (cestLaCamera) { idsCameras = await camera.Rescan(); } else { idsMontures = await monture.Rescan(); }
+                }
             } catch (Exception ex) {
                 Logger.Error(ex);
                 info = Langue.T("⚠ La recherche a échoué. Vérifiez le câble, puis réessayez.");
@@ -217,16 +317,16 @@ namespace ModeDebutant.Soiree {
         /// <summary>
         /// Un clic sur une ligne : cet appareil devient celui que le bouton
         /// « Connecter » utilisera. Si l'ancien est encore connecté, on le
-        /// déconnecte d'abord. N.I.N.A. retient le choix dans le profil à
-        /// la première connexion réussie, comme depuis l'onglet Équipement.
+        /// déconnecte d'abord. Le choix est écrit dans le profil N.I.N.A.,
+        /// puis Rescan() : N.I.N.A. resélectionne alors l'appareil du profil,
+        /// comme à son démarrage — et son onglet Équipement le montre aussi.
         /// </summary>
         private async Task ChoisirAppareil(AppareilPropose choix) {
-            var selecteur = SelecteurOuvert;
-            if (selecteur == null || changementEnCours) { return; }
-            if (selecteur.SelectedDevice?.Id == choix.Appareil.Id) { choixOuvert = ""; Rafraichir(); return; }
+            if (choixOuvert == "" || changementEnCours) { return; }
+            bool cestLaCamera = choixOuvert == "camera";
+            if (IdChoisi(cestLaCamera) == choix.Id) { choixOuvert = ""; Rafraichir(); return; }
             if (Occupe) { RemplirListe(); return; }
 
-            bool cestLaCamera = choixOuvert == "camera";
             changementEnCours = true;
             try {
                 bool connecte = cestLaCamera ? camera.GetInfo().Connected : monture.GetInfo().Connected;
@@ -235,9 +335,22 @@ namespace ModeDebutant.Soiree {
                     RaisePropertyChanged(nameof(ListeAppareilsInfo));
                     if (cestLaCamera) { await camera.Disconnect(); } else { await monture.Disconnect(); }
                 }
-                selecteur.SelectedDevice = choix.Appareil;
+                ListeAppareilsInfo = Langue.T("Sélection de l'appareil…");
+                RaisePropertyChanged(nameof(ListeAppareilsInfo));
+                if (cestLaCamera) {
+                    profil.ActiveProfile.CameraSettings.Id = choix.Id;
+                    profil.ActiveProfile.CameraSettings.LastDeviceName = choix.Nom;
+                    idsCameras = await camera.Rescan();
+                } else {
+                    profil.ActiveProfile.TelescopeSettings.Id = choix.Id;
+                    profil.ActiveProfile.TelescopeSettings.LastDeviceName = choix.Nom;
+                    idsMontures = await monture.Rescan();
+                }
+                Logger.Info("Mode Debutant : " + (cestLaCamera ? "camera" : "monture") + " choisie depuis Ma soiree : " + choix.Id);
                 echecConnexion = "";
                 choixOuvert = "";
+                ListeAppareilsInfo = "";
+                RaisePropertyChanged(nameof(ListeAppareilsInfo));
             } catch (Exception ex) {
                 Logger.Error(ex);
                 ListeAppareilsInfo = Langue.T("⚠ Le changement n'a pas abouti : ") + ex.Message;
@@ -317,29 +430,30 @@ namespace ModeDebutant.Soiree {
         // ------------------------------------------------------------------
 
         private void RafraichirMateriel(CameraInfo cam, TelescopeInfo mont, int affichee) {
-            ChercherSelecteurs();
-            bool choixPossible = selecteurCamera != null && selecteurMonture != null;
+            // On note le vrai nom des appareils connectés : il servira dans la liste
+            if (cam.Connected) { try { RetenirAppareil(camera.GetDevice()); } catch { } }
+            if (mont.Connected) { try { RetenirAppareil(monture.GetDevice()); } catch { } }
 
             // ---- Les deux tuiles de l'étape 1 ----
-            string camChoisie = NomChoisi(selecteurCamera), montChoisie = NomChoisi(selecteurMonture);
+            string camChoisie = NomChoisi(true), montChoisie = NomChoisi(false);
             Poser(nameof(CameraOk), CameraOk, cam.Connected, v => CameraOk = v);
             Poser(nameof(CameraNom), CameraNom,
                 cam.Connected ? (string.IsNullOrWhiteSpace(cam.Name) ? Langue.T("Caméra") : cam.Name)
-                    : camChoisie != "" ? camChoisie : choixPossible ? Langue.T("Aucune caméra choisie") : Langue.T("Caméra du profil"),
+                    : camChoisie != "" ? camChoisie : Langue.T("Aucune caméra choisie"),
                 v => CameraNom = v);
             Poser(nameof(CameraTexte), CameraTexte, cam.Connected ? Langue.T("connectée") : Langue.T("non connectée"), v => CameraTexte = v);
             Poser(nameof(MontureOk), MontureOk, mont.Connected, v => MontureOk = v);
             Poser(nameof(MontureNom), MontureNom,
                 mont.Connected ? (string.IsNullOrWhiteSpace(mont.Name) ? Langue.T("Monture") : mont.Name)
-                    : montChoisie != "" ? montChoisie : choixPossible ? Langue.T("Aucune monture choisie") : Langue.T("Monture du profil"),
+                    : montChoisie != "" ? montChoisie : Langue.T("Aucune monture choisie"),
                 v => MontureNom = v);
             Poser(nameof(MontureTexte), MontureTexte,
                 !mont.Connected ? Langue.T("non connectée") : mont.AtPark ? Langue.T("connectée — parquée") : mont.TrackingEnabled ? Langue.T("connectée — suivi actif") : Langue.T("connectée — suivi coupé"),
                 v => MontureTexte = v);
 
             // ---- La liste des appareils ----
-            if (affichee != 1 || !choixPossible || (Occupe && !changementEnCours && !rechercheEnCours)) { choixOuvert = ""; }
-            Poser(nameof(ChangerVisible), ChangerVisible, affichee == 1 && choixPossible && !Occupe, v => ChangerVisible = v);
+            if (affichee != 1 || (Occupe && !changementEnCours && !rechercheEnCours)) { choixOuvert = ""; }
+            Poser(nameof(ChangerVisible), ChangerVisible, affichee == 1 && !Occupe, v => ChangerVisible = v);
             Poser(nameof(ListeAppareilsVisible), ListeAppareilsVisible, choixOuvert != "", v => ListeAppareilsVisible = v);
             Poser(nameof(ListeAppareilsTitre), ListeAppareilsTitre,
                 choixOuvert == "camera" ? Langue.T("QUELLE CAMÉRA UTILISER ?") : choixOuvert == "monture" ? Langue.T("QUELLE MONTURE UTILISER ?") : "",

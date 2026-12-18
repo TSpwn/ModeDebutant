@@ -659,7 +659,7 @@
                                                         Content="{md:Tr 'Votre appareil n’est pas dans la liste ? Chercher à nouveau'}"
                                                         Command="{Binding ActualiserAppareilsCommand}" />
                                                 <TextBlock Style="{StaticResource TDiscret}" Margin="0,4,0,0"
-                                                           Text="{md:Tr 'Le choix est retenu pour les prochaines soirées dès la première connexion réussie.'}" />
+                                                           Text="{md:Tr 'Le choix est retenu dans le profil N.I.N.A. pour les prochaines soirées.'}" />
                                             </StackPanel>
                                         </Border>
 

@@ -395,7 +395,11 @@ namespace ModeDebutant.AlignementPolaire {
                 //      interrompu pendant la mesure au repos, aucun mouvement
                 //      n'a ete commande : il n'y a rien a arreter) ;
                 //   2. apres un arret, on remet le suivi dans l'etat ou on
-                //      l'avait trouve.
+                //      l'avait trouve — SAUF si le test a ete abandonne (arret
+                //      refuse ou monture qui bouge encore) : une monture qui
+                //      n'obeit plus, on ne lui donne plus aucun ordre. On le
+                //      dit, et c'est a l'utilisateur de decider (0.9.3, a la
+                //      demande du mainteneur de N.I.N.A.).
                 if (mouvementCommande) {
                     // Dernier arrêt, des deux axes, chacun de son côté — même
                     // (surtout) si le test vient d'être interrompu.
@@ -403,11 +407,15 @@ namespace ModeDebutant.AlignementPolaire {
                     if (derniersRefus.Count > 0 && r.Abandon == "") {
                         r.Abandon = Langue.T("Ordre d'arrêt refusé à la fin du test — ") + string.Join(" ; ", derniersRefus);
                     }
-                    try {
-                        monture.SuiviActif = suiviAuDepart;
-                        r.Noter(Langue.T("Suivi remis dans son etat initial : ") + suiviAuDepart);
-                    } catch (Exception ex) {
-                        r.Noter(Langue.T("Impossible de remettre le suivi : ") + ex.Message);
+                    if (r.Abandon != "") {
+                        r.Noter(Langue.T("Suivi laisse tel quel : test abandonne, plus aucun ordre a la monture"));
+                    } else {
+                        try {
+                            monture.SuiviActif = suiviAuDepart;
+                            r.Noter(Langue.T("Suivi remis dans son etat initial : ") + suiviAuDepart);
+                        } catch (Exception ex) {
+                            r.Noter(Langue.T("Impossible de remettre le suivi : ") + ex.Message);
+                        }
                     }
                 }
 

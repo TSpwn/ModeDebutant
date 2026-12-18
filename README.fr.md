@@ -1,4 +1,8 @@
-# Mode Débutant — plugin N.I.N.A.
+# Mode Débutant (Beginner Mode) — plugin N.I.N.A.
+
+![Beginner Mode](Images/banniere.png)
+
+*Dans le catalogue de N.I.N.A., le plugin s'appelle « Beginner Mode » depuis la 0.9.3 ; l'interface en français garde « Mode Débutant ».*
 
 > 🇬🇧 [English version](README.md)
 
@@ -719,6 +723,28 @@ Demande : mettre dans la fenêtre les trois choses qui obligeaient encore à pas
   solutions sont de signer la DLL avec un certificat reconnu, ou que le propriétaire du PC
   désactive lui-même ce contrôle (Sécurité Windows > Contrôle des applications et du navigateur)
   — un choix de sécurité qui lui revient.
+
+## Version 0.9.3 (suite de la relecture du mainteneur de N.I.N.A., décembre 2026)
+
+Le plugin a été accepté dans le catalogue officiel de N.I.N.A. (0.9.2). Le mainteneur a laissé
+trois remarques pour la suite ; les trois sont traitées :
+
+- **Test de la monture interrompu** : s'il s'arrête parce qu'un ordre d'arrêt est refusé ou
+  que la monture bouge encore, il ne remet plus le suivi. Une monture qui n'obéit plus ne
+  reçoit plus aucun ordre ; le journal du test le dit.
+- **Choix de la caméra et de la monture dans « Ma soirée »** : plus aucune lecture des
+  coulisses de N.I.N.A. (avant : un champ privé lu par réflexion, qu'une mise à jour de
+  N.I.N.A. pouvait casser). Seule l'API publique sert : `Rescan()` pour la liste, le profil
+  pour l'appareil choisi, `Connect()`. Les noms lisibles viennent du profil, des appareils
+  déjà vus connectés (fichier `%LOCALAPPDATA%\NINA\ModeDebutant.appareils`) et du registre
+  ASCOM (lecture seule). Le choix est maintenant retenu dans le profil dès le clic.
+- **Description** : elle ne dit plus que le suivi est remis d'office.
+- **Nouveau nom : « Beginner Mode »** dans le catalogue (le plugin est maintenant proposé à
+  tous). Même plugin, même identifiant : N.I.N.A. le met à jour sans rien perdre. En français,
+  l'interface dit toujours « Mode Débutant ».
+- **Logo** : nouveau logo (lunette sur monture équatoriale dans un anneau en 6 étapes).
+
+---
 
 ## Version 0.9.2 (sécurité du pilotage de la monture, décembre 2026)
 

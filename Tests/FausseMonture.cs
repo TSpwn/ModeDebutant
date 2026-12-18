@@ -15,7 +15,13 @@ namespace ModeDebutant.Tests {
     public class FausseMonture : IMontureTest {
 
         public bool Connectee { get; set; } = true;
-        public bool SuiviActif { get; set; } = true;
+        /// <summary>Le suivi. On compte aussi combien de fois le test y a touché.</summary>
+        public bool SuiviActif {
+            get => suiviActif;
+            set { suiviActif = value; NbReglagesSuivi++; }
+        }
+        private bool suiviActif = true;
+        public int NbReglagesSuivi { get; private set; }
 
         /// <summary>Tous les ordres reçus, dans l'ordre : (axe, vitesse).</summary>
         public readonly List<(int axe, double vitesse)> Ordres = new List<(int, double)>();

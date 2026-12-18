@@ -11,18 +11,18 @@ using System.Runtime.InteropServices;
 [assembly: Guid("3d87e151-d363-4708-bce9-5db3356abccc")]
 
 // [OBLIGATOIRE] Version du plugin (à incrémenter à chaque nouvelle version)
-[assembly: AssemblyVersion("0.9.2.0")]
-[assembly: AssemblyFileVersion("0.9.2.0")]
+[assembly: AssemblyVersion("0.9.3.0")]
+[assembly: AssemblyFileVersion("0.9.3.0")]
 
 // [OBLIGATOIRE] Nom affiché dans la liste des plugins de N.I.N.A.
-[assembly: AssemblyTitle("Mode Debutant")]
+[assembly: AssemblyTitle("Beginner Mode")]
 
 // [OBLIGATOIRE] Description courte affichée sous le nom
 [assembly: AssemblyDescription("Astrophotography without the jargon (English / Français): guided polar alignment (TPPA), a 3-setting sequencer and a step-by-step evening window. — L'astrophoto sans jargon : alignement polaire guidé (TPPA) et séquenceur en 3 réglages, avec de gros boutons et des consignes en français.")]
 
 // Auteur du plugin
 [assembly: AssemblyCompany("Tom S")]
-[assembly: AssemblyProduct("Mode Debutant")]
+[assembly: AssemblyProduct("Beginner Mode")]
 [assembly: AssemblyCopyright("Copyright © 2026 Tom S")]
 
 // Version minimale de N.I.N.A. compatible avec ce plugin
@@ -38,7 +38,10 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyMetadata("ChangelogURL", "https://github.com/TSpwn/ModeDebutant/releases")]
 
 // Mots-clés de recherche
-[assembly: AssemblyMetadata("Tags", "beginner,debutant,polar alignment,sequencer,simplifie")]
+[assembly: AssemblyMetadata("Tags", "beginner,debutant,mode debutant,polar alignment,sequencer,simplifie")]
+
+// Logo affiché à côté du nom dans la liste des plugins (servi par GitHub)
+[assembly: AssemblyMetadata("FeaturedImageURL", "https://raw.githubusercontent.com/TSpwn/ModeDebutant/master/Images/logo-512.png")]
 
 // Description longue affichée sur la page du plugin
 [assembly: AssemblyMetadata("LongDescription", @"ENGLISH — The whole plugin is available in English: open « Ma soirée », click « English » at the bottom, restart N.I.N.A. It adds a guided polar alignment panel (needs the Three Point Polar Alignment plugin), a simplified sequencer (target, number of photos, exposure, gain, one GO button) and a step-by-step evening window that drives both.
@@ -46,7 +49,7 @@ using System.Runtime.InteropServices;
 FRANÇAIS — Deux panneaux « débutant » dans l'onglet imagerie, tout en français, sans jargon :
 
 1. ALIGNEMENT POLAIRE SIMPLIFIÉ (nécessite le plugin TPPA)
-Lance la mesure en un clic (monture déparquée toute seule), puis traduit les chiffres en consignes physiques : quelle vis tourner (bas ou haut), dans quel sens (grosses flèches), avec code couleur — et surtout ce que l'erreur donne en pixels de filé sur VOS poses, le seul chiffre qui dise quand s'arrêter. S'arrête tout seul quand la précision visée est atteinte, et remet le suivi sidéral que TPPA coupe.
+Lance la mesure en un clic (monture déparquée toute seule), puis traduit les chiffres en consignes physiques : quelle vis tourner (bas ou haut), dans quel sens (grosses flèches), avec code couleur — et surtout ce que l'erreur donne en pixels de filé sur VOS poses, le seul chiffre qui dise quand s'arrêter. S'arrête tout seul quand la précision visée est atteinte ; si TPPA coupe le suivi sidéral, le plugin le signale et propose un bouton pour le remettre (jamais d'office).
 Avec aussi : aide à la mise au point à la main, test de la monture, et un contrôle général « Prêt ? » avant de lancer une série.
 
 2. SÉQUENCEUR SIMPLIFIÉ

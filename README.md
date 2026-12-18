@@ -1,4 +1,8 @@
-# Mode Débutant — a N.I.N.A. plugin for beginners
+# Beginner Mode — a N.I.N.A. plugin for beginners
+
+![Beginner Mode](Images/banniere.png)
+
+*Formerly « Mode Débutant » (French name, still used in the French interface).*
 
 > 🇫🇷 [Version française](README.fr.md)
 
@@ -265,6 +269,12 @@ The short version:
   comes forward with it; the window re-activates itself 150 ms after losing activation unless
   a mouse button or Alt/Win is down, the cursor is over another process (taskbar), a modal
   dialog is waiting (`IsWindowEnabled` false), or the user clicked one of its "in N.I.N.A." links.
+- **Renamed « Beginner Mode » (0.9.3)**: the plugin is now in the official N.I.N.A. catalogue,
+  so its name is in English (same plugin, same identifier: N.I.N.A. updates it in place). New logo.
+- **Follow-up of the N.I.N.A. review (0.9.3)**: an aborted mount stress test no longer
+  restores tracking; the "Ma soirée" device picker uses only the public N.I.N.A. API (mediator
+  `Rescan()`, profile device id, `Connect()`) instead of reading a private field; the
+  description no longer mentions automatic tracking restore.
 - **Mount safety (0.9.2)**: after polar alignment the plugin no longer re-enables tracking by
   itself; it warns that TPPA switched tracking off and tracking comes back through the
   “Resume tracking” button or the next centring / sequence start. The mount stress test always

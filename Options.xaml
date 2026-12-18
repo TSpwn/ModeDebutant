@@ -1,12 +1,13 @@
 <!-- ============================================================
      Interface de la page "options" du plugin dans N.I.N.A.
-     (onglet Plugins > Mode Debutant)
+     (onglet Plugins > Beginner Mode)
 
      Le fichier est en XAML : un langage de description d'interface
      (comme du HTML, mais pour les applications Windows).
 
      Règle imposée par N.I.N.A. : le gabarit doit s'appeler
-     "<Nom du plugin>_Options" — ici "Mode Debutant_Options".
+     "<Nom du plugin>_Options" — ici "Beginner Mode_Options"
+     (le nom a changé en 0.9.3 : « Mode Debutant » est devenu « Beginner Mode »).
      C'est grâce à ce nom que N.I.N.A. sait quoi afficher sur la
      page de notre plugin.
      ============================================================ -->
@@ -16,7 +17,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:md="clr-namespace:ModeDebutant">
 
-    <DataTemplate x:Key="Mode Debutant_Options">
+    <DataTemplate x:Key="Beginner Mode_Options">
         <StackPanel Orientation="Vertical" Margin="10" MaxWidth="760" HorizontalAlignment="Left">
             <TextBlock FontSize="16" FontWeight="Bold" Text="{md:Tr 'Mode Débutant — installé ✔'}" />
 

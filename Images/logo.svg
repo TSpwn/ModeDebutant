@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>Beginner Mode</title>
+  <!-- Badge : bleu nuit des cartes de « Ma soirée » -->
+  <rect width="512" height="512" rx="112" fill="#0F1A33"/>
+  <!-- Trois étoiles de fond, discrètes -->
+  <g fill="#5B6B8C">
+    <circle cx="104" cy="100" r="9"/>
+    <circle cx="440" cy="112" r="6"/>
+    <circle cx="420" cy="440" r="7"/>
+  </g>
+  <!-- Lunette sur monture équatoriale (les formes #0F1A33 sont des liserés qui séparent les pièces) -->
+  <g>
+    <line x1="268.9" y1="265.63" x2="206.02" y2="328.52" stroke="#F1F4FB" stroke-width="24.19" stroke-linecap="round"/>
+    <line x1="268.9" y1="265.63" x2="241.49" y2="344.64" stroke="#F1F4FB" stroke-width="24.19" stroke-linecap="round"/>
+    <circle cx="323.83" cy="321.42" r="29.83" fill="#0F1A33"/>
+    <line x1="268.9" y1="255.96" x2="323.83" y2="321.42" stroke="#F1F4FB" stroke-width="17.74" stroke-linecap="round"/>
+    <circle cx="323.83" cy="321.42" r="21.77" fill="#F1F4FB"/>
+    <rect x="-24.19" y="-24.19" width="48.38" height="48.38" rx="11.29" fill="#F1F4FB" transform="translate(268.9 255.96) rotate(-40)"/>
+    <rect x="-67.72" y="-35.47" width="112.87" height="70.94" rx="35.47" fill="#0F1A33" transform="translate(236.77 217.67) rotate(-40)"/>
+    <rect x="-59.66" y="-27.41" width="96.74" height="54.82" rx="27.41" fill="#F1F4FB" transform="translate(236.77 217.67) rotate(-40)"/>
+    <rect x="27.41" y="-33.86" width="37.09" height="67.72" rx="12.09" fill="#F1F4FB" transform="translate(236.77 217.67) rotate(-40)"/>
+    <rect x="-82.23" y="-16.12" width="30.63" height="32.24" rx="7.26" fill="#F1F4FB" transform="translate(236.77 217.67) rotate(-40)"/>
+  </g>
+  <!-- Les 6 étapes de la soirée, en anneau (rayon 150, segments de 33° tous les 60°) -->
+  <g fill="none" stroke="#2DD4BF" stroke-width="40" stroke-linecap="round">
+    <path d="M291.02 110.14A150 150 0 0 1 364.81 152.75"/>
+    <path d="M399.82 213.4A150 150 0 0 1 399.82 298.6"/>
+    <path d="M364.81 359.25A150 150 0 0 1 291.02 401.86"/>
+    <path d="M220.98 401.86A150 150 0 0 1 147.19 359.25"/>
+    <path d="M112.18 298.6A150 150 0 0 1 112.18 213.4"/>
+    <path d="M147.19 152.75A150 150 0 0 1 220.98 110.14"/>
+  </g>
+</svg>

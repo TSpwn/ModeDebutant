@@ -53,10 +53,21 @@
        compile, sans rien copier, N.I.N.A. pouvant rester ouvert :
 
            dotnet build -c Release -p:DeployToNina=false
+
+       Dossier : celui que N.I.N.A. crée lui-même quand on installe le
+       plugin depuis son catalogue, c'est-à-dire le NOM du plugin
+       (« Beginner Mode » depuis la 0.9.3). Les anciens dossiers
+       (« ModeDebutant » des compilations, « Mode Debutant » du catalogue
+       0.9.2) sont vidés de la DLL : deux copies du même plugin feraient
+       échouer son chargement.
   -->
+  <PropertyGroup>
+    <DossierPlugins>$(LOCALAPPDATA)\NINA\Plugins\3.0.0</DossierPlugins>
+  </PropertyGroup>
   <Target Name="DeployToNina" AfterTargets="PostBuildEvent" Condition="'$(DeployToNina)' != 'false'">
-    <MakeDir Directories="$(LOCALAPPDATA)\NINA\Plugins\3.0.0\$(TargetName)" />
-    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(LOCALAPPDATA)\NINA\Plugins\3.0.0\$(TargetName)" />
+    <Delete Files="$(DossierPlugins)\ModeDebutant\ModeDebutant.dll;$(DossierPlugins)\Mode Debutant\ModeDebutant.dll" />
+    <MakeDir Directories="$(DossierPlugins)\Beginner Mode" />
+    <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(DossierPlugins)\Beginner Mode" />
   </Target>
 
 </Project>

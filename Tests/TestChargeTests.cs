@@ -42,6 +42,7 @@ namespace ModeDebutant.Tests {
             Assert.Equal(0, r.ArretsRefuses);
             Assert.Equal(16, monture.NbMouvements);     // 8 poussées × 2 axes
             Assert.True(monture.SuiviActif);            // suivi rendu comme on l'avait trouvé
+            Assert.Equal(1, monture.NbReglagesSuivi);   // … en une seule fois, à la fin
             // Le dernier ordre reçu par chaque axe est un arrêt
             Assert.Equal(0.0, monture.Ordres.Last(o => o.axe == 0).vitesse);
             Assert.Equal(0.0, monture.Ordres.Last(o => o.axe == 1).vitesse);
@@ -78,6 +79,8 @@ namespace ModeDebutant.Tests {
             // Aucun ordre de mouvement après le premier ordre d'arrêt
             int premierArret = monture.Ordres.FindIndex(o => o.vitesse == 0);
             Assert.DoesNotContain(monture.Ordres.Skip(premierArret), o => o.vitesse != 0);
+            // Monture qui n'obéit plus : on ne touche pas non plus au suivi
+            Assert.Equal(0, monture.NbReglagesSuivi);
         }
 
         [Fact]
@@ -105,6 +108,8 @@ namespace ModeDebutant.Tests {
             // Et les deux axes ont reçu un dernier ordre d'arrêt en sortant
             Assert.True(monture.NbArrets(0) >= 2);
             Assert.True(monture.NbArrets(1) >= 2);
+            // … mais le suivi n'est pas remis : le test a été abandonné
+            Assert.Equal(0, monture.NbReglagesSuivi);
         }
 
         [Fact]

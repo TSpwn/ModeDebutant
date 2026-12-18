@@ -60,7 +60,7 @@ namespace ModeDebutant {
             ["✅ Matériel enregistré dans le profil N.I.N.A. (le cadrage et les suggestions du séquenceur en profitent)."] =
                 "✅ Equipment saved in the N.I.N.A. profile (framing and the sequencer's suggestions benefit from it).",
             ["Mode Débutant : la monture n'a pas pu être déparquée. Essayez depuis l'onglet Équipement > Monture, bouton « Unpark »."] =
-                "Mode Débutant: the mount could not be unparked. Try from the Equipment > Mount tab, “Unpark” button.",
+                "Beginner Mode: the mount could not be unparked. Try from the Equipment > Mount tab, “Unpark” button.",
             ["○ non connectée — onglet Équipement > Monture"] =
                 "○ not connected — Equipment > Mount tab",
             ["Az "] =
@@ -304,7 +304,7 @@ namespace ModeDebutant {
             ["▶  PASSER AU SÉQUENCEUR"] =
                 "▶  GO TO THE SEQUENCER",
             ["C'est parti. Ouvrez le panneau « Séquenceur » (Mode Débutant) "] =
-                "Off you go. Open the “Sequencer” panel (Mode Débutant) ",
+                "Off you go. Open the “Sequencer” panel (Beginner Mode) ",
             ["dans l'onglet Imagerie, choisissez votre cible et lancez la série."] =
                 "in the Imaging tab, choose your target and start the run.",
             ["Monture…"] =
@@ -428,7 +428,7 @@ namespace ModeDebutant {
             ["⚠ La vérification s'est interrompue : "] =
                 "⚠ The check was interrupted: ",
             ["Mode Debutant"] =
-                "Mode Debutant",
+                "Beginner Mode",
             ["verification du suivi"] =
                 "tracking check",
             ["DUR (moteurs + caméra)"] =
@@ -487,6 +487,8 @@ namespace ModeDebutant {
                 "Tracking restored to its initial state: ",
             ["Impossible de remettre le suivi : "] =
                 "Unable to restore tracking: ",
+            ["Suivi laisse tel quel : test abandonne, plus aucun ordre a la monture"] =
+                "Tracking left as is: test aborted, no further command sent to the mount",
             ["Fin — "] =
                 "End — ",
             [" mesures, "] =
@@ -502,7 +504,7 @@ namespace ModeDebutant {
             ["Camera arretee sur erreur : "] =
                 "Camera stopped on error: ",
             ["Mode Débutant : "] =
-                "Mode Débutant: ",
+                "Beginner Mode: ",
             ["sur le fil d'interface"] =
                 "on the UI thread",
             ["hors du fil d'interface, rattache a celui-ci"] =
@@ -568,7 +570,7 @@ namespace ModeDebutant {
             ["Essai reussi"] =
                 "Test successful",
             ["🎉 Les alertes du Mode Débutant fonctionnent ! Vous recevrez ici les nouvelles de vos séries de photos."] =
-                "🎉 Mode Débutant alerts are working! You'll get news of your photo runs here.",
+                "🎉 Beginner Mode alerts are working! You'll get news of your photo runs here.",
             ["✅ Notification envoyée — elle doit apparaître sur votre téléphone dans les secondes qui viennent."] =
                 "✅ Notification sent — it should appear on your phone within a few seconds.",
             ["⚠ Échec de l'envoi. Vérifiez votre connexion Internet et le nom du canal (lettres, chiffres et tirets uniquement)."] =
@@ -1160,9 +1162,9 @@ namespace ModeDebutant {
             ["Segoe UI"] =
                 "Segoe UI",
             ["Mode Débutant : « Ma soirée » n'est pas encore prête, réessayez dans un instant."] =
-                "Mode Débutant: “Ma soirée” is not ready yet, try again in a moment.",
+                "Beginner Mode: “Ma soirée” is not ready yet, try again in a moment.",
             ["Mode Débutant : impossible d'ouvrir « Ma soirée » — "] =
-                "Mode Débutant: could not open “Ma soirée” — ",
+                "Beginner Mode: could not open “Ma soirée” — ",
             ["Recherche des appareils branchés… (quelques secondes)"] =
                 "Searching for connected devices… (a few seconds)",
             ["⚠ La recherche a échoué. Vérifiez le câble, puis réessayez."] =
@@ -1710,7 +1712,7 @@ namespace ModeDebutant {
             ["Les mesures proviennent du plugin Three Point Polar Alignment (TPPA)."] =
                 "Measurements come from the Three Point Polar Alignment (TPPA) plugin.",
             ["Mode Débutant — installé ✔"] =
-                "Mode Débutant — installed ✔",
+                "Beginner Mode — installed ✔",
             ["Ce plugin n’a rien à régler ici. Il ajoute deux panneaux dans l’onglet Imagerie de N.I.N.A. : c’est là que tout se passe."] =
                 "This plugin has nothing to set up here. It adds two panels to N.I.N.A.'s Imaging tab: that's where everything happens.",
             ["Où les trouver"] =
@@ -1884,7 +1886,7 @@ namespace ModeDebutant {
             ["🧹 Nouvelle session — tout remettre à zéro (réglages conservés)"] =
                 "🧹 New session — reset everything (settings kept)",
             ["Ma soirée — Mode Débutant"] =
-                "Ma soirée — Mode Débutant",
+                "Ma soirée — Beginner Mode",
             ["Ma soirée"] =
                 "Ma soirée",
             ["LES ÉTAPES DE LA SOIRÉE"] =
@@ -1907,8 +1909,14 @@ namespace ModeDebutant {
                 "Close",
             ["Votre appareil n’est pas dans la liste ? Chercher à nouveau"] =
                 "Your device isn't in the list? Search again",
-            ["Le choix est retenu pour les prochaines soirées dès la première connexion réussie."] =
-                "The choice is remembered for future evenings from the first successful connection.",
+            ["Le choix est retenu dans le profil N.I.N.A. pour les prochaines soirées."] =
+                "The choice is saved in the N.I.N.A. profile for the next evenings.",
+            ["Sélection de l'appareil…"] =
+                "Selecting the device…",
+            ["La caméra est connectée : N.I.N.A. ne cherche pas d'autres appareils pendant ce temps. « Chercher à nouveau » la déconnecte d'abord."] =
+                "The camera is connected: N.I.N.A. does not look for other devices meanwhile. \"Search again\" disconnects it first.",
+            ["La monture est connectée : N.I.N.A. ne cherche pas d'autres appareils pendant ce temps. « Chercher à nouveau » la déconnecte d'abord."] =
+                "The mount is connected: N.I.N.A. does not look for other devices meanwhile. \"Search again\" disconnects it first.",
             ["DURÉE DE CHAQUE PHOTO DE RÉGLAGE (secondes)"] =
                 "DURATION OF EACH ADJUSTMENT PHOTO (seconds)",
             ["2 s conviennent presque toujours. Montez à 4 ou 5 si aucune étoile n’apparaît."] =
