@@ -1,16 +1,14 @@
 using NINA.Core.Utility;
 using System;
-using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
-using System.Windows.Media.Animation;
-using System.Windows.Shapes;
 using System.Windows.Threading;
 
 namespace ModeDebutant.Soiree {
@@ -18,8 +16,10 @@ namespace ModeDebutant.Soiree {
     /// <summary>
     /// Le « code de derrière » de la fenêtre « Ma soirée » : tout ce que le
     /// XAML ne sait pas faire seul.
-    ///  - le ciel étoilé du fond (étoiles qui scintillent, étoile filante) ;
-    ///  - le petit fondu quand on change d'étape ;
+    ///  - s'adapter à la place : Compacte, Etroite et Large, lues par l'écran ;
+    ///  - la vision de nuit : toutes les couleurs échangées d'un coup ;
+    ///  - le petit fondu quand on change d'étape, celui du bas des zones qui
+    ///    défilent, et le clavier dans le volet (Échap le ferme) ;
     ///  - la vie de la fenêtre : la croix la CACHE (elle se rouvre d'un
     ///    clic), et elle disparaît pour de bon avec N.I.N.A. ;
     ///  - la pastille, ce mini-rappel posé sur N.I.N.A. quand la grande
@@ -31,9 +31,6 @@ namespace ModeDebutant.Soiree {
     public partial class SoireeFenetre : Window {
 
         private readonly SoireeVM cerveau;
-        private readonly Random hasard = new Random();
-        private readonly List<Ellipse> etoiles = new List<Ellipse>();
-        private readonly DispatcherTimer minuteurFilante;
         private readonly DispatcherTimer minuteurPastille;
         private SoireePastille pastille;
         private bool fermetureReelle;
@@ -50,7 +47,7 @@ namespace ModeDebutant.Soiree {
         /// si la petite zone survolée (la liste des cibles) peut encore
         /// défiler elle-même dans ce sens.
         /// </summary>
-        private void QuandLaMoletteTourne(object sender, System.Windows.Input.MouseWheelEventArgs e) {
+        private void QuandLaMoletteTourne(object sender, MouseWheelEventArgs e) {
             // On remonte de l'élément survolé jusqu'à la première zone qui défile
             ScrollViewer interieur = null;
             for (var element = e.OriginalSource as DependencyObject; element != null && element != ZoneCentre;) {
@@ -74,16 +71,13 @@ namespace ModeDebutant.Soiree {
             InitializeComponent();
             DataContext = cerveau;
 
-            Hero.RenderTransform = new TranslateTransform();
-            Anneau.Animations = cerveau.Animations;
-            SemerEtoiles();
+            ChoisirPalette();
             RetrouverPlace();
+            MesurerPlace();
 
             cerveau.PropertyChanged += QuandCerveauChange;
             SourceInitialized += (s, e) => AssombrirBarreDeTitre();
-            SizeChanged += (s, e) => PlacerEtoiles();
-            IsVisibleChanged += (s, e) => RafraichirAnimations();
-            StateChanged += (s, e) => RafraichirAnimations();
+            SizeChanged += (s, e) => MesurerPlace();
             Activated += (s, e) => pastilleRenvoyee = false;
             // La place est retenue dès qu'on quitte la fenêtre des yeux : à la
             // fermeture de N.I.N.A., il est trop tard (le profil est déjà enregistré).
@@ -92,11 +86,8 @@ namespace ModeDebutant.Soiree {
             // N.I.N.A. se ferme : cette fois on ferme pour de bon
             var nina = Application.Current?.MainWindow;
             if (nina != null) {
-                nina.Closed += (s, e) => { fermetureReelle = true; try { Close(); } catch { } };
+                nina.Closed += (s, e) => { fermetureReelle = true; try { Close(); } catch (Exception ex) { Logger.Debug("Mode Debutant : fermeture - " + ex.Message); } };
             }
-
-            minuteurFilante = new DispatcherTimer(DispatcherPriority.Background, Dispatcher) { Interval = TimeSpan.FromSeconds(18) };
-            minuteurFilante.Tick += (s, e) => LancerEtoileFilante();
 
             minuteurPastille = new DispatcherTimer(DispatcherPriority.Background, Dispatcher) { Interval = TimeSpan.FromMilliseconds(700) };
             minuteurPastille.Tick += (s, e) => RafraichirPastille();
@@ -149,11 +140,11 @@ namespace ModeDebutant.Soiree {
 
         /// <summary>Un lien d'ici emmène dans N.I.N.A. : on ne reprendra pas la main.</summary>
         internal static void LaisserPasser() {
-            departVouluJusqua = DateTime.Now.AddSeconds(2);
+            departVouluJusqua = DateTime.UtcNow.AddSeconds(2);
         }
 
         private void QuandOnPerdLaMain() {
-            if (!IsVisible || WindowState == WindowState.Minimized || DateTime.Now < departVouluJusqua) { return; }
+            if (!IsVisible || WindowState == WindowState.Minimized || DateTime.UtcNow < departVouluJusqua) { return; }
             // Un bouton de souris, Alt ou la touche Windows enfoncés : c'est un geste voulu
             if (Enfoncee(0x01) || Enfoncee(0x02) || Enfoncee(0x12) || Enfoncee(0x5B) || Enfoncee(0x5C)) { return; }
             // Le curseur est sur un autre programme (la barre des tâches, par exemple) : voulu aussi
@@ -173,7 +164,7 @@ namespace ModeDebutant.Soiree {
             IntPtr devant = GetForegroundWindow();
             GetWindowThreadProcessId(devant, out uint proprietaire);
             bool abandon = IsActive || !IsVisible || WindowState == WindowState.Minimized
-                || DateTime.Now < departVouluJusqua
+                || DateTime.UtcNow < departVouluJusqua
                 || (devant != IntPtr.Zero && proprietaire != (uint)Environment.ProcessId)   // parti dans un autre programme
                 || ++essaisDevant > 2400;                                                   // 6 minutes : on n'insiste plus
             if (abandon) { minuteurDevant.Stop(); return; }
@@ -216,10 +207,9 @@ namespace ModeDebutant.Soiree {
                 Hide();
                 return;
             }
-            minuteurFilante.Stop();
             minuteurPastille.Stop();
             minuteurDevant?.Stop();
-            try { pastille?.Close(); } catch { }
+            try { pastille?.Close(); } catch (Exception ex) { Logger.Debug("Mode Debutant : pastille - " + ex.Message); }
             base.OnClosing(e);
         }
 
@@ -227,129 +217,105 @@ namespace ModeDebutant.Soiree {
         // Quand le cerveau change quelque chose qui demande un geste d'écran
         // ------------------------------------------------------------------
 
+        /// <summary>La ligne choisie (la caméra du profil, la cible retenue) vient se montrer dans la partie visible de sa liste.</summary>
+        private void QuandOnChoisit(object sender, SelectionChangedEventArgs e) {
+            if (sender is not ListBox liste || liste.SelectedItem == null) { return; }
+            // Un peu plus tard : la liste vient peut-être d'être remplie, ses lignes ne sont pas encore dessinées
+            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() => { if (liste.SelectedItem != null) { liste.ScrollIntoView(liste.SelectedItem); } }));
+        }
+
         private void QuandCerveauChange(object sender, PropertyChangedEventArgs e) {
             if (e.PropertyName == nameof(SoireeVM.EtapeAffichee)) {
-                FondreHero();
-            } else if (e.PropertyName == nameof(SoireeVM.Animations)) {
-                Anneau.Animations = cerveau.Animations;
-                Anneau.RafraichirRotation();
-                RafraichirAnimations();
+                ZoneCentre.ScrollToTop();
+                Mouvement.Entrer(Hero, 0, 12);
+            } else if (e.PropertyName == nameof(SoireeVM.Palette)) {
+                ChoisirPalette();
+                AssombrirBarreDeTitre();
+            } else if (e.PropertyName == nameof(SoireeVM.VoletOuvert)) {
+                QuandLeVoletBouge();
             }
         }
 
-        /// <summary>Changement d'étape : le centre réapparaît en glissant un peu vers le haut.</summary>
-        private void FondreHero() {
-            if (!cerveau.Animations || !IsVisible) { return; }
-            var doux = new CubicEase { EasingMode = EasingMode.EaseOut };
-            Hero.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(420)) { EasingFunction = doux });
-            Hero.RenderTransform.BeginAnimation(TranslateTransform.YProperty,
-                new DoubleAnimation(18, 0, TimeSpan.FromMilliseconds(420)) { EasingFunction = doux });
-        }
-
         // ------------------------------------------------------------------
-        // Le ciel étoilé
+        // La place disponible
+        //
+        // L'écran (XAML) se règle sur ces trois propriétés : il range autrement
+        // quand la fenêtre est petite, sans qu'on ait à toucher au code.
         // ------------------------------------------------------------------
 
-        /// <summary>
-        /// Pose les étoiles une fois pour toutes. Chacune retient sa place en
-        /// proportion de la fenêtre (dans Tag), pour suivre les
-        /// redimensionnements.
-        /// </summary>
-        private void SemerEtoiles() {
-            for (int i = 0; i < 130; i++) {
-                double taille = hasard.NextDouble() < 0.12 ? 2.2 + hasard.NextDouble() * 1.2 : 0.9 + hasard.NextDouble() * 1.1;
-                // Quelques étoiles légèrement bleutées ou dorées, comme en vrai
-                double teinte = hasard.NextDouble();
-                var couleur = teinte < 0.15 ? Color.FromRgb(0xBF, 0xD6, 0xFF) : teinte < 0.27 ? Color.FromRgb(0xFF, 0xE9, 0xC2) : Colors.White;
-                var etoile = new Ellipse {
-                    Width = taille, Height = taille,
-                    Fill = new SolidColorBrush(couleur),
-                    Opacity = 0.25 + hasard.NextDouble() * 0.6,
-                    Tag = new Point(hasard.NextDouble(), hasard.NextDouble())
-                };
-                etoiles.Add(etoile);
-                Ciel.Children.Add(etoile);
-            }
-            PlacerEtoiles();
-        }
+        /// <summary>Peu de hauteur : marges réduites, la frise de la nuit se retire.</summary>
+        public static readonly DependencyProperty CompacteProperty = DependencyProperty.Register(nameof(Compacte), typeof(bool), typeof(SoireeFenetre), new PropertyMetadata(false));
+        public bool Compacte { get => (bool)GetValue(CompacteProperty); private set => SetValue(CompacteProperty, value); }
 
-        private void PlacerEtoiles() {
+        /// <summary>Peu de largeur : les étapes du haut se serrent.</summary>
+        public static readonly DependencyProperty EtroiteProperty = DependencyProperty.Register(nameof(Etroite), typeof(bool), typeof(SoireeFenetre), new PropertyMetadata(false));
+        public bool Etroite { get => (bool)GetValue(EtroiteProperty); private set => SetValue(EtroiteProperty, value); }
+
+        /// <summary>Assez de largeur pour écrire « Vision de nuit » à côté de la lune.</summary>
+        public static readonly DependencyProperty LargeProperty = DependencyProperty.Register(nameof(Large), typeof(bool), typeof(SoireeFenetre), new PropertyMetadata(false));
+        public bool Large { get => (bool)GetValue(LargeProperty); private set => SetValue(LargeProperty, value); }
+
+        private void MesurerPlace() {
             double largeur = ActualWidth > 0 ? ActualWidth : Width, hauteur = ActualHeight > 0 ? ActualHeight : Height;
-            foreach (var etoile in etoiles) {
-                var place = (Point)etoile.Tag;
-                Canvas.SetLeft(etoile, place.X * largeur);
-                Canvas.SetTop(etoile, place.Y * hauteur);
-            }
+            Compacte = hauteur < 700;
+            Etroite = largeur < 1100;
+            Large = largeur >= 1160;
         }
-
-        private bool scintille;
 
         /// <summary>
-        /// Les animations ne tournent que si la fenêtre se voit et que vous
-        /// les voulez : N.I.N.A. a mieux à faire du processeur pendant une
-        /// série de photos.
+        /// Une zone défile : son bas s'estompe tant qu'il reste quelque chose
+        /// dessous (sinon on croit que la page s'arrête là). La zone désigne
+        /// elle-même son voile, dans Tag.
         /// </summary>
-        private void RafraichirAnimations() {
-            bool voulu = cerveau.Animations && IsVisible && WindowState != WindowState.Minimized;
-            if (voulu == scintille) { return; }
-            scintille = voulu;
-
-            for (int i = 0; i < etoiles.Count; i++) {
-                var etoile = etoiles[i];
-                if (!voulu) { etoile.BeginAnimation(OpacityProperty, null); continue; }
-                if (i % 3 != 0) { continue; }   // une étoile sur trois scintille, c'est assez
-                var scintillement = new DoubleAnimation {
-                    To = 0.08 + hasard.NextDouble() * 0.15,
-                    Duration = TimeSpan.FromSeconds(1.6 + hasard.NextDouble() * 3.4),
-                    BeginTime = TimeSpan.FromSeconds(hasard.NextDouble() * 4),
-                    AutoReverse = true,
-                    RepeatBehavior = RepeatBehavior.Forever,
-                    EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut }
-                };
-                Timeline.SetDesiredFrameRate(scintillement, 12);
-                etoile.BeginAnimation(OpacityProperty, scintillement);
-            }
-
-            if (voulu) { minuteurFilante.Start(); } else { minuteurFilante.Stop(); }
+        private void QuandCaDefile(object sender, ScrollChangedEventArgs e) {
+            // Une petite zone à l'intérieur prévient aussi la grande : chacun ne s'occupe que de soi
+            if (!(e.OriginalSource is ScrollViewer zone) || (sender is ScrollViewer && sender != zone)) { return; }
+            bool reste = zone.IsVisible && zone.ViewportHeight > 90 && zone.ScrollableHeight - zone.VerticalOffset > 2;
+            if (!reste) { zone.OpacityMask = null; return; }
+            // Le bas devient transparent : on voit le ciel derrière, quelle que soit sa couleur
+            var masque = new LinearGradientBrush { MappingMode = BrushMappingMode.Absolute, StartPoint = new Point(0, zone.ActualHeight - 44), EndPoint = new Point(0, zone.ActualHeight) };
+            masque.GradientStops.Add(new GradientStop(Colors.Black, 0));
+            masque.GradientStops.Add(new GradientStop(Color.FromArgb(20, 0, 0, 0), 1));
+            masque.Freeze();
+            zone.OpacityMask = masque;
         }
 
-        /// <summary>De temps en temps, une étoile filante traverse un coin du ciel.</summary>
-        private void LancerEtoileFilante() {
-            minuteurFilante.Interval = TimeSpan.FromSeconds(14 + hasard.NextDouble() * 30);
-            if (!scintille || ActualWidth < 200) { return; }
+        // ------------------------------------------------------------------
+        // Les ambiances et la vision de nuit : on échange la palette, tout l'écran suit
+        // ------------------------------------------------------------------
 
-            double x = ActualWidth * (0.15 + hasard.NextDouble() * 0.7);
-            double y = ActualHeight * (0.03 + hasard.NextDouble() * 0.3);
-            double angle = 18 + hasard.NextDouble() * 24;
-            double course = 200 + hasard.NextDouble() * 200;
+        private void ChoisirPalette() {
+            // La PREMIÈRE ressource de la fenêtre est la palette (voir l'en-tête du XAML)
+            Resources.MergedDictionaries[0] = Palette(cerveau.Palette);
+        }
 
-            var trainee = new Rectangle {
-                Width = 110, Height = 1.6, RadiusX = 1, RadiusY = 1, Opacity = 0,
-                Fill = new LinearGradientBrush(Color.FromArgb(0, 255, 255, 255), Colors.White, 0),
-                RenderTransformOrigin = new Point(1, 0.5)
-            };
-            var glisse = new TranslateTransform();
-            var transformations = new TransformGroup();
-            transformations.Children.Add(new RotateTransform(angle));
-            transformations.Children.Add(glisse);
-            trainee.RenderTransform = transformations;
-            Canvas.SetLeft(trainee, x);
-            Canvas.SetTop(trainee, y);
-            Ciel.Children.Add(trainee);
+        /// <summary>Les couleurs de « Ma soirée » : la pastille prend les mêmes.</summary>
+        internal static ResourceDictionary Palette(string nom) =>
+            new ResourceDictionary { Source = new Uri("pack://application:,,,/ModeDebutant;component/Theme/" + nom + ".xaml") };
 
-            double radians = angle * Math.PI / 180;
-            var duree = TimeSpan.FromMilliseconds(850);
-            var avance = new DoubleAnimation(0, course * Math.Cos(radians), duree) { EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn } };
-            var descend = new DoubleAnimation(0, course * Math.Sin(radians), duree) { EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseIn } };
-            var eclat = new DoubleAnimationUsingKeyFrames { Duration = duree };
-            eclat.KeyFrames.Add(new LinearDoubleKeyFrame(0, KeyTime.FromPercent(0)));
-            eclat.KeyFrames.Add(new LinearDoubleKeyFrame(0.9, KeyTime.FromPercent(0.25)));
-            eclat.KeyFrames.Add(new LinearDoubleKeyFrame(0, KeyTime.FromPercent(1)));
-            eclat.Completed += (s, e) => Ciel.Children.Remove(trainee);
+        // ------------------------------------------------------------------
+        // Le volet
+        // ------------------------------------------------------------------
 
-            glisse.BeginAnimation(TranslateTransform.XProperty, avance);
-            glisse.BeginAnimation(TranslateTransform.YProperty, descend);
-            trainee.BeginAnimation(OpacityProperty, eclat);
+        private IInputElement avantVolet;
+
+        /// <summary>Le clavier entre dans le volet quand il s'ouvre, et revient où il était quand il se ferme.</summary>
+        private void QuandLeVoletBouge() {
+            if (cerveau.VoletOuvert) {
+                avantVolet = Keyboard.FocusedElement;
+                ZoneVolet.ScrollToTop();
+                // Après le dessin : un élément encore invisible refuse le clavier
+                Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() => { if (cerveau.VoletOuvert) { CroixVolet.Focus(); } }));
+            } else {
+                avantVolet?.Focus();
+                avantVolet = null;
+            }
+        }
+
+        /// <summary>Échap ferme le volet.</summary>
+        protected override void OnPreviewKeyDown(KeyEventArgs e) {
+            if (e.Key == Key.Escape && cerveau.VoletOuvert) { cerveau.FermerVoletCommand.Execute(null); e.Handled = true; }
+            base.OnPreviewKeyDown(e);
         }
 
         // ------------------------------------------------------------------
@@ -445,16 +411,18 @@ namespace ModeDebutant.Soiree {
         // ------------------------------------------------------------------
 
         /// <summary>
-        /// Demande à Windows une barre de titre sombre, de la couleur du ciel
-        /// (sinon elle reste blanche au-dessus d'une fenêtre bleu nuit).
+        /// Demande à Windows une barre de titre de la couleur de la fenêtre
+        /// (sinon elle reste blanche au-dessus d'une fenêtre sombre).
         /// Sans effet, et sans erreur, sur un Windows qui ne connaît pas.
         /// </summary>
         private void AssombrirBarreDeTitre() {
             try {
                 IntPtr poignee = new WindowInteropHelper(this).Handle;
-                int oui = 1;
-                DwmSetWindowAttribute(poignee, 20, ref oui, sizeof(int));       // mode sombre
-                int couleur = 0x00140906;                                       // #060914, écrit à l'envers (BGR)
+                var fond = (TryFindResource("Md.Fond2") as SolidColorBrush)?.Color ?? Colors.Black;
+                int sombre = Nuancier.Contraste(Colors.White, fond) > 4.5 ? 1 : 0;
+                DwmSetWindowAttribute(poignee, 20, ref sombre, sizeof(int));    // titre blanc sur sombre, ou noir sur clair
+                // La couleur de la fenêtre, écrite à l'envers (bleu, vert, rouge)
+                int couleur = fond.R | fond.G << 8 | fond.B << 16;
                 DwmSetWindowAttribute(poignee, 35, ref couleur, sizeof(int));   // couleur de la barre (Windows 11)
             } catch (Exception ex) { Logger.Debug("Mode Debutant : barre de titre - " + ex.Message); }
         }

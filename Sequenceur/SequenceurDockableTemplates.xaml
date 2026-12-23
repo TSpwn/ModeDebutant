@@ -12,79 +12,67 @@
     x:Class="ModeDebutant.Sequenceur.SequenceurDockableTemplates"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:md="clr-namespace:ModeDebutant">
+    xmlns:md="clr-namespace:ModeDebutant"
+    xmlns:traitement="clr-namespace:ModeDebutant.Traitement">
 
     <!-- Petit outil de conversion : vrai/faux -> visible/caché -->
     <BooleanToVisibilityConverter x:Key="BoolVersVisibiliteSeq" />
 
     <DataTemplate x:Key="ModeDebutant.Sequenceur.SequenceurDockableVM_Dockable">
-        <DockPanel>
+        <DockPanel Background="{DynamicResource Md.Fond}">
+        <!-- Les couleurs du thème de N.I.N.A. et les styles communs aux panneaux : voir Theme/Panneau.xaml -->
+        <DockPanel.Resources>
+            <ResourceDictionary Source="pack://application:,,,/ModeDebutant;component/Theme/Panneau.xaml" />
+        </DockPanel.Resources>
 
             <!-- ═══════════ PIED DE PANNEAU : LE bouton, toujours visible ═══════════
                  Avant, LANCER était tout en bas d'un long formulaire : il
                  fallait faire défiler pour le trouver (et ARRÊTER aussi,
                  sous la vignette). Ils restent maintenant collés en bas. -->
             <Border DockPanel.Dock="Bottom" Padding="12,8,12,10"
-                    Background="#22888888" BorderBrush="#44888888" BorderThickness="0,1,0,0"
+                    Background="{DynamicResource Md.Fond2}" BorderBrush="{DynamicResource Md.Bord}" BorderThickness="0,1,0,0"
                     Visibility="{Binding PiedVisible, Converter={StaticResource BoolVersVisibiliteSeq}}">
                 <StackPanel MaxWidth="460">
 
                     <!-- Préparation : avertissements éventuels + GO -->
                     <StackPanel Visibility="{Binding EnPreparation, Converter={StaticResource BoolVersVisibiliteSeq}}">
-                        <ScrollViewer VerticalScrollBarVisibility="Auto" MaxHeight="170">
-                            <TextBlock Text="{Binding Avertissement}" Foreground="#FFB74D" FontSize="13" FontWeight="Bold"
-                                       TextWrapping="Wrap" Margin="0,0,0,8">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding Avertissement}" Value="">
-                                                <Setter Property="Visibility" Value="Collapsed" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
+                        <ScrollViewer Style="{StaticResource Md.Defilement}" MaxHeight="170">
+                            <ContentControl Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Cle="Attention" Margin="0,0,0,8" Content="{Binding Avertissement}" />
                         </ScrollViewer>
-                        <Button Command="{Binding DemarrerCommand}" Height="56"
-                                Background="#2E7D32" Foreground="White" FontSize="20" FontWeight="Bold"
-                                Content="{Binding TexteBoutonGo}" />
+                        <Button Style="{StaticResource P.Bouton.Principal}" md:Habillage.Icone="{StaticResource Md.I.Lancer}" Command="{Binding DemarrerCommand}"
+                                Content="{Binding TexteBoutonGo, Converter={StaticResource Md.TexteNet}}" />
                     </StackPanel>
 
                     <!-- Série en cours : ARRÊTER -->
-                    <Button Command="{Binding ArreterCommand}" Height="48"
-                            Background="#C62828" Foreground="White" FontSize="16" FontWeight="Bold"
-                            Content="{Binding TexteBoutonArret}"
+                    <Button Style="{StaticResource P.Bouton.Danger}" md:Habillage.Icone="{StaticResource Md.I.Stop}" Command="{Binding ArreterCommand}"
+                            Content="{Binding TexteBoutonArret, Converter={StaticResource Md.TexteNet}}"
                             Visibility="{Binding EnCours, Converter={StaticResource BoolVersVisibiliteSeq}}" />
                 </StackPanel>
             </Border>
 
-        <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <ScrollViewer Style="{StaticResource Md.Defilement}">
             <StackPanel Margin="12" MaxWidth="460">
 
                 <!-- La fenêtre « Ma soirée » : le fil conducteur de la nuit, en grand -->
-                <Button Command="{Binding OuvrirSoireeCommand}" Height="30" Margin="0,0,0,10" FontSize="12" FontWeight="Bold"
-                        Content="{md:Tr '⭐ Ouvrir « Ma soirée » — le guide de la nuit, étape par étape'}"
+                <Button Style="{StaticResource P.Bouton}" md:Habillage.Icone="{StaticResource Md.I.Lune}" Command="{Binding OuvrirSoireeCommand}" Margin="0,0,0,10"
+                        Content="{md:Tr 'Ouvrir « Ma soirée », le guide de la nuit'}"
                         ToolTip="{md:Tr 'Une fenêtre à part qui montre où vous en êtes et quoi faire ensuite.'}" />
 
                 <!-- ═══════════ PHASE 1 : PRÉPARATION ═══════════ -->
                 <StackPanel Visibility="{Binding EnPreparation, Converter={StaticResource BoolVersVisibiliteSeq}}">
 
-                    <TextBlock TextWrapping="Wrap" FontSize="14"
+                    <TextBlock Style="{StaticResource P.Texte}"
                                Text="{md:Tr 'Prêt à photographier ! Choisissez une cible (ou visez-la vous-même), réglez la série, puis appuyez sur le gros bouton.'}" />
 
                     <!-- ── Le tableau de bord : tout est prêt ? (état en direct,
                          rafraîchi toutes les 2 secondes) ── -->
-                    <Border Background="#22888888" CornerRadius="8" Padding="12" Margin="0,12,0,0">
+                    <Border Style="{StaticResource P.Carte}" Margin="0,12,0,0">
                         <StackPanel>
-                            <Border Background="{Binding CouleurTableauBord}" CornerRadius="6" Padding="8,5">
-                                <TextBlock Text="{Binding TableauBordTitre}" Foreground="White"
-                                           FontSize="14" FontWeight="Bold" TextWrapping="Wrap" />
-                            </Border>
+                            <ContentControl Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Source="{Binding CouleurTableauBord}" Margin="0" Content="{Binding TableauBordTitre}" />
                             <ItemsControl ItemsSource="{Binding EtatsMateriel}" Margin="0,8,0,0">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <TextBlock Text="{Binding Texte}" Foreground="{Binding Couleur}"
-                                                   FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                        <TextBlock Style="{StaticResource P.Note.SiTexte}" md:Ton.Texte="{Binding Couleur}" Text="{Binding Texte}" Margin="0,2,0,0" />
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
@@ -93,580 +81,478 @@
 
                     <!-- Premier geste de la soirée : repartir d'une feuille
                          blanche, et au besoin revoir le bilan d'hier -->
-                    <Button Command="{Binding NouvelleSessionCommand}" Height="32" Margin="0,10,0,0" FontSize="12"
-                            Content="{md:Tr '🧹 Nouvelle soirée — repartir à zéro (réglages conservés)'}" />
-                    <Button Command="{Binding OuvrirBilanCommand}" Height="28" Margin="0,6,0,0" FontSize="11"
-                            Content="{md:Tr '📊 Revoir le bilan de la dernière série'}"
+                    <Button Style="{StaticResource P.Bouton.Discret}" md:Habillage.Icone="{StaticResource Md.I.Refaire}" Command="{Binding NouvelleSessionCommand}" Margin="0,10,0,0"
+                            Content="{md:Tr '🧹 Nouvelle soirée — repartir à zéro (réglages conservés)', Net=True}" />
+                    <Button Style="{StaticResource P.Bouton.Discret}" md:Habillage.Icone="{StaticResource Md.I.Bilan}" Command="{Binding OuvrirBilanCommand}" Margin="0,6,0,0"
+                            Content="{md:Tr '📊 Revoir le bilan de la dernière série', Net=True}"
                             Visibility="{Binding BilanDisponible, Converter={StaticResource BoolVersVisibiliteSeq}}" />
 
                     <!-- La météo : une INFO discrète, pas une étape -->
-                    <Border CornerRadius="6" Padding="8,6" Margin="0,10,0,0" Background="#1A888888">
-                        <Border.Style>
-                            <Style TargetType="Border">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding MeteoTexte}" Value="">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Border.Style>
+                    <Border Style="{StaticResource P.Carte}" Margin="0,10,0,0" Visibility="{Binding MeteoTexte, Converter={StaticResource Md.MontrerSi}}">
                         <DockPanel>
-                            <Button DockPanel.Dock="Right" Command="{Binding ActualiserMeteoCommand}"
-                                    Width="26" Height="22" FontSize="10" Content="⟳"
+                            <Button Style="{StaticResource P.Bouton.Discret}" md:Habillage.Icone="{StaticResource Md.I.Refaire}" DockPanel.Dock="Right" Command="{Binding ActualiserMeteoCommand}"
+                                    AutomationProperties.Name="{md:Tr 'Actualiser les prévisions'}"
+                                   
                                     ToolTip="{md:Tr 'Actualiser les prévisions'}" VerticalAlignment="Top" />
                             <StackPanel>
-                                <TextBlock FontSize="12" TextWrapping="Wrap">
-                                    <Run Text="☁️ " /><Run Text="{Binding MeteoTexte, Mode=OneWay}" FontWeight="SemiBold" />
+                                <TextBlock Style="{StaticResource P.Note}">
+                                    <Run Text="{Binding MeteoTexte, Mode=OneWay}" FontWeight="SemiBold" />
                                 </TextBlock>
-                                <TextBlock Text="{Binding MeteoFrise}" FontSize="11" Opacity="0.6"
-                                           TextWrapping="Wrap" Margin="0,2,0,0" />
+                                <TextBlock Style="{StaticResource P.Note.SiTexte}" Text="{Binding MeteoFrise}" Margin="0,2,0,0" />
                             </StackPanel>
                         </DockPanel>
                     </Border>
 
                     <!-- ── Étape 1 : la cible ── -->
-                    <Border Background="#22888888" CornerRadius="8" Padding="12" Margin="0,14,0,0">
+                    <Border Style="{StaticResource P.Carte}" Margin="0,14,0,0">
                         <StackPanel>
-                            <TextBlock Text="{md:Tr '1 · La cible'}" FontSize="14" FontWeight="Bold" />
-                            <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap" Margin="0,2,0,8"
+                            <TextBlock Style="{StaticResource P.Titre}" Text="{md:Tr '1 · La cible'}" />
+                            <TextBlock Style="{StaticResource P.Note}" Margin="0,2,0,8"
                                        Text="{md:Tr 'Facultatif : sans cible choisie, les photos se prennent là où pointe le télescope.'}" />
 
                             <DockPanel>
-                                <Button DockPanel.Dock="Right" Width="110" Height="30" Margin="8,0,0,0"
-                                        Command="{Binding RechercherCommand}" Content="{md:Tr '🔍 Chercher'}" />
+                                <Button Style="{StaticResource P.Bouton}" md:Habillage.Icone="{StaticResource Md.I.Loupe}" DockPanel.Dock="Right" Width="110" Margin="8,0,0,0"
+                                        Command="{Binding RechercherCommand}" Content="{md:Tr '🔍 Chercher', Net=True}" />
                                 <!-- Entrée = « Chercher » (le réflexe de tout le monde) -->
-                                <TextBox Text="{Binding CibleTexte, UpdateSourceTrigger=PropertyChanged}"
-                                         VerticalContentAlignment="Center" FontSize="14" Height="30">
+                                <TextBox Style="{StaticResource P.Champ}" Text="{Binding CibleTexte, UpdateSourceTrigger=PropertyChanged}"
+                                         Height="40" AutomationProperties.Name="{md:Tr '1 · La cible'}">
                                     <TextBox.InputBindings>
                                         <KeyBinding Key="Return" Command="{Binding RechercherCommand}" />
                                     </TextBox.InputBindings>
                                 </TextBox>
                             </DockPanel>
-                            <TextBlock FontSize="11" Opacity="0.6" Margin="0,4,0,0" TextWrapping="Wrap"
+                            <TextBlock Style="{StaticResource P.Note}" Margin="0,4,0,0"
                                        Text="{md:Tr 'Exemples : M31, M42, NGC 7000, Andromeda… puis Entrée'}" />
 
                             <!-- Le bouton magique : 5 cibles idéales pour ce soir,
                                  calculées pour VOTRE position (hauteur, Lune, brillance) -->
-                            <Button Command="{Binding ProposerCiblesCommand}" Height="36" Margin="0,10,0,0"
-                                    FontSize="13" FontWeight="Bold"
-                                    Content="{md:Tr '🌌 Pas d’idée ? Proposer des cibles pour ce soir'}" />
+                            <Button Style="{StaticResource P.Bouton}" md:Habillage.Icone="{StaticResource Md.I.Idee}" Command="{Binding ProposerCiblesCommand}" Margin="0,10,0,0"
+                                    Content="{md:Tr '🌌 Pas d’idée ? Proposer des cibles pour ce soir', Net=True}" />
 
                             <!-- La liste des objets trouvés (cachée tant qu'elle est vide) -->
-                            <!-- Couleurs imposées : la liste standard de Windows est
-                                 BLANCHE, et le texte du thème de N.I.N.A. est clair →
-                                 gris pâle sur blanc, illisible (vu à l'écran). Chaque
-                                 ligne revient à la ligne au lieu d'être coupée. -->
-                            <ListBox ItemsSource="{Binding Resultats}" SelectedItem="{Binding CibleChoisie}"
-                                     Margin="0,8,0,0" MaxHeight="220" FontSize="13"
-                                     Background="Transparent" BorderBrush="#40FFFFFF" BorderThickness="1"
-                                     HorizontalContentAlignment="Stretch"
-                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                                <ListBox.Style>
-                                    <Style TargetType="ListBox">
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding Resultats.Count}" Value="0">
-                                                <Setter Property="Visibility" Value="Collapsed" />
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </ListBox.Style>
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate>
-                                        <TextBlock Text="{Binding Description}" TextWrapping="Wrap" />
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
+                            <ListBox Style="{StaticResource Md.Liste}" ItemsSource="{Binding Resultats}" SelectedItem="{Binding CibleChoisie}"
+                                     AutomationProperties.Name="{md:Tr 'Les cibles proposées'}" Margin="-8,8,-8,0" MaxHeight="300"
+                                     Visibility="{Binding Resultats.Count, Converter={StaticResource Md.MontrerSi}}">
                                 <ListBox.ItemContainerStyle>
-                                    <Style TargetType="ListBoxItem">
-                                        <Setter Property="Cursor" Value="Hand" />
-                                        <Setter Property="Template">
-                                            <Setter.Value>
-                                                <ControlTemplate TargetType="ListBoxItem">
-                                                    <Border x:Name="Fond" Background="Transparent" Padding="8,6"
-                                                            BorderBrush="#20FFFFFF" BorderThickness="0,0,0,1">
-                                                        <ContentPresenter />
-                                                    </Border>
-                                                    <ControlTemplate.Triggers>
-                                                        <Trigger Property="IsMouseOver" Value="True">
-                                                            <Setter TargetName="Fond" Property="Background" Value="#22FFFFFF" />
-                                                        </Trigger>
-                                                        <Trigger Property="IsSelected" Value="True">
-                                                            <Setter TargetName="Fond" Property="Background" Value="#00796B" />
-                                                        </Trigger>
-                                                    </ControlTemplate.Triggers>
-                                                </ControlTemplate>
-                                            </Setter.Value>
-                                        </Setter>
+                                    <!-- Le nom lu par un lecteur d'écran (sinon : « CibleTrouvee ») -->
+                                    <Style TargetType="ListBoxItem" BasedOn="{StaticResource Md.Liste.Ligne}">
+                                        <Setter Property="AutomationProperties.Name" Value="{Binding Nom}" />
+                                        <Setter Property="AutomationProperties.HelpText" Value="{Binding Description}" />
                                     </Style>
                                 </ListBox.ItemContainerStyle>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <!-- Le nom et l'essentiel ; tout le détail est dans l'info-bulle -->
+                                        <StackPanel ToolTip="{Binding Description}">
+                                            <TextBlock Style="{StaticResource P.Fort}" Text="{Binding Nom}" />
+                                            <TextBlock Style="{StaticResource P.Note}" Text="{Binding Resume}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
                             </ListBox>
 
                             <!-- Résultat de la recherche / état du pointage -->
-                            <TextBlock Text="{Binding MessageCible}" FontSize="12" FontWeight="Bold"
-                                       TextWrapping="Wrap" Margin="0,8,0,0" />
+                            <TextBlock Style="{StaticResource P.Fort.SiTexte}" Text="{Binding MessageCible}" Margin="0,8,0,0" />
 
-                            <Button Command="{Binding PointerCommand}" IsEnabled="{Binding PeutPointer}"
-                                    Height="38" Margin="0,10,0,0" FontSize="14" FontWeight="Bold"
-                                    Content="{md:Tr '🔭 Pointer le télescope sur la cible'}" />
+                            <Button Style="{StaticResource P.Bouton}" md:Habillage.Icone="{StaticResource Md.I.Cible}" Command="{Binding PointerCommand}" IsEnabled="{Binding PeutPointer}" Margin="0,10,0,0"
+                                    Content="{md:Tr '🔭 Pointer le télescope sur la cible', Net=True}" />
 
                             <!-- Visible seulement pendant un pointage : mauvaise
                                  cible, câble qui s'enroule, centrage qui tourne en rond -->
-                            <Button Command="{Binding AnnulerPointageCommand}" Height="32" Margin="0,6,0,0"
-                                    FontSize="12" FontWeight="Bold" Content="{md:Tr '⏹ Annuler le pointage (arrête le télescope)'}"
+                            <Button Style="{StaticResource P.Bouton.Danger}" md:Habillage.Icone="{StaticResource Md.I.Stop}" Command="{Binding AnnulerPointageCommand}" Margin="0,6,0,0" Content="{md:Tr '⏹ Annuler le pointage (arrête le télescope)', Net=True}"
                                     Visibility="{Binding PointageEnCours, Converter={StaticResource BoolVersVisibiliteSeq}}" />
 
                             <!-- Section repliée : la fenêtre de ciel (à régler une fois) -->
-                            <Expander Margin="0,14,0,0" FontSize="13">
-                                <Expander.Header>
-                                    <TextBlock Text="{md:Tr '🏠 Ma fenêtre de ciel (balcon, terrasse, cour…)'}" FontWeight="Bold" />
-                                </Expander.Header>
+                            <Expander Style="{StaticResource P.Accordeon}" Header="{md:Tr '🏠 Ma fenêtre de ciel (balcon, terrasse, cour…)', Net=True}">
                                 <StackPanel Margin="0,10,0,0">
-                                    <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap"
+                                    <TextBlock Style="{StaticResource P.Note}"
                                                Text="{md:Tr 'Vous ne voyez qu’un morceau du ciel ? Décrivez-le une fois : les suggestions, la recherche, le pointage et le lancement en tiendront compte. Directions en degrés d’azimut : 0 = nord, 90 = est, 180 = sud, 270 = ouest (la boussole d’un téléphone suffit). Placez-vous face à votre ouverture : bord gauche, puis bord droit.'}" />
 
-                                    <DockPanel Margin="0,10,0,0">
-                                        <CheckBox DockPanel.Dock="Right" IsChecked="{Binding FenetreCielActive}"
-                                                  VerticalAlignment="Center" Margin="10,0,0,0" />
-                                        <StackPanel VerticalAlignment="Center">
-                                            <TextBlock FontSize="13" FontWeight="Bold" TextWrapping="Wrap"
-                                                       Text="{md:Tr 'Tenir compte de ma fenêtre de ciel'}" />
-                                            <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap"
-                                                       Text="{md:Tr 'Décoché = ciel dégagé de partout (comme en rase campagne)'}" />
-                                        </StackPanel>
-                                    </DockPanel>
-                                    <DockPanel Margin="20,6,0,0">
-                                        <TextBox DockPanel.Dock="Right" Width="90" Text="{Binding FenetreAzimutDeTexte, UpdateSourceTrigger=PropertyChanged}" />
-                                        <TextBlock Text="{md:Tr 'Bord gauche (azimut, degrés)'}" VerticalAlignment="Center" />
-                                    </DockPanel>
-                                    <DockPanel Margin="20,6,0,0">
-                                        <TextBox DockPanel.Dock="Right" Width="90" Text="{Binding FenetreAzimutATexte, UpdateSourceTrigger=PropertyChanged}" />
-                                        <TextBlock Text="{md:Tr 'Bord droit (azimut, degrés)'}" VerticalAlignment="Center" />
-                                    </DockPanel>
-                                    <DockPanel Margin="20,6,0,0">
-                                        <TextBox DockPanel.Dock="Right" Width="90" Text="{Binding FenetreHauteurMinTexte, UpdateSourceTrigger=PropertyChanged}" />
-                                        <TextBlock Text="{md:Tr 'Hauteur minimale visible (degrés)'}" VerticalAlignment="Center" />
-                                    </DockPanel>
-                                    <DockPanel Margin="20,6,0,0">
-                                        <TextBox DockPanel.Dock="Right" Width="90" Text="{Binding FenetreHauteurMaxTexte, UpdateSourceTrigger=PropertyChanged}" />
-                                        <TextBlock Text="{md:Tr 'Hauteur maximale visible (degrés)'}" VerticalAlignment="Center" />
-                                    </DockPanel>
-                                    <TextBlock Text="{Binding FenetreCielResume}" FontSize="12" FontWeight="Bold"
-                                               TextWrapping="Wrap" Margin="0,8,0,0" />
+                                    <CheckBox Style="{StaticResource P.Reglage}" IsChecked="{Binding FenetreCielActive}"
+                                              Content="{md:Tr 'Tenir compte de ma fenêtre de ciel'}"
+                                              md:Habillage.Aide="{md:Tr 'Décoché = ciel dégagé de partout (comme en rase campagne)'}" />
+                                    <HeaderedContentControl Style="{StaticResource P.LigneChamp}" Margin="3,0,-11,0" Header="{md:Tr 'Bord gauche (azimut, degrés)'}">
+                                        <TextBox Style="{StaticResource P.Champ}" Width="90" Text="{Binding FenetreAzimutDeTexte, UpdateSourceTrigger=PropertyChanged}"
+                                                 AutomationProperties.Name="{md:Tr 'Bord gauche (azimut, degrés)'}" />
+                                    </HeaderedContentControl>
+                                    <HeaderedContentControl Style="{StaticResource P.LigneChamp}" Margin="3,0,-11,0" Header="{md:Tr 'Bord droit (azimut, degrés)'}">
+                                        <TextBox Style="{StaticResource P.Champ}" Width="90" Text="{Binding FenetreAzimutATexte, UpdateSourceTrigger=PropertyChanged}"
+                                                 AutomationProperties.Name="{md:Tr 'Bord droit (azimut, degrés)'}" />
+                                    </HeaderedContentControl>
+                                    <HeaderedContentControl Style="{StaticResource P.LigneChamp}" Margin="3,0,-11,0" Header="{md:Tr 'Hauteur minimale visible (degrés)'}">
+                                        <TextBox Style="{StaticResource P.Champ}" Width="90" Text="{Binding FenetreHauteurMinTexte, UpdateSourceTrigger=PropertyChanged}"
+                                                 AutomationProperties.Name="{md:Tr 'Hauteur minimale visible (degrés)'}" />
+                                    </HeaderedContentControl>
+                                    <HeaderedContentControl Style="{StaticResource P.LigneChamp}" Margin="3,0,-11,0" Header="{md:Tr 'Hauteur maximale visible (degrés)'}">
+                                        <TextBox Style="{StaticResource P.Champ}" Width="90" Text="{Binding FenetreHauteurMaxTexte, UpdateSourceTrigger=PropertyChanged}"
+                                                 AutomationProperties.Name="{md:Tr 'Hauteur maximale visible (degrés)'}" />
+                                    </HeaderedContentControl>
+                                    <TextBlock Style="{StaticResource P.Fort.SiTexte}" Text="{Binding FenetreCielResume}" Margin="0,8,0,0" />
                                 </StackPanel>
                             </Expander>
                         </StackPanel>
                     </Border>
 
                     <!-- ── Étape 2 : la série ── -->
-                    <Border Background="#22888888" CornerRadius="8" Padding="12" Margin="0,12,0,0">
+                    <Border Style="{StaticResource P.Carte}" Margin="0,12,0,0">
                         <StackPanel>
-                            <TextBlock Text="{md:Tr '2 · La série de photos'}" FontSize="14" FontWeight="Bold" Margin="0,0,0,8" />
+                            <TextBlock Style="{StaticResource P.Titre}" Text="{md:Tr '2 · La série de photos'}" Margin="0,0,0,8" />
 
-                            <DockPanel>
-                                <TextBox DockPanel.Dock="Right" Width="90" Height="28" FontSize="14"
-                                         VerticalContentAlignment="Center" TextAlignment="Center"
-                                         Text="{Binding NbPhotosTexte, UpdateSourceTrigger=PropertyChanged}" />
-                                <StackPanel VerticalAlignment="Center">
-                                    <TextBlock FontSize="13" FontWeight="Bold" Text="{md:Tr 'Nombre de photos'}" />
-                                    <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap"
-                                               Text="{md:Tr 'Plus il y en a, plus l’image finale sera propre'}" />
-                                </StackPanel>
-                            </DockPanel>
+                            <HeaderedContentControl Style="{StaticResource P.LigneChamp}" Header="{md:Tr 'Nombre de photos'}"
+                                                    md:Habillage.Aide="{md:Tr 'Plus il y en a, plus l’image finale sera propre'}">
+                                <TextBox Style="{StaticResource P.Champ}" Width="90" Text="{Binding NbPhotosTexte, UpdateSourceTrigger=PropertyChanged}"
+                                         AutomationProperties.Name="{md:Tr 'Nombre de photos'}" />
+                            </HeaderedContentControl>
 
-                            <DockPanel Margin="0,10,0,0">
-                                <TextBox DockPanel.Dock="Right" Width="90" Height="28" FontSize="14"
-                                         VerticalContentAlignment="Center" TextAlignment="Center"
-                                         Text="{Binding PoseSecondesTexte, UpdateSourceTrigger=PropertyChanged}" />
-                                <StackPanel VerticalAlignment="Center">
-                                    <TextBlock FontSize="13" FontWeight="Bold" Text="{md:Tr 'Temps de pose (secondes)'}" />
-                                    <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap"
-                                               Text="{md:Tr '30 s est un bon départ avec un suivi correct'}" />
-                                </StackPanel>
-                            </DockPanel>
+                            <HeaderedContentControl Style="{StaticResource P.LigneChamp}" Header="{md:Tr 'Temps de pose (secondes)'}"
+                                                    md:Habillage.Aide="{md:Tr '30 s est un bon départ avec un suivi correct'}">
+                                <TextBox Style="{StaticResource P.Champ}" Width="90" Text="{Binding PoseSecondesTexte, UpdateSourceTrigger=PropertyChanged}"
+                                         AutomationProperties.Name="{md:Tr 'Temps de pose (secondes)'}" />
+                            </HeaderedContentControl>
 
-                            <DockPanel Margin="0,10,0,0">
-                                <TextBox DockPanel.Dock="Right" Width="90" Height="28" FontSize="14"
-                                         VerticalContentAlignment="Center" TextAlignment="Center"
-                                         Text="{Binding GainSerieTexte, UpdateSourceTrigger=PropertyChanged}" />
-                                <StackPanel VerticalAlignment="Center">
-                                    <TextBlock FontSize="13" FontWeight="Bold" Text="{md:Tr 'Gain / ISO'}" />
-                                    <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap"
-                                               Text="{md:Tr 'Vide = garder le réglage actuel de la caméra'}" />
-                                </StackPanel>
-                            </DockPanel>
+                            <HeaderedContentControl Style="{StaticResource P.LigneChamp}" Header="{md:Tr 'Gain / ISO'}"
+                                                    md:Habillage.Aide="{md:Tr 'Vide = garder le réglage actuel de la caméra'}">
+                                <TextBox Style="{StaticResource P.Champ}" Width="90" Text="{Binding GainSerieTexte, UpdateSourceTrigger=PropertyChanged}"
+                                         AutomationProperties.Name="{md:Tr 'Gain / ISO'}" />
+                            </HeaderedContentControl>
 
                             <!-- Interrupteurs (libellés à gauche : le thème N.I.N.A.
                                  masque le texte placé dans les cases à cocher) -->
-                            <DockPanel Margin="0,14,0,0">
-                                <CheckBox DockPanel.Dock="Right" IsChecked="{Binding DitherActif}"
-                                          VerticalAlignment="Center" Margin="10,0,0,0" />
-                                <StackPanel VerticalAlignment="Center">
-                                    <TextBlock FontSize="13" FontWeight="Bold" TextWrapping="Wrap"
-                                               Text="{md:Tr 'Dithering (décaler un peu entre les photos)'}" />
-                                    <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap"
-                                               Text="{md:Tr 'Améliore l’empilement. Nécessite le guidage — ignoré sinon'}" />
-                                </StackPanel>
-                            </DockPanel>
+                            <CheckBox Style="{StaticResource P.Reglage}" IsChecked="{Binding DitherActif}"
+                                      Content="{md:Tr 'Dithering (décaler un peu entre les photos)'}"
+                                      md:Habillage.Aide="{md:Tr 'Améliore l’empilement. Nécessite le guidage — ignoré sinon'}" />
 
-                            <DockPanel Margin="0,10,0,0">
-                                <CheckBox DockPanel.Dock="Right" IsChecked="{Binding FlipActif}"
-                                          VerticalAlignment="Center" Margin="10,0,0,0" />
-                                <StackPanel VerticalAlignment="Center">
-                                    <TextBlock FontSize="13" FontWeight="Bold" TextWrapping="Wrap"
-                                               Text="{md:Tr 'Retournement au méridien automatique'}" />
-                                    <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap"
-                                               Text="{md:Tr 'Si la cible passe plein sud, la monture se retourne toute seule'}" />
-                                </StackPanel>
-                            </DockPanel>
+                            <CheckBox Style="{StaticResource P.Reglage}" IsChecked="{Binding FlipActif}"
+                                      Content="{md:Tr 'Retournement au méridien automatique'}"
+                                      md:Habillage.Aide="{md:Tr 'Si la cible passe plein sud, la monture se retourne toute seule'}" />
 
-                            <DockPanel Margin="0,10,0,0">
-                                <CheckBox DockPanel.Dock="Right" IsChecked="{Binding CentrageActif}"
-                                          VerticalAlignment="Center" Margin="10,0,0,0" />
-                                <StackPanel VerticalAlignment="Center">
-                                    <TextBlock FontSize="13" FontWeight="Bold" TextWrapping="Wrap"
-                                               Text="{md:Tr 'Centrage précis au démarrage'}" />
-                                    <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap"
-                                               Text="{md:Tr 'La cible est recalée pile au centre (analyse d’image) avant la 1ʳᵉ photo — cible choisie et monture requises'}" />
-                                </StackPanel>
-                            </DockPanel>
+                            <CheckBox Style="{StaticResource P.Reglage}" IsChecked="{Binding CentrageActif}"
+                                      Content="{md:Tr 'Centrage précis au démarrage'}"
+                                      md:Habillage.Aide="{md:Tr 'La cible est recalée pile au centre (analyse d’image) avant la 1ʳᵉ photo — cible choisie et monture requises'}" />
 
-                            <DockPanel Margin="0,10,0,0">
-                                <CheckBox DockPanel.Dock="Right" IsChecked="{Binding DarksActif}"
-                                          VerticalAlignment="Center" Margin="10,0,0,0" />
-                                <StackPanel VerticalAlignment="Center">
-                                    <TextBlock FontSize="13" FontWeight="Bold" TextWrapping="Wrap"
-                                               Text="{md:Tr 'Darks à la fin de la série'}" />
-                                    <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap"
-                                               Text="{md:Tr 'On vous demandera de couvrir le télescope, puis les images de calibration s’enchaînent toutes seules'}" />
+                            <CheckBox Style="{StaticResource P.Reglage}" IsChecked="{Binding DarksActif}"
+                                      Content="{md:Tr 'Darks à la fin de la série'}"
+                                      md:Habillage.Aide="{md:Tr 'On vous demandera de couvrir le télescope, puis les images de calibration s’enchaînent toutes seules'}" />
+
+                            <!-- ▼▼▼ MATÉRIEL : flats et mise au point automatique (bloc autonome, à déplacer d'un seul tenant) -->
+                            <StackPanel>
+                                <CheckBox Style="{StaticResource P.Reglage}" IsChecked="{Binding FlatsActif}"
+                                          Content="{md:Tr 'Flats à la fin de la série'}"
+                                          md:Habillage.Aide="{md:Tr 'Des photos d’une lumière bien unie, pour effacer les coins sombres et les ombres de poussières. On vous dira quand la mettre en place'}" />
+                                <HeaderedContentControl Style="{StaticResource P.LigneChamp}" Margin="3,0,-11,0" Header="{md:Tr 'Nombre de flats'}" Visibility="{Binding FlatsActif, Converter={StaticResource BoolVersVisibiliteSeq}}">
+                                    <TextBox Style="{StaticResource P.Champ}" Width="90" Text="{Binding NbFlatsTexte, UpdateSourceTrigger=PropertyChanged}"
+                                             AutomationProperties.Name="{md:Tr 'Nombre de flats'}" />
+                                </HeaderedContentControl>
+
+                                <!-- Montré seulement si un moteur de mise au point est branché -->
+                                <StackPanel Visibility="{Binding MiseAuPointVisible, Converter={StaticResource BoolVersVisibiliteSeq}}">
+                                    <CheckBox Style="{StaticResource P.Reglage}" IsChecked="{Binding MiseAuPointAutoActif}"
+                                              Content="{md:Tr 'Refaire la mise au point toute seule'}"
+                                              md:Habillage.Aide="{md:Tr 'Au départ, puis dès que la nuit en a besoin (froid, étoiles moins nettes). Si un essai échoue, la série continue comme avant'}" />
+                                    <Expander Style="{StaticResource P.Accordeon}" Header="{md:Tr 'Quand la refaire ?'}"
+                                              Visibility="{Binding MiseAuPointAutoActif, Converter={StaticResource BoolVersVisibiliteSeq}}">
+                                        <StackPanel>
+                                            <HeaderedContentControl Style="{StaticResource P.LigneChamp}" Header="{md:Tr 'Au moins toutes les X minutes'}">
+                                                <TextBox Style="{StaticResource P.Champ}" Width="90" Text="{Binding MiseAuPointMinutesTexte, UpdateSourceTrigger=PropertyChanged}"
+                                                         AutomationProperties.Name="{md:Tr 'Au moins toutes les X minutes'}" />
+                                            </HeaderedContentControl>
+                                            <HeaderedContentControl Style="{StaticResource P.LigneChamp}" Header="{md:Tr 'Si la température change de X degrés'}">
+                                                <TextBox Style="{StaticResource P.Champ}" Width="90" Text="{Binding MiseAuPointDegresTexte, UpdateSourceTrigger=PropertyChanged}"
+                                                         AutomationProperties.Name="{md:Tr 'Si la température change de X degrés'}" />
+                                            </HeaderedContentControl>
+                                            <HeaderedContentControl Style="{StaticResource P.LigneChamp}" Header="{md:Tr 'Si les étoiles grossissent de X %'}">
+                                                <TextBox Style="{StaticResource P.Champ}" Width="90" Text="{Binding MiseAuPointNetteteTexte, UpdateSourceTrigger=PropertyChanged}"
+                                                         AutomationProperties.Name="{md:Tr 'Si les étoiles grossissent de X %'}" />
+                                            </HeaderedContentControl>
+                                        </StackPanel>
+                                    </Expander>
                                 </StackPanel>
-                            </DockPanel>
+                            </StackPanel>
+                            <!-- ▲▲▲ MATÉRIEL -->
+
+                            <CheckBox Style="{StaticResource P.Reglage}" IsChecked="{Binding TraitementAutomatique}"
+                                      Content="{md:Tr 'Ma photo finie toute seule à la fin'}"
+                                      md:Habillage.Aide="{md:Tr 'Vos photos sont réunies en une belle image dès que la série est finie. Il faut le logiciel gratuit Siril'}" />
 
                             <!-- Section repliée : la nuit sans surveillance -->
-                            <Expander Margin="0,14,0,0" FontSize="13">
-                                <Expander.Header>
-                                    <TextBlock Text="{md:Tr '🌙 Laisser tourner sans surveiller'}" FontWeight="Bold" />
-                                </Expander.Header>
+                            <Expander Style="{StaticResource P.Accordeon}" Header="{md:Tr '🌙 Laisser tourner sans surveiller', Net=True}">
                                 <StackPanel Margin="0,10,0,0">
-                                    <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap" Margin="0,0,0,6"
+                                    <TextBlock Style="{StaticResource P.Note}" Margin="0,0,0,6"
                                                Text="{md:Tr 'Ces options ajoutent à votre série de vraies instructions du séquenceur de N.I.N.A. Elles servent surtout si vous partez dormir.'}" />
 
-                                    <DockPanel Margin="0,8,0,0">
-                                        <CheckBox DockPanel.Dock="Right" IsChecked="{Binding ModeLectureActif}"
-                                                  VerticalAlignment="Center" Margin="10,0,0,0" />
-                                        <StackPanel VerticalAlignment="Center">
-                                            <TextBlock FontSize="13" FontWeight="Bold" TextWrapping="Wrap"
-                                                       Text="{md:Tr 'Reposer le mode de lecture au départ'}" />
-                                            <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap"
-                                                       Text="{md:Tr 'N.I.N.A. ne l’envoie qu’à la connexion de la caméra. Si quelque chose l’a changé depuis, la nuit entière peut sortir en 8 bits sans le moindre message. Laissez coché.'}" />
-                                        </StackPanel>
-                                    </DockPanel>
+                                    <CheckBox Style="{StaticResource P.Reglage}" IsChecked="{Binding ModeLectureActif}"
+                                              Content="{md:Tr 'Reposer le mode de lecture au départ'}"
+                                              md:Habillage.Aide="{md:Tr 'N.I.N.A. ne l’envoie qu’à la connexion de la caméra. Si quelque chose l’a changé depuis, la nuit entière peut sortir en 8 bits sans le moindre message. Laissez coché.'}" />
 
-                                    <DockPanel Margin="0,10,0,0">
-                                        <CheckBox DockPanel.Dock="Right" IsChecked="{Binding RefroidirActif}"
-                                                  VerticalAlignment="Center" Margin="10,0,0,0" />
-                                        <StackPanel VerticalAlignment="Center">
-                                            <TextBlock FontSize="13" FontWeight="Bold" TextWrapping="Wrap"
-                                                       Text="{md:Tr 'Refroidir avant, réchauffer après'}" />
-                                            <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap"
-                                                       Text="{md:Tr 'Descente progressive sur 5 minutes, remontée idem à la fin. Décoché = vous le faites à la main, comme aujourd’hui.'}" />
-                                        </StackPanel>
-                                    </DockPanel>
-                                    <DockPanel Margin="20,6,0,0">
-                                        <TextBox DockPanel.Dock="Right" Width="90" Text="{Binding TemperatureCibleTexte, UpdateSourceTrigger=PropertyChanged}" />
-                                        <TextBlock Text="{md:Tr 'Température visée (°C) — la même que vos darks'}" VerticalAlignment="Center" TextWrapping="Wrap" />
-                                    </DockPanel>
+                                    <CheckBox Style="{StaticResource P.Reglage}" IsChecked="{Binding RefroidirActif}"
+                                              Content="{md:Tr 'Refroidir avant, réchauffer après'}"
+                                              md:Habillage.Aide="{md:Tr 'Descente progressive sur 5 minutes, remontée idem à la fin. Décoché = vous le faites à la main, comme aujourd’hui.'}" />
+                                    <HeaderedContentControl Style="{StaticResource P.LigneChamp}" Margin="3,0,-11,0" Header="{md:Tr 'Température visée (°C) — la même que vos darks'}">
+                                        <TextBox Style="{StaticResource P.Champ}" Width="90" Text="{Binding TemperatureCibleTexte, UpdateSourceTrigger=PropertyChanged}"
+                                                 AutomationProperties.Name="{md:Tr 'Température visée (°C) — la même que vos darks'}" />
+                                    </HeaderedContentControl>
 
-                                    <DockPanel Margin="0,10,0,0">
-                                        <CheckBox DockPanel.Dock="Right" IsChecked="{Binding ArretBasActif}"
-                                                  VerticalAlignment="Center" Margin="10,0,0,0" />
-                                        <StackPanel VerticalAlignment="Center">
-                                            <TextBlock FontSize="13" FontWeight="Bold" TextWrapping="Wrap"
-                                                       Text="{md:Tr 'Arrêter quand la cible descend trop bas'}" />
-                                            <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap"
-                                                       Text="{md:Tr 'Près de l’horizon, on photographie à travers beaucoup plus d’atmosphère : les images ne valent plus grand-chose.'}" />
-                                        </StackPanel>
-                                    </DockPanel>
-                                    <DockPanel Margin="20,6,0,0">
-                                        <TextBox DockPanel.Dock="Right" Width="90" Text="{Binding AltitudeMiniTexte, UpdateSourceTrigger=PropertyChanged}" />
-                                        <TextBlock Text="{md:Tr 'Hauteur minimale (degrés)'}" VerticalAlignment="Center" />
-                                    </DockPanel>
+                                    <CheckBox Style="{StaticResource P.Reglage}" IsChecked="{Binding ArretBasActif}"
+                                              Content="{md:Tr 'Arrêter quand la cible descend trop bas'}"
+                                              md:Habillage.Aide="{md:Tr 'Près de l’horizon, on photographie à travers beaucoup plus d’atmosphère : les images ne valent plus grand-chose.'}" />
+                                    <HeaderedContentControl Style="{StaticResource P.LigneChamp}" Margin="3,0,-11,0" Header="{md:Tr 'Hauteur minimale (degrés)'}">
+                                        <TextBox Style="{StaticResource P.Champ}" Width="90" Text="{Binding AltitudeMiniTexte, UpdateSourceTrigger=PropertyChanged}"
+                                                 AutomationProperties.Name="{md:Tr 'Hauteur minimale (degrés)'}" />
+                                    </HeaderedContentControl>
 
-                                    <DockPanel Margin="0,10,0,0">
-                                        <CheckBox DockPanel.Dock="Right" IsChecked="{Binding RecentrageDeriveActif}"
-                                                  VerticalAlignment="Center" Margin="10,0,0,0" />
-                                        <StackPanel VerticalAlignment="Center">
-                                            <TextBlock FontSize="13" FontWeight="Bold" TextWrapping="Wrap"
-                                                       Text="{md:Tr 'Recentrer si la monture dérive'}" />
-                                            <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap"
-                                                       Text="{md:Tr 'Sans autoguidage, la cible s’échappe lentement du cadre. N.I.N.A. mesure l’écart par analyse d’image et recentre au-delà du seuil.'}" />
-                                        </StackPanel>
-                                    </DockPanel>
-                                    <DockPanel Margin="20,6,0,0">
-                                        <TextBox DockPanel.Dock="Right" Width="90" Text="{Binding DeriveMaxTexte, UpdateSourceTrigger=PropertyChanged}" />
-                                        <TextBlock Text="{md:Tr 'Dérive tolérée (minutes d’arc)'}" VerticalAlignment="Center" />
-                                    </DockPanel>
-                                    <DockPanel Margin="20,6,0,0">
-                                        <TextBox DockPanel.Dock="Right" Width="90" Text="{Binding DeriveFrequenceTexte, UpdateSourceTrigger=PropertyChanged}" />
-                                        <TextBlock Text="{md:Tr 'Vérifier toutes les N photos (en parallèle, sans ralentir)'}" VerticalAlignment="Center" TextWrapping="Wrap" />
-                                    </DockPanel>
-                                    <DockPanel Margin="20,6,0,0">
-                                        <TextBox DockPanel.Dock="Right" Width="90" Text="{Binding DeriveAlerteTexte, UpdateSourceTrigger=PropertyChanged}" />
-                                        <TextBlock Text="{md:Tr 'Alerte « problème » au-delà de (minutes d’arc)'}" VerticalAlignment="Center" TextWrapping="Wrap" />
-                                    </DockPanel>
+                                    <CheckBox Style="{StaticResource P.Reglage}" IsChecked="{Binding ArretFenetreActif}"
+                                              Content="{md:Tr 'Arrêter quand la cible sort de ma fenêtre de ciel'}"
+                                              md:Habillage.Aide="{md:Tr 'La photo en cours se termine, puis fin normale (darks, parking). Sans effet si votre fenêtre de ciel n’est pas activée.'}" />
 
-                                    <DockPanel Margin="0,10,0,0">
-                                        <CheckBox DockPanel.Dock="Right" IsChecked="{Binding ParkFinActif}"
-                                                  VerticalAlignment="Center" Margin="10,0,0,0" />
-                                        <StackPanel VerticalAlignment="Center">
-                                            <TextBlock FontSize="13" FontWeight="Bold" TextWrapping="Wrap"
-                                                       Text="{md:Tr 'Parquer la monture à la fin'}" />
-                                            <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap"
-                                                       Text="{md:Tr 'Elle se remet en position repos toute seule une fois la série terminée.'}" />
-                                        </StackPanel>
-                                    </DockPanel>
+                                    <CheckBox Style="{StaticResource P.Reglage}" IsChecked="{Binding PauseCielActive}"
+                                              Content="{md:Tr 'Mettre en pause si les étoiles disparaissent'}"
+                                              md:Habillage.Aide="{md:Tr 'Nuages ou buée : après 3 photos presque vides, la série attend et refait un essai toutes les 2 minutes. Décoché : vous êtes seulement prévenu.'}" />
+                                    <HeaderedContentControl Style="{StaticResource P.LigneChamp}" Margin="3,0,-11,0" Header="{md:Tr 'Attendre au plus (minutes)'}">
+                                        <TextBox Style="{StaticResource P.Champ}" Width="90" Text="{Binding PauseCielMaxTexte, UpdateSourceTrigger=PropertyChanged}"
+                                                 AutomationProperties.Name="{md:Tr 'Attendre au plus (minutes)'}" />
+                                    </HeaderedContentControl>
+
+                                    <CheckBox Style="{StaticResource P.Reglage}" IsChecked="{Binding RecentrageDeriveActif}"
+                                              Content="{md:Tr 'Recentrer si la monture dérive'}"
+                                              md:Habillage.Aide="{md:Tr 'Sans autoguidage, la cible s’échappe lentement du cadre. N.I.N.A. mesure l’écart par analyse d’image et recentre au-delà du seuil.'}" />
+                                    <HeaderedContentControl Style="{StaticResource P.LigneChamp}" Margin="3,0,-11,0" Header="{md:Tr 'Dérive tolérée (minutes d’arc)'}">
+                                        <TextBox Style="{StaticResource P.Champ}" Width="90" Text="{Binding DeriveMaxTexte, UpdateSourceTrigger=PropertyChanged}"
+                                                 AutomationProperties.Name="{md:Tr 'Dérive tolérée (minutes d’arc)'}" />
+                                    </HeaderedContentControl>
+                                    <HeaderedContentControl Style="{StaticResource P.LigneChamp}" Margin="3,0,-11,0" Header="{md:Tr 'Vérifier toutes les N photos (en parallèle, sans ralentir)'}">
+                                        <TextBox Style="{StaticResource P.Champ}" Width="90" Text="{Binding DeriveFrequenceTexte, UpdateSourceTrigger=PropertyChanged}"
+                                                 AutomationProperties.Name="{md:Tr 'Vérifier toutes les N photos (en parallèle, sans ralentir)'}" />
+                                    </HeaderedContentControl>
+                                    <HeaderedContentControl Style="{StaticResource P.LigneChamp}" Margin="3,0,-11,0" Header="{md:Tr 'Alerte « problème » au-delà de (minutes d’arc)'}">
+                                        <TextBox Style="{StaticResource P.Champ}" Width="90" Text="{Binding DeriveAlerteTexte, UpdateSourceTrigger=PropertyChanged}"
+                                                 AutomationProperties.Name="{md:Tr 'Alerte « problème » au-delà de (minutes d’arc)'}" />
+                                    </HeaderedContentControl>
+
+                                    <CheckBox Style="{StaticResource P.Reglage}" IsChecked="{Binding ParkFinActif}"
+                                              Content="{md:Tr 'Parquer la monture à la fin'}"
+                                              md:Habillage.Aide="{md:Tr 'Elle se remet en position repos toute seule une fois la série terminée.'}" />
                                 </StackPanel>
                             </Expander>
 
                             <!-- Section repliée : tous les réglages, pour qui veut aller plus loin -->
-                            <Expander Margin="0,14,0,0" FontSize="13">
-                                <Expander.Header>
-                                    <TextBlock Text="{md:Tr '🔧 Tous les réglages (au besoin)'}" FontWeight="Bold" />
-                                </Expander.Header>
+                            <Expander Style="{StaticResource P.Accordeon}" Header="{md:Tr '🔧 Tous les réglages (au besoin)', Net=True}">
                                 <StackPanel Margin="0,10,0,0">
-                                    <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap" Margin="0,0,0,6"
+                                    <TextBlock Style="{StaticResource P.Note}" Margin="0,0,0,6"
                                                Text="{md:Tr 'Laissez un champ vide pour garder le réglage habituel. Ces valeurs sont mémorisées.'}" />
 
-                                    <DockPanel Margin="0,6,0,0">
-                                        <TextBox DockPanel.Dock="Right" Width="90" Text="{Binding OffsetSerieTexte, UpdateSourceTrigger=PropertyChanged}" />
-                                        <TextBlock Text="{md:Tr 'Offset de la caméra'}" VerticalAlignment="Center" />
-                                    </DockPanel>
-                                    <DockPanel Margin="0,6,0,0">
-                                        <TextBox DockPanel.Dock="Right" Width="90" Text="{Binding BinningSerieTexte, UpdateSourceTrigger=PropertyChanged}" />
-                                        <TextBlock Text="{md:Tr 'Binning (1, 2, 3…)'}" VerticalAlignment="Center" />
-                                    </DockPanel>
-                                    <DockPanel Margin="0,6,0,0">
-                                        <TextBox DockPanel.Dock="Right" Width="90" Text="{Binding FiltreSerieTexte, UpdateSourceTrigger=PropertyChanged}" />
-                                        <TextBlock Text="{md:Tr 'Filtre (nom exact)'}" VerticalAlignment="Center" />
-                                    </DockPanel>
-                                    <DockPanel Margin="0,6,0,0">
-                                        <TextBox DockPanel.Dock="Right" Width="90" Text="{Binding DitherFrequenceTexte, UpdateSourceTrigger=PropertyChanged}" />
-                                        <TextBlock Text="{md:Tr 'Dithering : toutes les X photos'}" VerticalAlignment="Center" />
-                                    </DockPanel>
-                                    <DockPanel Margin="0,6,0,0">
-                                        <TextBox DockPanel.Dock="Right" Width="90" Text="{Binding NbDarksTexte, UpdateSourceTrigger=PropertyChanged}" />
-                                        <TextBlock Text="{md:Tr 'Nombre de darks'}" VerticalAlignment="Center" />
-                                    </DockPanel>
+                                    <HeaderedContentControl Style="{StaticResource P.LigneChamp}" Header="{md:Tr 'Offset de la caméra'}">
+                                        <TextBox Style="{StaticResource P.Champ}" Width="90" Text="{Binding OffsetSerieTexte, UpdateSourceTrigger=PropertyChanged}"
+                                                 AutomationProperties.Name="{md:Tr 'Offset de la caméra'}" />
+                                    </HeaderedContentControl>
+                                    <HeaderedContentControl Style="{StaticResource P.LigneChamp}" Header="{md:Tr 'Binning (1, 2, 3…)'}">
+                                        <TextBox Style="{StaticResource P.Champ}" Width="90" Text="{Binding BinningSerieTexte, UpdateSourceTrigger=PropertyChanged}"
+                                                 AutomationProperties.Name="{md:Tr 'Binning (1, 2, 3…)'}" />
+                                    </HeaderedContentControl>
+                                    <HeaderedContentControl Style="{StaticResource P.LigneChamp}" Header="{md:Tr 'Filtre (nom exact)'}">
+                                        <TextBox Style="{StaticResource P.Champ}" Width="90" Text="{Binding FiltreSerieTexte, UpdateSourceTrigger=PropertyChanged}"
+                                                 AutomationProperties.Name="{md:Tr 'Filtre (nom exact)'}" />
+                                    </HeaderedContentControl>
+                                    <HeaderedContentControl Style="{StaticResource P.LigneChamp}" Header="{md:Tr 'Dithering : toutes les X photos'}">
+                                        <TextBox Style="{StaticResource P.Champ}" Width="90" Text="{Binding DitherFrequenceTexte, UpdateSourceTrigger=PropertyChanged}"
+                                                 AutomationProperties.Name="{md:Tr 'Dithering : toutes les X photos'}" />
+                                    </HeaderedContentControl>
+                                    <HeaderedContentControl Style="{StaticResource P.LigneChamp}" Header="{md:Tr 'Nombre de darks'}">
+                                        <TextBox Style="{StaticResource P.Champ}" Width="90" Text="{Binding NbDarksTexte, UpdateSourceTrigger=PropertyChanged}"
+                                                 AutomationProperties.Name="{md:Tr 'Nombre de darks'}" />
+                                    </HeaderedContentControl>
                                 </StackPanel>
                             </Expander>
 
                             <!-- Durée totale estimée, mise à jour en direct -->
-                            <TextBlock Text="{Binding DureeEstimeeTexte}" FontSize="12" FontWeight="Bold"
-                                       Opacity="0.8" TextWrapping="Wrap" Margin="0,12,0,0" />
+                            <TextBlock Style="{StaticResource P.Note.SiTexte}" Text="{Binding DureeEstimeeTexte}" Margin="0,12,0,0" />
                         </StackPanel>
                     </Border>
 
                     <!-- ── Alertes téléphone (carte repliée : à régler une fois) ── -->
-                    <Border Background="#22888888" CornerRadius="8" Padding="12" Margin="0,12,0,0">
-                        <Expander FontSize="13">
-                            <Expander.Header>
-                                <StackPanel>
-                                    <TextBlock Text="{md:Tr '📱 Alertes sur le téléphone (en option)'}" FontSize="14" FontWeight="Bold" />
-                                    <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap"
-                                               Text="{md:Tr 'À régler une seule fois : soyez prévenu au chaud — série lancée, photo douteuse, série terminée'}" />
-                                </StackPanel>
-                            </Expander.Header>
-                            <StackPanel Margin="0,10,0,0">
-                                <TextBlock FontSize="12" TextWrapping="Wrap" Opacity="0.8"
+                    <Expander Style="{StaticResource P.Accordeon}" Header="{md:Tr '📱 Alertes sur le téléphone (en option)', Net=True}" md:Habillage.Icone="{StaticResource Md.I.Telephone}">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource P.Fort}" Margin="0,0,0,6"
+                                           Text="{md:Tr 'À régler une seule fois : soyez prévenu au chaud — série lancée, photo douteuse, série terminée'}" />
+                                <TextBlock Style="{StaticResource P.Note}"
                                            Text="{md:Tr 'Une seule fois : installez l’application gratuite « ntfy » (Android ou iPhone), ouvrez-la, « Ajouter un abonnement », et tapez exactement le nom de canal ci-dessous. C’est tout.'}" />
 
-                                <DockPanel Margin="0,10,0,0">
-                                    <TextBox DockPanel.Dock="Right" Width="200" FontSize="12"
-                                             Text="{Binding CanalNtfy, UpdateSourceTrigger=PropertyChanged}" />
-                                    <TextBlock Text="{md:Tr 'Nom du canal'}" VerticalAlignment="Center" FontSize="13" />
-                                </DockPanel>
-                                <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap" Margin="0,4,0,0"
+                                <HeaderedContentControl Style="{StaticResource P.LigneChamp}" Header="{md:Tr 'Nom du canal'}">
+                                    <TextBox Style="{StaticResource P.Champ}" Width="200" Text="{Binding CanalNtfy, UpdateSourceTrigger=PropertyChanged}"
+                                             AutomationProperties.Name="{md:Tr 'Nom du canal'}" />
+                                </HeaderedContentControl>
+                                <TextBlock Style="{StaticResource P.Note}" Margin="0,4,0,0"
                                            Text="{md:Tr 'Gardez ce nom pour vous : quiconque le connaît peut lire vos alertes (elles passent par le service public ntfy.sh).'}" />
 
-                                <DockPanel Margin="0,10,0,0">
-                                    <CheckBox DockPanel.Dock="Right" IsChecked="{Binding AlerteTelActive}"
-                                              VerticalAlignment="Center" Margin="10,0,0,0" />
-                                    <StackPanel VerticalAlignment="Center">
-                                        <TextBlock FontSize="13" FontWeight="Bold" Text="{md:Tr 'Activer les alertes'}" />
-                                        <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap"
-                                                   Text="{md:Tr 'Envoyées seulement quand la situation change — pas à chaque photo'}" />
-                                    </StackPanel>
-                                </DockPanel>
+                                <CheckBox Style="{StaticResource P.Reglage}" IsChecked="{Binding AlerteTelActive}"
+                                          Content="{md:Tr 'Activer les alertes'}"
+                                          md:Habillage.Aide="{md:Tr 'Envoyées seulement quand la situation change — pas à chaque photo'}" />
 
-                                <Button Command="{Binding TesterAlerteCommand}" Height="32" Margin="0,10,0,0"
-                                        FontSize="12" FontWeight="Bold" Content="{md:Tr '📨 Envoyer une notification d’essai'}" />
-                                <TextBlock Text="{Binding MessageAlerteTel}" FontSize="11" TextWrapping="Wrap"
-                                           Margin="0,6,0,0" Opacity="0.8" />
+                                <Button Style="{StaticResource P.Bouton}" md:Habillage.Icone="{StaticResource Md.I.Telephone}" Command="{Binding TesterAlerteCommand}" Margin="0,10,0,0" Content="{md:Tr '📨 Envoyer une notification d’essai', Net=True}" />
+                                <TextBlock Style="{StaticResource P.Note.SiTexte}" Text="{Binding MessageAlerteTel}"
+                                           Margin="0,6,0,0" />
                             </StackPanel>
                         </Expander>
-                    </Border>
 
                     <!-- (Les avertissements et le bouton LANCER sont dans le pied
                          de panneau, tout en haut de ce fichier.) -->
-                    <TextBlock FontSize="11" Opacity="0.5" Margin="0,12,0,0" TextWrapping="Wrap"
+                    <TextBlock Style="{StaticResource P.Note}" Margin="0,12,0,0"
                                Text="{md:Tr 'Le bouton LANCER fabrique une vraie séquence dans le séquenceur avancé de N.I.N.A. et la lance : les photos sont enregistrées comme d’habitude, dans le dossier d’images de N.I.N.A.'}" />
                 </StackPanel>
 
                 <!-- ═══════════ PHASE 2 : SÉRIE EN COURS (photos ou darks) ═══════════ -->
                 <StackPanel Visibility="{Binding EnCours, Converter={StaticResource BoolVersVisibiliteSeq}}">
-                    <TextBlock FontSize="18" FontWeight="Bold" Text="{Binding TitreEnCours}" />
+                    <TextBlock Style="{StaticResource P.GrandTitre}" Text="{Binding TitreEnCours, Converter={StaticResource Md.TexteNet}}" />
 
                     <!-- L'avancement en gros -->
-                    <TextBlock Text="{Binding ProgressionTexte}" FontSize="16" FontWeight="Bold" Margin="0,10,0,0" />
-                    <ProgressBar Value="{Binding PhotosFaites, Mode=OneWay}" Maximum="{Binding NbPhotosTotal, Mode=OneWay}"
-                                 Height="14" Margin="0,6,0,0" />
-                    <TextBlock Text="{Binding TempsRestantTexte}" FontSize="12" Opacity="0.7" Margin="0,4,0,0" TextWrapping="Wrap" />
+                    <TextBlock Style="{StaticResource P.Titre}" Text="{Binding ProgressionTexte}" Margin="0,10,0,0" />
+                    <ProgressBar Style="{StaticResource Md.Progression}" Value="{Binding PhotosFaites, Mode=OneWay}" Maximum="{Binding NbPhotosTotal, Mode=OneWay}" Margin="0,6,0,0" />
+                    <TextBlock Style="{StaticResource P.Note.SiTexte}" Text="{Binding TempsRestantTexte}" Margin="0,4,0,0" />
 
-                    <TextBlock Text="{Binding DeriveMesureeTexte}" FontSize="12" Margin="0,4,0,0" TextWrapping="Wrap" />
+                    <TextBlock Style="{StaticResource P.Note.SiTexte}" Text="{Binding DeriveMesureeTexte}" Margin="0,4,0,0" />
 
                     <!-- Le chien de garde : plus de nouvelles depuis trop longtemps
                          (bandeau caché tant que tout va bien) -->
-                    <Border Background="#E6910A" CornerRadius="6" Padding="8,6" Margin="0,8,0,0">
-                        <Border.Style>
-                            <Style TargetType="Border">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding AlerteBlocage}" Value="">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Border.Style>
-                        <TextBlock Text="{Binding AlerteBlocage}" Foreground="White" FontSize="12" FontWeight="Bold"
-                                   TextWrapping="Wrap" />
-                    </Border>
+                    <ContentControl Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Cle="Attention" Margin="0,8,0,0" Content="{Binding AlerteBlocage}" />
+
+                    <!-- Ce que la surveillance a décidé : pause, dernière photo… -->
+                    <ContentControl Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Cle="Attention" Margin="0,8,0,0" Content="{Binding MessageSecurite}" />
+
+                    <!-- ▼ MATÉRIEL : ce que font la mise au point et le guidage (caché s'il n'y a rien à dire) -->
+                    <ContentControl Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Cle="Neutre" Margin="0,8,0,0" Content="{Binding MessageMateriel}" />
 
                     <!-- Ajuster le nombre de photos en cours de route -->
-                    <UniformGrid Columns="5" Margin="0,8,0,0">
-                        <Button Command="{Binding MoinsDixCommand}" Content="−10" Height="30" Margin="0,0,4,0" />
-                        <Button Command="{Binding MoinsUnCommand}" Content="−1" Height="30" Margin="0,0,4,0" />
-                        <Button Command="{Binding PlusUnCommand}" Content="+1" Height="30" Margin="0,0,4,0" />
-                        <Button Command="{Binding PlusDixCommand}" Content="+10" Height="30" Margin="0,0,4,0" />
-                        <Button Command="{Binding FinirApresCommand}" Content="{md:Tr 'Finir après celle-ci'}" Height="30" FontSize="11" />
-                    </UniformGrid>
+                    <UniformGrid Columns="4" Margin="0,10,0,0">
+                        <Button Style="{StaticResource P.Bouton}" Command="{Binding MoinsDixCommand}" Content="−10" Margin="0,0,4,0" />
+                        <Button Style="{StaticResource P.Bouton}" Command="{Binding MoinsUnCommand}" Content="−1" Margin="0,0,4,0" />
+                        <Button Style="{StaticResource P.Bouton}" Command="{Binding PlusUnCommand}" Content="+1" Margin="0,0,4,0" />
+                        <Button Style="{StaticResource P.Bouton}" Command="{Binding PlusDixCommand}" Content="+10" Margin="0,0,4,0" />
+                        </UniformGrid>
+                    <Button Style="{StaticResource P.Bouton}" Command="{Binding FinirApresCommand}" Margin="0,6,0,0" Content="{md:Tr 'Finir après celle-ci'}" />
 
                     <!-- Ce qui est actif pendant la série -->
-                    <TextBlock Text="{Binding NotesSerie}" FontSize="11" Opacity="0.6" Margin="0,6,0,0" TextWrapping="Wrap" />
+                    <TextBlock Style="{StaticResource P.Note.SiTexte}" Text="{Binding NotesSerie}" Margin="0,6,0,0" />
 
                     <!-- La dernière photo prise par la caméra -->
-                    <Border Background="#111111" CornerRadius="8" Margin="0,12,0,0"
-                            Height="220" ClipToBounds="True">
+                    <Border Style="{StaticResource P.Photo}" Margin="0,12,0,0">
                         <Grid>
-                            <TextBlock Text="{md:Tr 'En attente de la première photo…'}" FontSize="12" Opacity="0.5"
+                            <TextBlock Style="{StaticResource P.Note}" Text="{md:Tr 'En attente de la première photo…'}"
                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            <Image Source="{Binding DerniereImage}" Stretch="Uniform" />
+                            <md:PhotoCiel Photo="{Binding DerniereImage}" Rayon="9" AutomationProperties.Name="{md:Tr 'Dernière photo'}" />
                         </Grid>
                     </Border>
 
                     <!-- Qualité : étoiles + mise au point (HFR) -->
-                    <TextBlock Text="{Binding NbEtoilesTexte}" FontSize="14" FontWeight="Bold"
-                               HorizontalAlignment="Center" Margin="0,6,0,0" TextWrapping="Wrap" />
+                    <TextBlock Style="{StaticResource P.Titre}" Text="{Binding NbEtoilesTexte, Converter={StaticResource Md.TexteNet}}"
+                               HorizontalAlignment="Center" Margin="0,6,0,0" />
 
                     <!-- Le verdict : photo validée / à surveiller (bandeau coloré,
                          caché tant qu'aucune photo n'a été jugée) -->
-                    <Border Background="{Binding CouleurVerdict}" CornerRadius="6" Padding="8,6" Margin="0,8,0,0">
-                        <Border.Style>
-                            <Style TargetType="Border">
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding VerdictPhoto}" Value="">
-                                        <Setter Property="Visibility" Value="Collapsed" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </Border.Style>
-                        <TextBlock Text="{Binding VerdictPhoto}" Foreground="White" FontSize="14" FontWeight="Bold"
-                                   TextWrapping="Wrap" HorizontalAlignment="Center" TextAlignment="Center" />
-                    </Border>
+                    <ContentControl Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Source="{Binding CouleurVerdict}" Margin="0,8,0,0" Content="{Binding VerdictPhoto}" />
 
-                    <TextBlock TextWrapping="Wrap" FontSize="12" Margin="0,10,0,0" Opacity="0.7"
+                    <TextBlock Style="{StaticResource P.Note}" Margin="0,10,0,0"
                                Text="{md:Tr 'Vous pouvez laisser tourner : tout est automatique. Le verdict compare chaque photo aux meilleures de la série : au moindre doute (netteté en baisse, étoiles qui disparaissent), il passe à l’orange.'}" />
 
                     <!-- (Le bouton ARRÊTER est dans le pied de panneau.) -->
-                    <Button Command="{Binding VoirSequenceurCommand}" Height="30" Margin="0,12,0,0" FontSize="12"
+                    <Button Style="{StaticResource P.Bouton.Discret}" Command="{Binding VoirSequenceurCommand}" Margin="0,12,0,0"
                             Content="{md:Tr 'Voir le détail dans le séquenceur avancé'}" />
 
                     <!-- Bilan provisoire à la demande, sans attendre la fin -->
-                    <Button Command="{Binding GenererBilanCommand}" Height="30" Margin="0,6,0,0" FontSize="12"
-                            Content="{md:Tr '📊 Générer le bilan provisoire (état actuel)'}" />
-                    <TextBlock Text="{Binding MessageBilan}" FontSize="11" Opacity="0.7"
-                               TextWrapping="Wrap" Margin="0,4,0,0" />
+                    <Button Style="{StaticResource P.Bouton.Discret}" md:Habillage.Icone="{StaticResource Md.I.Bilan}" Command="{Binding GenererBilanCommand}" Margin="0,6,0,0"
+                            Content="{md:Tr '📊 Générer le bilan provisoire (état actuel)', Net=True}" />
+                    <TextBlock Style="{StaticResource P.Note.SiTexte}" Text="{Binding MessageBilan}" Margin="0,4,0,0" />
+                </StackPanel>
+
+                <!-- ═══════════ ESCALE : PLACE AUX FLATS ═══════════ -->
+                <StackPanel Visibility="{Binding EnAttenteFlats, Converter={StaticResource BoolVersVisibiliteSeq}}">
+
+                    <Border Style="{StaticResource P.Carte}">
+                        <StackPanel>
+                            <TextBlock md:Ton.Texte="{Binding CouleurAttenteFlats}" Style="{StaticResource P.GrandTitre}" Text="{Binding TitreAttenteFlats, Converter={StaticResource Md.TexteNet}}" />
+                            <TextBlock Style="{StaticResource P.Texte}" Text="{Binding AttenteFlatsTexte}" Margin="0,8,0,0" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource P.Carte}" Margin="0,12,0,0">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource P.Titre}" Text="{md:Tr '💡 C’est quoi, les flats ?', Net=True}" />
+                            <TextBlock Style="{StaticResource P.Note}" Margin="0,6,0,0"
+                                       Text="{md:Tr 'Des photos d’une lumière bien unie, sans rien changer au télescope. Elles montrent les défauts de l’optique (coins plus sombres, ombres de poussières), que le logiciel d’empilement effacera de vos images.&#10;&#10;Pas d’écran à flats ? Au choix :&#10;• une tablette qui affiche une page toute blanche, posée contre le tube&#10;• un tee-shirt blanc bien tendu sur le tube, éclairé de loin par une lampe&#10;• le ciel de l’aube, tube vers le haut, avant le lever du Soleil — ne visez JAMAIS le Soleil&#10;&#10;Ne touchez pas à la mise au point et ne tournez pas la caméra. Elle cherche seule le bon temps de pose.'}" />
+                        </StackPanel>
+                    </Border>
+
+                    <Button Style="{StaticResource P.Bouton.Principal}" md:Habillage.Icone="{StaticResource Md.I.Lancer}" Command="{Binding LancerFlatsCommand}" Margin="0,16,0,0"
+                            Content="{md:Tr 'Lumière en place : lancer les flats'}" />
+                    <Button Style="{StaticResource P.Bouton.Discret}" Command="{Binding FlatsApresDarksCommand}" Margin="0,8,0,0"
+                            Content="{md:Tr 'Plus tard, après les darks'}"
+                            Visibility="{Binding FlatsReportables, Converter={StaticResource BoolVersVisibiliteSeq}}" />
+                    <Button Style="{StaticResource P.Bouton.Discret}" Command="{Binding PasserFlatsCommand}" Margin="0,8,0,0"
+                            Content="{md:Tr 'Non merci — pas de flats'}" />
                 </StackPanel>
 
                 <!-- ═══════════ ESCALE : PLACE AUX DARKS ═══════════ -->
                 <StackPanel Visibility="{Binding EnAttenteDarks, Converter={StaticResource BoolVersVisibiliteSeq}}">
 
-                    <Border Background="#2E7D32" CornerRadius="10" Padding="16">
+                    <Border Style="{StaticResource P.Carte}">
                         <StackPanel>
-                            <TextBlock Text="{Binding TitreAttenteDarks}" Foreground="White"
-                                       FontSize="22" FontWeight="Bold" TextWrapping="Wrap" />
-                            <TextBlock Text="{Binding AttenteDarksTexte}" Foreground="White"
-                                       FontSize="14" TextWrapping="Wrap" Margin="0,8,0,0" />
+                            <TextBlock Style="{StaticResource P.GrandTitre}" Text="{Binding TitreAttenteDarks, Converter={StaticResource Md.TexteNet}}" />
+                            <TextBlock Style="{StaticResource P.Texte}" Text="{Binding AttenteDarksTexte}" Margin="0,8,0,0" />
                         </StackPanel>
                     </Border>
 
-                    <Border Background="#22888888" CornerRadius="8" Padding="12" Margin="0,12,0,0">
+                    <Border Style="{StaticResource P.Carte}" Margin="0,12,0,0">
                         <StackPanel>
-                            <TextBlock Text="{md:Tr '🌡️ C’est quoi, les darks ?'}" FontSize="14" FontWeight="Bold" />
-                            <TextBlock FontSize="12" TextWrapping="Wrap" Opacity="0.8" Margin="0,6,0,0"
+                            <TextBlock Style="{StaticResource P.Titre}" Text="{md:Tr '🌡️ C’est quoi, les darks ?', Net=True}" />
+                            <TextBlock Style="{StaticResource P.Note}" Margin="0,6,0,0"
                                        Text="{md:Tr 'Des photos prises dans le noir complet, avec exactement les mêmes réglages que vos photos. Elles enregistrent le « bruit » propre à votre capteur, que le logiciel d’empilement (Siril, DeepSkyStacker…) soustraira ensuite de vos images. Résultat : un fond de ciel bien plus propre.&#10;&#10;1. Mettez le bouchon sur le télescope (ou couvrez-le complètement)&#10;2. Ne touchez à rien d’autre&#10;3. Cliquez sur le bouton — et retournez au chaud, le téléphone vous préviendra'}" />
                         </StackPanel>
                     </Border>
 
-                    <Button Command="{Binding LancerDarksCommand}" Height="64" Margin="0,16,0,0"
-                            Background="#2E7D32" Foreground="White" FontSize="18" FontWeight="Bold"
-                            Content="{md:Tr '🌡️  TÉLESCOPE COUVERT — LANCER LES DARKS'}" />
+                    <Button Style="{StaticResource P.Bouton.Principal}" md:Habillage.Icone="{StaticResource Md.I.Lancer}" Command="{Binding LancerDarksCommand}" Margin="0,16,0,0"
+                            Content="{md:Tr 'Télescope couvert : lancer les darks'}" />
 
-                    <Button Command="{Binding PasserDarksCommand}" Height="34" Margin="0,8,0,0" FontSize="12"
+                    <Button Style="{StaticResource P.Bouton.Discret}" Command="{Binding PasserDarksCommand}" Margin="0,8,0,0"
                             Content="{md:Tr 'Non merci — terminer sans darks'}" />
                 </StackPanel>
 
                 <!-- ═══════════ PHASE 3 : BILAN ═══════════ -->
                 <StackPanel Visibility="{Binding EstTerminee, Converter={StaticResource BoolVersVisibiliteSeq}}">
 
-                    <Border Background="{Binding CouleurBilan}" CornerRadius="10" Padding="16">
+                    <Border Style="{StaticResource P.Carte}">
                         <StackPanel>
-                            <TextBlock Text="{Binding TitreBilan}" Foreground="White"
-                                       FontSize="22" FontWeight="Bold" TextWrapping="Wrap" />
-                            <TextBlock Text="{Binding ResumeBilan}" Foreground="White"
-                                       FontSize="14" TextWrapping="Wrap" Margin="0,8,0,0" />
+                            <TextBlock md:Ton.Texte="{Binding CouleurBilan}" Style="{StaticResource P.GrandTitre}" Text="{Binding TitreBilan, Converter={StaticResource Md.TexteNet}}" />
+                            <TextBlock Style="{StaticResource P.Texte}" Text="{Binding ResumeBilan}" Margin="0,8,0,0" />
                         </StackPanel>
                     </Border>
 
                     <!-- Où sont les fichiers (le VRAI dossier, tel que N.I.N.A. l'a écrit) -->
-                    <TextBlock Text="{Binding DossierImagesTexte}" FontSize="11" Opacity="0.7"
-                               TextWrapping="Wrap" Margin="0,8,0,0" />
-                    <Button Command="{Binding OuvrirDossierCommand}" Height="30" Margin="0,4,0,0" FontSize="12"
-                            Content="{md:Tr '📂 Ouvrir le dossier des photos'}" />
+                    <TextBlock Style="{StaticResource P.Note.SiTexte}" Text="{Binding DossierImagesTexte}" Margin="0,8,0,0" />
+                    <Button Style="{StaticResource P.Bouton}" md:Habillage.Icone="{StaticResource Md.I.Dossier}" Command="{Binding OuvrirDossierCommand}" Margin="0,4,0,0"
+                            Content="{md:Tr '📂 Ouvrir le dossier des photos', Net=True}" />
+
+                    <!-- L'image finie, sans quitter N.I.N.A. (bloc autonome : Traitement\BlocPhoto.xaml) -->
+                    <traitement:BlocPhoto DataContext="{Binding Traitement}" Margin="0,12,0,0" />
 
                     <!-- La dernière photo de la série, en souvenir -->
-                    <Border Background="#111111" CornerRadius="8" Margin="0,12,0,0"
-                            Height="220" ClipToBounds="True">
-                        <Image Source="{Binding DerniereImage}" Stretch="Uniform" />
+                    <Border Style="{StaticResource P.Photo}" Margin="0,12,0,0">
+                        <md:PhotoCiel Photo="{Binding DerniereImage}" Rayon="9" AutomationProperties.Name="{md:Tr 'Dernière photo'}" />
                     </Border>
 
                     <!-- Qualité de la dernière photo (étoiles + HFR) -->
-                    <TextBlock Text="{Binding NbEtoilesTexte}" FontSize="13" FontWeight="Bold"
-                               HorizontalAlignment="Center" Margin="0,6,0,0" TextWrapping="Wrap" />
+                    <TextBlock Style="{StaticResource P.Fort.SiTexte}" Text="{Binding NbEtoilesTexte, Converter={StaticResource Md.TexteNet}}"
+                               HorizontalAlignment="Center" Margin="0,6,0,0" />
 
                     <!-- Le bilan de la nuit (caché si aucun rapport n'a pu être écrit) -->
-                    <Button Command="{Binding OuvrirBilanCommand}" Height="44" Margin="0,12,0,0"
-                            FontSize="14" FontWeight="Bold"
-                            Content="{md:Tr '📊  Ouvrir le bilan de la nuit'}"
+                    <Button Style="{StaticResource P.Bouton}" md:Habillage.Icone="{StaticResource Md.I.Bilan}" Command="{Binding OuvrirBilanCommand}" Margin="0,12,0,0"
+                            Content="{md:Tr '📊  Ouvrir le bilan de la nuit', Net=True}"
                             Visibility="{Binding BilanDisponible, Converter={StaticResource BoolVersVisibiliteSeq}}" />
-                    <TextBlock Text="{Binding BilanFichier}" FontSize="10" Opacity="0.5" TextWrapping="Wrap" Margin="0,4,0,0"
+                    <TextBlock Style="{StaticResource P.Note.SiTexte}" Text="{Binding BilanFichier}" Margin="0,4,0,0"
                                Visibility="{Binding BilanDisponible, Converter={StaticResource BoolVersVisibiliteSeq}}" />
 
-                    <TextBlock TextWrapping="Wrap" FontSize="12" Margin="0,10,0,0" Opacity="0.7"
-                               Text="{md:Tr 'Prochaine étape : empilez vos photos avec un logiciel gratuit comme Siril ou DeepSkyStacker pour révéler votre image finale.'}" />
-
-                    <Button Command="{Binding NouvelleSerieCommand}" Height="48" Margin="0,14,0,0"
-                            FontSize="16" FontWeight="Bold" Content="{md:Tr '↩  Préparer une nouvelle série'}" />
+                    <Button Style="{StaticResource P.Bouton}" md:Habillage.Icone="{StaticResource Md.I.Refaire}" Command="{Binding NouvelleSerieCommand}" Margin="0,14,0,0" Content="{md:Tr '↩  Préparer une nouvelle série', Net=True}" />
 
                     <!-- Repartir d'une feuille blanche (cible, verdicts, bilan...) -->
-                    <Button Command="{Binding NouvelleSessionCommand}" Height="30" Margin="0,8,0,0" FontSize="12"
-                            Content="{md:Tr '🧹 Nouvelle session — tout remettre à zéro (réglages conservés)'}" />
+                    <Button Style="{StaticResource P.Bouton.Discret}" md:Habillage.Icone="{StaticResource Md.I.Refaire}" Command="{Binding NouvelleSessionCommand}" Margin="0,8,0,0"
+                            Content="{md:Tr '🧹 Nouvelle session — tout remettre à zéro (réglages conservés)', Net=True}" />
                 </StackPanel>
 
             </StackPanel>

@@ -1,0 +1,55 @@
+<!--
+    ============================================================
+    Palette « Atlas » : claire, bleu et blanc, comme une carte du ciel.
+
+    La plus lisible de jour ; la nuit, elle éblouit : la vision de nuit reste là.
+    Contrastes vérifiés par le banc : Outils/BancEcrans, option contrastes.
+    ============================================================
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:po="http://schemas.microsoft.com/winfx/2006/xaml/presentation/options">
+    <SolidColorBrush x:Key="Md.Fond" Color="#E6EDF7" po:Freeze="True" />                <!-- le fond de la page -->
+    <SolidColorBrush x:Key="Md.Fond2" Color="#FFFFFF" po:Freeze="True" />               <!-- les barres du haut et du bas -->
+    <SolidColorBrush x:Key="Md.Surface" Color="#FFFFFF" po:Freeze="True" />             <!-- une carte -->
+    <SolidColorBrush x:Key="Md.Surface2" Color="#EEF3FA" po:Freeze="True" />            <!-- un champ, une ligne survolée -->
+    <SolidColorBrush x:Key="Md.Surface3" Color="#D3DEEF" po:Freeze="True" />            <!-- appuyé, info-bulle -->
+    <SolidColorBrush x:Key="Md.Bord" Color="#CDD8E9" po:Freeze="True" />                <!-- un trait discret -->
+    <SolidColorBrush x:Key="Md.BordChamp" Color="#6A7E9F" po:Freeze="True" />           <!-- le contour d'un champ ou d'un interrupteur (contraste 3 au moins) -->
+    <SolidColorBrush x:Key="Md.Texte" Color="#14274E" po:Freeze="True" />               <!-- le texte principal -->
+    <SolidColorBrush x:Key="Md.Texte2" Color="#3A4D72" po:Freeze="True" />              <!-- le texte d'explication -->
+    <SolidColorBrush x:Key="Md.Texte3" Color="#445677" po:Freeze="True" />              <!-- les légendes -->
+    <SolidColorBrush x:Key="Md.Accent" Color="#D4401B" po:Freeze="True" />              <!-- le bouton principal, l'anneau -->
+    <SolidColorBrush x:Key="Md.AccentTexte" Color="#FFFFFF" po:Freeze="True" />         <!-- le texte posé sur l'accent -->
+    <SolidColorBrush x:Key="Md.AccentVif" Color="#1D4FA5" po:Freeze="True" />           <!-- l'accent en texte ou en trait -->
+    <SolidColorBrush x:Key="Md.Info" Color="#1D4FA5" po:Freeze="True" />                <!-- ton « à vous / en cours » -->
+    <SolidColorBrush x:Key="Md.Ok" Color="#126A40" po:Freeze="True" />                  <!-- ton « c'est bon » -->
+    <SolidColorBrush x:Key="Md.Attention" Color="#7F4B00" po:Freeze="True" />           <!-- ton « à surveiller » -->
+    <SolidColorBrush x:Key="Md.Danger" Color="#AE241C" po:Freeze="True" />              <!-- ton « problème » -->
+    <SolidColorBrush x:Key="Md.Neutre" Color="#3A4D72" po:Freeze="True" />              <!-- ton « pour information » -->
+    <SolidColorBrush x:Key="Md.InfoDoux" Color="#DCE8FB" po:Freeze="True" />            <!-- fond d'un bandeau d'information -->
+    <SolidColorBrush x:Key="Md.OkDoux" Color="#D8F0E2" po:Freeze="True" />              <!-- fond d'un bandeau « c'est bon » -->
+    <SolidColorBrush x:Key="Md.AttentionDoux" Color="#FCEBCB" po:Freeze="True" />       <!-- fond d'un bandeau d'avertissement -->
+    <SolidColorBrush x:Key="Md.DangerDoux" Color="#FBE0DC" po:Freeze="True" />          <!-- fond d'un bandeau de problème -->
+    <SolidColorBrush x:Key="Md.NeutreDoux" Color="#E3EAF5" po:Freeze="True" />          <!-- fond d'un bandeau neutre -->
+    <SolidColorBrush x:Key="Md.CielJour" Color="#7DB7F2" po:Freeze="True" />            <!-- frise de la nuit : le jour -->
+    <SolidColorBrush x:Key="Md.CielCivil" Color="#F2A56B" po:Freeze="True" />           <!-- frise : le crépuscule clair -->
+    <SolidColorBrush x:Key="Md.CielNautique" Color="#8A78C8" po:Freeze="True" />        <!-- frise : le crépuscule sombre -->
+    <SolidColorBrush x:Key="Md.CielNuit" Color="#26366E" po:Freeze="True" />            <!-- frise : la nuit noire -->
+    <SolidColorBrush x:Key="Md.CielNuage" Color="#6A7E9F" po:Freeze="True" />           <!-- frise : les nuages -->
+    <SolidColorBrush x:Key="Md.CielCurseur" Color="#D4401B" po:Freeze="True" />         <!-- frise : maintenant -->
+    <SolidColorBrush x:Key="Md.LuneClaire" Color="#F2D98C" po:Freeze="True" />          <!-- la part éclairée de la Lune -->
+    <SolidColorBrush x:Key="Md.LuneSombre" Color="#51628F" po:Freeze="True" />          <!-- sa part dans l'ombre -->
+    <SolidColorBrush x:Key="Md.Etoile" Color="#00FFFFFF" po:Freeze="True" />              <!-- le semis d'étoiles du fond -->
+    <SolidColorBrush x:Key="Md.Voile" Color="#6614274E" po:Freeze="True" />            <!-- ce qui assombrit la page derrière un volet ouvert -->
+
+    <!-- Le grand décor derrière la page (Theme/CielVivant.cs) et les barres posées dessus -->
+    <LinearGradientBrush x:Key="Md.Ciel" StartPoint="0,0" EndPoint="0,1" po:Freeze="True"><GradientStop Color="#DCE8F8" Offset="0" /><GradientStop Color="#EEF3FA" Offset="1" /></LinearGradientBrush> <!-- le ciel, la nuit -->
+    <LinearGradientBrush x:Key="Md.CielSoir" StartPoint="0,0" EndPoint="0,1" po:Freeze="True"><GradientStop Color="#DCE8F8" Offset="0" /><GradientStop Color="#EEF3FA" Offset="1" /></LinearGradientBrush> <!-- le ciel, au crépuscule -->
+    <SolidColorBrush x:Key="Md.Colline1" Color="#D6E2F3" po:Freeze="True" /> <!-- la colline du fond, la nuit -->
+    <SolidColorBrush x:Key="Md.Colline2" Color="#C9D8ED" po:Freeze="True" /> <!-- la colline de devant, la nuit -->
+    <SolidColorBrush x:Key="Md.Colline1Soir" Color="#D6E2F3" po:Freeze="True" /> <!-- la colline du fond, au crépuscule -->
+    <SolidColorBrush x:Key="Md.Colline2Soir" Color="#C9D8ED" po:Freeze="True" /> <!-- la colline de devant, au crépuscule -->
+    <SolidColorBrush x:Key="Md.FondBarre" Color="#FFFFFF" po:Freeze="True" /> <!-- le fond des barres du haut et du bas -->
+    <SolidColorBrush x:Key="Md.FondBarreBord" Color="#CDD8E9" po:Freeze="True" /> <!-- leur trait -->
+</ResourceDictionary>

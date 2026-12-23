@@ -48,6 +48,25 @@ namespace ModeDebutant.Tests {
             Assert.Equal(0.0, monture.Ordres.Last(o => o.axe == 1).vitesse);
         }
 
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task Interrompu_en_plein_mouvement_l_arret_est_verifie(bool bougeEncore) {
+            var monture = new FausseMonture();
+            if (bougeEncore) { monture.ArretIgnore.Add(0); }
+            using var annuler = new CancellationTokenSource();
+            var options = TestCharge.Normal();
+            Brancher(options, monture);
+            var attendre = options.Attendre;
+            options.Attendre = (ms, jeton) => {
+                if (monture.NbMouvements > 0) { annuler.Cancel(); } // bouton ARRÊTER, axes en marche
+                return attendre(ms, jeton);
+            };
+            var r = await new TestCharge(monture).Lancer(options, _ => { }, annuler.Token);
+            Assert.Equal(bougeEncore, r.Abandon != "");
+            Assert.Equal(bougeEncore ? 1 : 0, r.PasArrete);
+        }
+
         [Fact]
         public async Task Arret_refuse_sur_le_premier_axe_le_second_est_arrete_quand_meme() {
             var monture = new FausseMonture();
@@ -110,6 +129,17 @@ namespace ModeDebutant.Tests {
             Assert.True(monture.NbArrets(1) >= 2);
             // … mais le suivi n'est pas remis : le test a été abandonné
             Assert.Equal(0, monture.NbReglagesSuivi);
+        }
+
+        [Fact]
+        public async Task Mesure_du_suivi_coupee_ce_n_est_pas_un_suivi_qui_fonctionne() {
+            var monture = new FausseMonture();
+            var options = TestCharge.VerificationSuivi();
+            Brancher(options, monture);
+            var entiere = await new TestCharge(monture).Lancer(options, _ => { }, CancellationToken.None);
+            Assert.True(entiere.DeriveFiable);
+            var coupee = await new TestCharge(monture).Lancer(options, _ => { }, new CancellationToken(true));
+            Assert.False(coupee.DeriveFiable);
         }
 
         [Fact]

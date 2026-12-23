@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Un faux « siril-cli.exe » pour les tests : il obéit à la même recette que
+       le vrai, mais joue la scène demandée (réussite, panne, refus de s'arrêter…). -->
+
+  <PropertyGroup>
+    <TargetFramework>$(CibleDotNet)</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>siril-cli</AssemblyName>
+    <RootNamespace>FauxSiril</RootNamespace>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+</Project>

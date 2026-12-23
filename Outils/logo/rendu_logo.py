@@ -29,7 +29,6 @@ CARTE = "#0F1A33"
 TEXTE = "#F1F4FB"
 TURQUOISE = "#2DD4BF"
 GRIS_ETOILE = "#5B6B8C"
-TEXTE_DOUX = "#9AA6C2"
 CLAIR = "#F3F4F6"
 BLANC, FOND = TEXTE, CARTE
 
@@ -251,6 +250,38 @@ def symbole(taille, sur=4):
     return img.resize((taille, taille), Image.LANCZOS)
 
 
+# Le fond de la bannière : le coucher de soleil de la fenêtre (Theme/PaletteSoiree.xaml)
+SOIR = [(0, "#22336F"), (.45, "#3E3F8E"), (.72, "#6A4A8E"), (1, "#F0A06A")]
+COLLINES = [("#4F4387", 520, 26, .6), ("#302D66", 575, 18, 2.6)]
+AMBRE = "#FFC85C"
+
+
+def rvb(c):
+    return tuple(int(c[i:i + 2], 16) for i in (1, 3, 5))
+
+
+def coucher(w, h, s):
+    img = Image.new("RGBA", (w * s, h * s))
+    d = ImageDraw.Draw(img)
+    for y in range(h * s):
+        p = y / (h * s)
+        k = max(i for i in range(len(SOIR) - 1) if SOIR[i][0] <= p)
+        (a, ca), (b, cb) = SOIR[k], SOIR[k + 1]
+        t = (p - a) / (b - a)
+        d.line((0, y, w * s, y), fill=tuple(round(u + (v - u) * t) for u, v in zip(rvb(ca), rvb(cb))))
+    return img
+
+
+def collines(img, w, h, s):
+    d = ImageDraw.Draw(img)
+    for couleur, crete, relief, depart in COLLINES:
+        points = [(0, h * s)]
+        for x in range(0, w + 1, 4):
+            v = depart + x / w * 5.2
+            points.append((x * s, (crete + relief * (.7 * math.sin(v) + .3 * math.sin(2.3 * v + 1))) * s))
+        d.polygon(points + [(w * s, h * s)], fill=couleur)
+
+
 def ciel(img, n, graine, interdit=()):
     rnd = random.Random(graine)
     d = ImageDraw.Draw(img)
@@ -269,9 +300,12 @@ def banniere():
     W, H, S = 1280, 640, 2
     cote, sx, sy = 360, 96, (H - 360) // 2
     x = sx + cote + 72
-    fond = Image.new("RGBA", (W * S, H * S), NUIT)
-    ciel(fond, 70, 7, interdit=[((sx - 20) * S, (sy - 20) * S, (sx + cote + 20) * S, (sy + cote + 20) * S),
+    fond = coucher(W, H, S)
+    etoiles = Image.new("RGBA", fond.size)
+    ciel(etoiles, 70, 7, interdit=[((sx - 20) * S, (sy - 20) * S, (sx + cote + 20) * S, (sy + cote + 20) * S),
                                 (x * S, 190 * S, (W - 40) * S, 470 * S)])
+    fond.alpha_composite(etoiles)
+    collines(fond, W, H, S)
     img = fond.resize((W, H), Image.LANCZOS)
     img.alpha_composite(symbole(cote), (sx, sy))
     d = ImageDraw.Draw(img)
@@ -281,9 +315,9 @@ def banniere():
     titre = ImageFont.truetype(POLICES + "segoeuib.ttf", taille)
     sous = ImageFont.truetype(POLICES + "segoeui.ttf", 31)
     d.text((x, 300), "Beginner Mode", font=titre, fill=TEXTE, anchor="ls")
-    d.rounded_rectangle([x + 4, 330, x + 116, 338], radius=4, fill=TURQUOISE)
+    d.rounded_rectangle([x + 4, 330, x + 116, 338], radius=4, fill=AMBRE)
     d.text((x + 2, 392), "Astrophotography without the jargon", font=sous, fill=TEXTE, anchor="ls")
-    d.text((x + 2, 436), "Mode Débutant — l'astrophoto sans jargon", font=sous, fill=TEXTE_DOUX, anchor="ls")
+    d.text((x + 2, 436), "Mode Débutant — l'astrophoto sans jargon", font=sous, fill="#DCE2F6", anchor="ls")
     img.convert("RGB").save(os.path.join(IMAGES, "banniere.png"))
 
 

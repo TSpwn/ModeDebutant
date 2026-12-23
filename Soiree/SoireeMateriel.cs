@@ -128,6 +128,14 @@ namespace ModeDebutant.Soiree {
         /// Simulator for .NET ». null = ce n'est pas un pilote ASCOM.
         /// </summary>
         private static string NomAscom(string id, bool camera) {
+            // L'écran le redemande chaque seconde : le registre n'est lu qu'une fois par pilote
+            string cleCache = (camera ? "C:" : "M:") + id;
+            if (!nomsAscom.TryGetValue(cleCache, out var connu)) { nomsAscom[cleCache] = connu = LireNomAscom(id, camera); }
+            return connu;
+        }
+        private static readonly Dictionary<string, string> nomsAscom = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        private static string LireNomAscom(string id, bool camera) {
             if (string.IsNullOrWhiteSpace(id) || id.Contains("\\")) { return null; }
             string type = camera ? "Camera" : "Telescope";
             foreach (var racine in new[] { @"SOFTWARE\WOW6432Node\ASCOM\", @"SOFTWARE\ASCOM\" }) {
@@ -135,8 +143,9 @@ namespace ModeDebutant.Soiree {
                     using (var cle = Registry.LocalMachine.OpenSubKey(racine + type + " Drivers\\" + id)) {
                         if (cle?.GetValue("") is string nom && !string.IsNullOrWhiteSpace(nom)) { return nom.Trim(); }
                     }
-                } catch {
+                } catch (Exception ex) {
                     // registre illisible : on essaie l'autre emplacement
+                    ErreurIgnoree.Noter("lire le nom d'un pilote ASCOM", ex);
                 }
             }
             return null;
@@ -147,7 +156,8 @@ namespace ModeDebutant.Soiree {
             try {
                 string id = camera ? profil.ActiveProfile.CameraSettings.Id : profil.ActiveProfile.TelescopeSettings.Id;
                 return string.IsNullOrWhiteSpace(id) || id == AucunAppareil ? "" : id;
-            } catch {
+            } catch (Exception ex) {
+                ErreurIgnoree.Noter("lire l'appareil choisi dans le profil", ex);
                 return "";
             }
         }
@@ -163,12 +173,24 @@ namespace ModeDebutant.Soiree {
                 if (id == IdChoisi(camera) && !string.IsNullOrWhiteSpace(nomProfil)) {
                     return (nomProfil, ascom != null ? "ASCOM" : "");
                 }
-            } catch { }
+            } catch (Exception ex) { ErreurIgnoree.Noter("lire le nom de l'appareil dans le profil", ex); }
             // 3. Les appareils intégrés à N.I.N.A., puis les pilotes ASCOM
             if (AppareilsIntegres.TryGetValue(id, out var integre)) { return integre; }
             if (ascom != null) { return (ascom, "ASCOM"); }
             // 4. Faute de mieux, l'identifiant lui-même, un peu nettoyé
-            return (id.Replace('_', ' '), "");
+            return (NomDeSecours(id, camera), "");
+        }
+
+        /// <summary>Un appareil réseau (Alpaca) n'a pour identifiant qu'une
+        /// suite de chiffres et de lettres, illisible : on dit au moins ce que
+        /// c'est, avec les derniers signes pour en distinguer deux. Son vrai
+        /// nom arrive dès la première connexion.</summary>
+        public static string NomDeSecours(string id, bool camera) {
+            string net = id.Replace('_', ' ').Trim();
+            string code = net.Replace("-", "").Trim('{', '}');
+            bool illisible = code.Length >= 12 && code.All(Uri.IsHexDigit);
+            if (!illisible) { return net; }
+            return (camera ? Langue.T("Caméra réseau (Alpaca)") : Langue.T("Monture réseau (Alpaca)")) + " · " + code.Substring(code.Length - 4);
         }
 
         /// <summary>Le nom de l'appareil choisi dans le profil (« » = aucun).</summary>
@@ -179,7 +201,14 @@ namespace ModeDebutant.Soiree {
 
         /// <summary>true = quelque chose tourne : on ne change pas de matériel maintenant.</summary>
         private bool Occupe => Sequenceur.EnCours || Sequenceur.PointageEnCours || !Alignement.EnAttente
-            || connexionEnCours || rangementEnCours || changementEnCours;
+            || connexionEnCours || rangementEnCours || changementEnCours || rechercheEnCours
+            || Sequenceur.Occupation.ParUnAutre("soiree") != "";
+
+        /// <summary>Ce que fait cette fenêtre, pour les autres écrans.</summary>
+        private string OccupationActuelle() =>
+            rangementEnCours ? Langue.T("le rangement du matériel")
+            : changementEnCours || rechercheEnCours ? Langue.T("le changement de matériel")
+            : "";
 
         // Les deux tuiles de l'étape 1
         public string CameraNom { get; private set; } = "";
@@ -290,7 +319,7 @@ namespace ModeDebutant.Soiree {
                     if (connecte) {
                         ListeAppareilsInfo = Langue.T("Déconnexion de l'appareil précédent…");
                         RaisePropertyChanged(nameof(ListeAppareilsInfo));
-                        if (cestLaCamera) { await camera.Disconnect(); } else { await monture.Disconnect(); }
+                        if (cestLaCamera) { await camera.Disconnect(); } else { await DeconnecterMonture("autre recherche"); }
                     }
                     ListeAppareilsInfo = Langue.T("Recherche des appareils branchés… (quelques secondes)");
                     RaisePropertyChanged(nameof(ListeAppareilsInfo));
@@ -333,7 +362,7 @@ namespace ModeDebutant.Soiree {
                 if (connecte) {
                     ListeAppareilsInfo = Langue.T("Déconnexion de l'appareil précédent…");
                     RaisePropertyChanged(nameof(ListeAppareilsInfo));
-                    if (cestLaCamera) { await camera.Disconnect(); } else { await monture.Disconnect(); }
+                    if (cestLaCamera) { await camera.Disconnect(); } else { await DeconnecterMonture("autre monture"); }
                 }
                 ListeAppareilsInfo = Langue.T("Sélection de l'appareil…");
                 RaisePropertyChanged(nameof(ListeAppareilsInfo));
@@ -375,6 +404,21 @@ namespace ModeDebutant.Soiree {
 
         private bool rangementEnCours, parcageEnCours, parcageRate, rangementFait;
         /// <summary>true = l'étape 6 montre le rangement (en cours ou fini) : on y reste.</summary>
+        // Après un parcage interrompu : on regarde si la monture est bien arrêtée
+        private bool verificationArret;
+        private string alerteArret = ""; // « » = arrêt vérifié
+        private bool suiviPasCoupe;      // la monture n'a pas confirmé la fin du suivi
+
+        /// <summary>
+        /// Coupe le suivi, PUIS déconnecte. N.I.N.A. ferme la liaison sans rien
+        /// couper : la monture continuerait de tourner seule, tube contre le
+        /// trépied au matin.
+        /// </summary>
+        private async Task DeconnecterMonture(string raison) {
+            suiviPasCoupe = !ArretMonture.CouperSuivi(monture, raison);
+            await monture.Disconnect();
+        }
+
         private bool RangementAffiche => rangementEnCours || rangementFait;
         private CancellationTokenSource rangementArret;
 
@@ -392,6 +436,8 @@ namespace ModeDebutant.Soiree {
             bool sansParquer = parcageRate && !reessayerParcage;
             rangementEnCours = true;
             parcageRate = false;
+            alerteArret = "";
+            suiviPasCoupe = false;
             rangementFait = false;
             etapeChoisie = 6;
             try {
@@ -411,13 +457,26 @@ namespace ModeDebutant.Soiree {
                     } finally {
                         parcageEnCours = false;
                     }
-                    if (!parquee) { parcageRate = true; return; }
+                    if (!parquee) {
+                        // Annuler n'arrête que l'attente : sans cet ordre, la
+                        // monture finirait sa course toute seule
+                        parcageRate = true;
+                        ArretMonture.Ordonner(monture, "parcage interrompu");
+                        verificationArret = true;
+                        Rafraichir();
+                        try {
+                            alerteArret = ArretMonture.Avertissement(await ArretMonture.Verifier(monture, "parcage interrompu"));
+                        } finally {
+                            verificationArret = false;
+                        }
+                        return;
+                    }
                 }
 
                 Rafraichir();
                 // Une exception sur un appareil ne doit pas empêcher de déconnecter l'autre
                 try { if (camera.GetInfo().Connected) { await camera.Disconnect(); } } catch (Exception ex) { Logger.Error(ex); }
-                try { if (monture.GetInfo().Connected) { await monture.Disconnect(); } } catch (Exception ex) { Logger.Error(ex); }
+                try { if (monture.GetInfo().Connected) { await DeconnecterMonture("rangement"); } } catch (Exception ex) { Logger.Error(ex); }
                 rangementFait = true;
             } finally {
                 rangementEnCours = false;
@@ -431,8 +490,8 @@ namespace ModeDebutant.Soiree {
 
         private void RafraichirMateriel(CameraInfo cam, TelescopeInfo mont, int affichee) {
             // On note le vrai nom des appareils connectés : il servira dans la liste
-            if (cam.Connected) { try { RetenirAppareil(camera.GetDevice()); } catch { } }
-            if (mont.Connected) { try { RetenirAppareil(monture.GetDevice()); } catch { } }
+            if (cam.Connected) { try { RetenirAppareil(camera.GetDevice()); } catch (Exception ex) { ErreurIgnoree.Noter("retenir le nom de la caméra", ex); } }
+            if (mont.Connected) { try { RetenirAppareil(monture.GetDevice()); } catch (Exception ex) { ErreurIgnoree.Noter("retenir le nom de la monture", ex); } }
 
             // ---- Les deux tuiles de l'étape 1 ----
             string camChoisie = NomChoisi(true), montChoisie = NomChoisi(false);
@@ -456,12 +515,13 @@ namespace ModeDebutant.Soiree {
             Poser(nameof(ChangerVisible), ChangerVisible, affichee == 1 && !Occupe, v => ChangerVisible = v);
             Poser(nameof(ListeAppareilsVisible), ListeAppareilsVisible, choixOuvert != "", v => ListeAppareilsVisible = v);
             Poser(nameof(ListeAppareilsTitre), ListeAppareilsTitre,
-                choixOuvert == "camera" ? Langue.T("QUELLE CAMÉRA UTILISER ?") : choixOuvert == "monture" ? Langue.T("QUELLE MONTURE UTILISER ?") : "",
+                choixOuvert == "camera" ? Langue.T("Quelle caméra utiliser ?") : choixOuvert == "monture" ? Langue.T("Quelle monture utiliser ?") : "",
                 v => ListeAppareilsTitre = v);
 
             // ---- Le rangement (étape 6) ----
             var seq = Sequenceur;
-            bool libre = !seq.EnCours && !seq.EnAttenteDarks && !seq.PointageEnCours && Alignement.EnAttente && !connexionEnCours && !changementEnCours;
+            bool libre = !seq.EnCours && !seq.EnAttenteDarks && !seq.EnAttenteFlats && !seq.PointageEnCours && Alignement.EnAttente && !connexionEnCours && !changementEnCours && !rechercheEnCours
+                && (rangementEnCours || seq.Occupation.ParUnAutre("soiree") == "");
             bool branche = cam.Connected || mont.Connected;
             // Quelque chose a été rebranché depuis : le « c'est rangé » n'est plus vrai
             if (branche && !rangementEnCours) { rangementFait = false; }
@@ -472,18 +532,22 @@ namespace ModeDebutant.Soiree {
             bool reparquer = false;
             if (rangementEnCours) {
                 couleur = Turquoise;
-                if (parcageEnCours) {
+                if (verificationArret) {
+                    texte = Langue.T("⏹ Arrêt de la monture, puis vérification qu'elle ne bouge plus…");
+                } else if (parcageEnCours) {
                     texte = Langue.T("La monture rejoint sa position de repos… Ne la touchez pas.");
                     bouton = Langue.T("Annuler le parcage");
                 } else {
                     texte = Langue.T("Déconnexion de la caméra et de la monture…");
                 }
             } else if (rangementFait) {
-                couleur = Vert;
-                texte = Langue.T("✓ Matériel déconnecté. Remettez le bouchon, puis coupez les alimentations. Bonne nuit !");
+                couleur = suiviPasCoupe ? Orange : Vert;
+                texte = suiviPasCoupe
+                    ? Langue.T("⚠ Matériel déconnecté, mais la monture n'a pas confirmé la fin du suivi : elle tourne peut-être encore, très lentement. Coupez son alimentation, puis remettez le bouchon.")
+                    : Langue.T("✓ Matériel déconnecté. Remettez le bouchon, puis coupez les alimentations. Bonne nuit !");
             } else if (parcageRate) {
                 couleur = Orange;
-                texte = Langue.T("⚠ La monture n'est pas arrivée à sa position de repos (parcage annulé, refusé ou trop long). ")
+                texte = (alerteArret == "" ? "" : alerteArret + " ") + Langue.T("⚠ La monture n'est pas arrivée à sa position de repos (parcage annulé, refusé ou trop long). ")
                     + Langue.T("Rien n'a été déconnecté. Vous pouvez réessayer, ou déconnecter quand même et la remettre en place à la main.");
                 bouton = Langue.T("Déconnecter sans parquer");
                 reparquer = true;

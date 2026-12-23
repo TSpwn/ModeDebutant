@@ -1,0 +1,13 @@
+name: "🌙 A night, an idea / Une nuit, une idée"
+description: "Tell how it went, or what is missing / Racontez comment ça s'est passé, ou ce qui manque"
+body:
+  - type: textarea
+    id: text
+    attributes:
+      label: "Your night or your idea / Votre nuit ou votre idée"
+    validations:
+      required: true
+  - type: input
+    id: gear
+    attributes:
+      label: "Mount and camera / Monture et caméra"

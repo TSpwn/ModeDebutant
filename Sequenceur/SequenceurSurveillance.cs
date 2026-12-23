@@ -59,10 +59,11 @@ namespace ModeDebutant.Sequenceur {
             cadenceRepereLe = default;
             cadenceReperePhotos = 0;
             cadenceSecondes = 0;
-            derniereActivite = DateTime.Now;
+            derniereActivite = DateTime.UtcNow;
             blocageSignale = false;
             AlerteBlocage = "";
             arretEnCours = false;
+            ReinitialiserFichiers();
         }
 
         /// <summary>
@@ -85,17 +86,17 @@ namespace ModeDebutant.Sequenceur {
                 int reelles = prise != null ? prise.ExposureCount : tours;
                 bool tourReussi = reelles > photosAuDernierTour;
                 photosAuDernierTour = reelles;
-                derniereActivite = DateTime.Now;
+                derniereActivite = DateTime.UtcNow;
 
                 if (tourReussi) {
                     echecsConsecutifs = 0;
                     // Le rythme se mesure à partir de la 1re photo terminée
                     // (le centrage de départ ne doit pas le fausser)
                     if (cadenceRepereLe == default) {
-                        cadenceRepereLe = DateTime.Now;
+                        cadenceRepereLe = DateTime.UtcNow;
                         cadenceReperePhotos = reelles;
                     } else if (reelles > cadenceReperePhotos) {
-                        cadenceSecondes = (DateTime.Now - cadenceRepereLe).TotalSeconds / (reelles - cadenceReperePhotos);
+                        cadenceSecondes = (DateTime.UtcNow - cadenceRepereLe).TotalSeconds / (reelles - cadenceReperePhotos);
                     }
                 } else {
                     toursRates++;
@@ -110,8 +111,8 @@ namespace ModeDebutant.Sequenceur {
                         Logger.Warning("Mode Débutant : 3 poses de suite ont échoué, série écourtée à " + reelles + " photo(s) réelle(s).");
                         EnvoyerAlerte(Langue.T("Serie interrompue - camera muette"),
                             Langue.T("❌ Trois poses de suite ont échoué : caméra déconnectée (câble USB ? alimentation ?) ou refus de la caméra. ")
-                            + Langue.T("La série s'arrête avec ") + reelles + " " + (darksEnCours ? Langue.T("dark(s)") : Langue.T("photo(s)")) + Langue.T(" réellement pris."), true);
-                    } else if (!echecsPhotos) {
+                            + Langue.T("La série s'arrête avec ") + reelles + " " + (flatsEnCours ? "flat(s)" : darksEnCours ? Langue.T("dark(s)") : Langue.T("photo(s)")) + Langue.T(" réellement pris."), true);
+                    } else if (!echecsPhotos && raisonSecurite == "") {
                         // Un raté isolé (téléchargement perdu…) : un tour de
                         // plus, pour avoir quand même le nombre de photos demandé
                         boucleActuelle.Iterations = nbPhotosTotal + toursRates;
@@ -143,7 +144,7 @@ namespace ModeDebutant.Sequenceur {
         private void SurveillerBlocage() {
             if (derniereActivite == default || arretEnCours) { return; }
             double seuilMinutes = Math.Max(15.0, (4 * poseSecondesEnCours + 300) / 60.0);
-            double silence = (DateTime.Now - derniereActivite).TotalMinutes;
+            double silence = (DateTime.UtcNow - derniereActivite).TotalMinutes;
 
             if (silence >= seuilMinutes) {
                 if (blocageSignale) { return; }
@@ -180,8 +181,10 @@ namespace ModeDebutant.Sequenceur {
         private void QuandImageEnregistree(object sender, ImageSavedEventArgs e) {
             try {
                 var titre = e?.MetaData?.Sequence?.Title;
-                if (titre != TitreSequencePhotos && titre != TitreSequenceDarks) { return; }
-                derniereActivite = DateTime.Now;
+                if (titre != TitreSequencePhotos && titre != TitreSequenceDarks && titre != TitreSequenceFlats) { return; }
+                derniereActivite = DateTime.UtcNow;
+                NoterFichierEcrit();
+                if (titre == TitreSequenceFlats) { ControlerFlat(e); }
 
                 if (titre != TitreSequencePhotos) { return; } // le dossier affiché est celui des photos
                 var chemin = e.PathToImage?.LocalPath;
@@ -191,8 +194,9 @@ namespace ModeDebutant.Sequenceur {
                     dossierReel = dossier;
                     RaisePropertyChanged(nameof(DossierImagesTexte));
                 }
-            } catch {
+            } catch (Exception ex) {
                 // Simple confort d'affichage : jamais bloquant
+                ErreurIgnoree.Noter("retenir le dossier des photos", ex);
             }
         }
 
@@ -219,7 +223,7 @@ namespace ModeDebutant.Sequenceur {
             if (string.IsNullOrWhiteSpace(dossier) || !System.IO.Directory.Exists(dossier)) { return; }
             try {
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(dossier) { UseShellExecute = true });
-            } catch { }
+            } catch (Exception ex) { ErreurIgnoree.Noter("ouvrir le dossier des photos", ex); }
         }
     }
 }

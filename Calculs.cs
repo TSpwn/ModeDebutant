@@ -60,10 +60,43 @@ namespace ModeDebutant {
             azimutDeg = Normaliser360(az);
         }
 
+        /// <summary>Le ciel tourne un peu plus vite que nos montres : en une
+        /// heure, le temps sidéral avance d'une heure et 10 secondes.</summary>
+        public const double HeuresSideralesParHeure = 1.00273790935;
+
+        /// <summary>
+        /// Dans combien de minutes un astre quitte-t-il une zone du ciel ?
+        /// (la dernière minute où il y est encore ; null = il y reste pendant
+        /// toute la durée étudiée, 24 h au plus)
+        /// </summary>
+        /// <param name="dedans">Reçoit l'azimut puis la hauteur.</param>
+        public static int? MinutesAvantSortie(double raDeg, double decDeg, double tempsSideralHeures, double latitudeDeg,
+            double minutesMax, Func<double, double, bool> dedans) {
+            for (int m = 1; m <= Math.Min(minutesMax, 24 * 60); m++) {
+                HauteurAzimut(raDeg, decDeg, tempsSideralHeures + HeuresSideralesParHeure * m / 60.0, latitudeDeg,
+                    out double hauteur, out double azimut);
+                if (!dedans(azimut, hauteur)) { return m - 1; }
+            }
+            return null;
+        }
+
+        /// <summary>
+        /// De combien la monture a tourné dans le ciel entre deux lectures, en
+        /// degrés. Passer de 359,9° à 0° au nord ne fait que 0,1°, et près du
+        /// zénith un grand écart d'azimut n'est qu'un tout petit déplacement.
+        /// </summary>
+        public static double DeplacementCiel(double azimutAvant, double hauteurAvant, double azimut, double hauteur) {
+            double tour = Normaliser360(azimut - azimutAvant);
+            double ecartAzimut = Math.Min(tour, 360 - tour);
+            double hauteurMoyenne = (hauteurAvant + hauteur) / 2 * Math.PI / 180;
+            return ecartAzimut * Math.Abs(Math.Cos(hauteurMoyenne)) + Math.Abs(hauteur - hauteurAvant);
+        }
+
         /// <summary>Ramène un angle dans [0 ; 360[.</summary>
         public static double Normaliser360(double degres) {
             double r = degres % 360.0;
-            return r < 0 ? r + 360.0 : r;
+            if (r < 0) { r += 360.0; }
+            return r >= 360.0 ? 0.0 : r; // −0,00000000000001° + 360 s'arrondit à 360
         }
 
         /// <summary>

@@ -167,6 +167,10 @@ namespace ModeDebutant.AlignementPolaire {
             public int PhotosPrises;
             public bool Interrompu;
             public double DeriveReposDegParSec;
+            /// <summary>Faux si la mesure du suivi a été coupée ou si la liaison
+            /// a décroché : la dérive vaut alors 0 sans avoir été mesurée, et
+            /// « 0 » se lirait « le suivi fonctionne ».</summary>
+            public bool DeriveFiable => !Interrompu && Abandon == "" && Deconnexions == 0 && Erreurs == 0;
             public readonly List<string> Journal = new List<string>();
 
             public void Noter(string ligne) {
@@ -276,16 +280,22 @@ namespace ModeDebutant.AlignementPolaire {
 
             if (!Connectee()) {
                 r.Noter(Langue.T("ARRET : monture non connectee"));
+                r.Interrompu = true;
                 return r;
             }
 
             // On memorise l'etat du suivi pour le rendre tel qu'on l'a trouve.
             // Voir la note sur MoveAxis(0) dans le bloc finally.
             bool suiviAuDepart = false;
-            try { suiviAuDepart = monture.SuiviActif; } catch { }
+            try { suiviAuDepart = monture.SuiviActif; } catch (Exception ex) { ErreurIgnoree.Noter("lire l'état du suivi avant le test de la monture", ex); }
 
             // A-t-on demandé au moins un mouvement ? Sinon il n'y aura rien à arrêter.
             bool mouvementCommande = false;
+            // Le dernier mouvement a-t-il été suivi d'un arrêt MESURÉ ? (false =
+            // test interrompu entre l'ordre de bouger et le contrôle de l'arrêt)
+            bool arretMesure = true;
+            // Au-delà de cette vitesse, la monture bouge encore
+            double seuil = MargeDegParSec;
 
             // La caméra tourne en tâche de fond pendant tout le test
             CancellationTokenSource arretCamera = null;
@@ -307,7 +317,7 @@ namespace ModeDebutant.AlignementPolaire {
                 r.Noter(Langue.T("Derive au repos : ") + (r.DeriveReposDegParSec * 3600).ToString("0.0", CultureInfo.InvariantCulture)
                     + Langue.T(" arcsec/s"));
 
-                double seuil = r.DeriveReposDegParSec + MargeDegParSec;
+                seuil = r.DeriveReposDegParSec + MargeDegParSec;
                 double attendu = o.Vitesse * (o.DureeMouvementMs / 1000.0);
 
                 // ---- Phase 2 : sous charge ----------------------------------
@@ -325,6 +335,7 @@ namespace ModeDebutant.AlignementPolaire {
                         // Les deux axes ensemble : pire cas pour l'alimentation.
                         // (Si le premier refuse de partir, on ne lance pas le second.)
                         mouvementCommande = true;
+                        arretMesure = false;
                         string refusDepart = Bouger(0, o.Vitesse * sens) ?? Bouger(1, o.Vitesse * sens);
                         if (refusDepart != null) {
                             r.Erreurs++;
@@ -350,6 +361,7 @@ namespace ModeDebutant.AlignementPolaire {
 
                         double deriveApres = await MesurerDerive(FenetreControleSec, o, r, jeton);
                         bool sestArrete = deriveApres <= seuil;
+                        arretMesure = true;
 
                         if (!aBouge) { r.PasBouge++; }
                         if (!sestArrete) { r.PasArrete++; }
@@ -407,6 +419,13 @@ namespace ModeDebutant.AlignementPolaire {
                     if (derniersRefus.Count > 0 && r.Abandon == "") {
                         r.Abandon = Langue.T("Ordre d'arrêt refusé à la fin du test — ") + string.Join(" ; ", derniersRefus);
                     }
+                    // Interrompu en plein mouvement : l'ordre d'arrêt est parti,
+                    // mais personne n'a regardé si la monture l'a suivi. On
+                    // mesure AVANT de remettre le suivi ou d'annoncer la fin.
+                    // (Jeton neuf : celui du test est déjà annulé.)
+                    if (!arretMesure && r.Abandon == "") {
+                        await ControlerDernierArret(o, r, seuil, dire);
+                    }
                     if (r.Abandon != "") {
                         r.Noter(Langue.T("Suivi laisse tel quel : test abandonne, plus aucun ordre a la monture"));
                     } else {
@@ -421,7 +440,7 @@ namespace ModeDebutant.AlignementPolaire {
 
                 if (arretCamera != null) {
                     arretCamera.Cancel();
-                    try { if (boucleCamera != null) { await boucleCamera; } } catch { }
+                    try { if (boucleCamera != null) { await boucleCamera; } } catch (Exception ex) { ErreurIgnoree.Noter("arrêter les photos du test de la monture", ex); }
                     arretCamera.Dispose();
                 }
                 r.Noter(Langue.T("Fin — ") + r.Mesures + Langue.T(" mesures, ") + r.PasArrete + Langue.T(" sans arret, ")
@@ -430,6 +449,27 @@ namespace ModeDebutant.AlignementPolaire {
             }
 
             return r;
+        }
+
+        /// <summary>Après une interruption : la monture s'est-elle vraiment arrêtée ?</summary>
+        private async Task ControlerDernierArret(Options o, Resultat r, double seuil, Action<string> dire) {
+            try {
+                dire(Langue.T("Vérification que la monture est arrêtée") + "…");
+                await o.Attendre(AttenteApresStopMs, CancellationToken.None);
+                double derive = await MesurerDerive(FenetreControleSec, o, r, CancellationToken.None);
+                if (!Connectee()) {
+                    r.Abandon = Langue.T("liaison perdue pendant le contrôle de l'arrêt : allez vérifier que la monture ne bouge plus");
+                } else if (!(derive <= seuil)) { // écrit ainsi, un « NaN » compte comme un échec
+                    r.Mesures++;
+                    r.PasArrete++;
+                    r.Abandon = Langue.T("la monture bouge encore après l'interruption du test");
+                } else {
+                    r.Noter(Langue.T("Arret verifie apres l'interruption"));
+                }
+            } catch (Exception ex) {
+                r.Abandon = Langue.T("arrêt impossible à vérifier : ") + ex.Message;
+            }
+            if (r.Abandon != "") { r.Noter(Langue.T("TEST INTERROMPU : ") + r.Abandon); }
         }
 
         /// <summary>

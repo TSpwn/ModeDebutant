@@ -55,7 +55,7 @@ namespace ModeDebutant.Soiree {
             EcouterLeRaccourci();
         }
 
-        // ---- Les trois réglages de la fenêtre (gardés dans le profil) ----
+        // ---- Les réglages de la fenêtre (gardés dans le profil) ----
 
         public static bool OuvrirAuDemarrage {
             get => reglages?.GetValueBoolean("SoireeAuDemarrage", true) ?? true;
@@ -70,6 +70,18 @@ namespace ModeDebutant.Soiree {
         public static bool ToujoursAuDessus {
             get => reglages?.GetValueBoolean("SoireeAuDessus", false) ?? false;
             set => reglages?.SetValueBoolean("SoireeAuDessus", value);
+        }
+
+        /// <summary>Tout en rouge sombre : les yeux restent habitués au noir (éteint au départ).</summary>
+        public static bool VisionNuit {
+            get => reglages?.GetValueBoolean("SoireeVisionNuit", false) ?? false;
+            set => reglages?.SetValueBoolean("SoireeVisionNuit", value);
+        }
+
+        /// <summary>Les couleurs de la fenêtre : le nom d'une palette (voir SoireeAmbiance.cs).</summary>
+        public static string Ambiance {
+            get => reglages?.GetValueString("SoireeAmbiance", "") ?? "";
+            set => reglages?.SetValueString("SoireeAmbiance", value);
         }
 
         /// <summary>Place et taille de la fenêtre (« gauche;haut;largeur;hauteur »).</summary>

@@ -1,0 +1,43 @@
+<Project>
+
+  <!-- ============================================================
+       Pour QUELLE version de N.I.N.A. compile-t-on ?
+
+       Sans rien préciser : N.I.N.A. 3.2 (.NET 8). C'est la version
+       publiée ; le SDK .NET 8 suffit.
+
+       Avec « -p:Nina33=true » : N.I.N.A. 3.3 (.NET 10). Il faut alors
+       le SDK .NET 10 et le paquet NINA.Plugin 3.3.
+       Marche à suivre : Outils/manifeste-nina/PASSER-EN-3.3.md
+
+       Ce fichier est lu automatiquement par le plugin ET par les tests :
+       les deux parlent donc toujours de la même version.
+       ============================================================ -->
+
+  <PropertyGroup Condition="'$(Nina33)' != 'true'">
+    <CibleDotNet>net8.0-windows</CibleDotNet>
+    <!-- 3.2.0.9001 = EXACTEMENT la version de N.I.N.A. 3.2 : c'est la
+         garantie de compatibilité. -->
+    <VersionNinaPlugin>3.2.0.9001</VersionNinaPlugin>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Nina33)' == 'true'">
+    <CibleDotNet>net10.0-windows</CibleDotNet>
+    <!-- Une version de travail (« nightly ») : à remplacer par la version
+         définitive quand N.I.N.A. 3.3 sortira. -->
+    <VersionNinaPlugin>3.3.0.1074-nightly</VersionNinaPlugin>
+    <DefineConstants>$(DefineConstants);NINA33</DefineConstants>
+
+    <!-- Fichiers de travail et DLL rangés à part (obj/nina33, bin/nina33) :
+         passer d'une version à l'autre ne mélange jamais rien. -->
+    <BaseIntermediateOutputPath>obj\nina33\</BaseIntermediateOutputPath>
+    <BaseOutputPath>bin\nina33\</BaseOutputPath>
+    <DefaultItemExcludes>$(DefaultItemExcludes);bin\**;obj\**</DefaultItemExcludes>
+
+    <!-- N.I.N.A. 3.2 et 3.3 lisent le MÊME dossier de plugins, et la 3.2 ne
+         sait pas ouvrir une DLL .NET 10. La version 3.3 ne s'installe donc
+         que si on le demande : -p:DeployToNina=true -->
+    <DeployToNina Condition="'$(DeployToNina)' == ''">false</DeployToNina>
+  </PropertyGroup>
+
+</Project>

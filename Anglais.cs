@@ -7,7 +7,7 @@ namespace ModeDebutant {
     /// français EXACT du code, espaces compris : beaucoup d'entrées sont des
     /// morceaux de phrase. Pour corriger une traduction, changez la valeur.
     /// </summary>
-    public static class Anglais {
+    public static partial class Anglais {
         public static readonly Dictionary<string, string> Mots = new Dictionary<string, string> {
             ["Alignement polaire simplifié"] =
                 "Simplified polar alignment",
@@ -626,7 +626,7 @@ namespace ModeDebutant {
             ["🌟 au mieux "] =
                 "🌟 at best ",
             ["° vers "] =
-                "° towards ",
+                "° around ",
             ["⚠ déborde de votre cadre — visez le cœur"] =
                 "⚠ overflows your frame — aim for the core",
             ["🖼 remplit superbement votre cadre"] =
@@ -807,8 +807,8 @@ namespace ModeDebutant {
                 " of “",
             [" » sur "] =
                 "” out of ",
-            [" prévues, toutes utilisables. "] =
-                " planned, all usable. ",
+            [" prévues, toutes enregistrées. "] =
+                " planned, all saved. ",
             ["Avant de ranger : les darks ! Couvrez le télescope (bouchon sur le tube), puis lancez."] =
                 "Before packing up: the darks! Cover the telescope (cap on the tube), then start.",
             ["Photos terminees - place aux darks"] =
@@ -845,8 +845,8 @@ namespace ModeDebutant {
                 "❌ Run interrupted: the camera was no longer taking photos",
             [" réellement pris sur "] =
                 " actually taken out of ",
-            [" prévus — ceux-là sont enregistrés et utilisables.\n"] =
-                " planned — those are saved and usable.\n",
+            [" prévus — ceux-là sont bien enregistrés.\n"] =
+                " planned — those are safely saved.\n",
             ["Trois poses de suite ont échoué : caméra déconnectée (câble USB ? alimentation ?), ou refus de la caméra. "] =
                 "Three exposures in a row failed: camera disconnected (USB cable? power?), or the camera refused. ",
             ["Le détail est dans le journal de N.I.N.A."] =
@@ -855,8 +855,8 @@ namespace ModeDebutant {
                 "⏹ Darks stopped",
             ["⏹ Série arrêtée"] =
                 "⏹ Run stopped",
-            [" prévus. Tout est enregistré et utilisable."] =
-                " planned. Everything is saved and usable.",
+            [" prévus. Tout est enregistré."] =
+                " planned. Everything is saved.",
             ["Aucune photo n'a été prise ("] =
                 "No photo was taken (",
             [" prévues)."] =
@@ -921,8 +921,8 @@ namespace ModeDebutant {
                 ". You can go back inside to warm up.",
             [" s sont dans la boîte (darks sautés). Bravo !"] =
                 " s are in the bag (darks skipped). Well done!",
-            [" prévues sont dans la boîte, toutes utilisables (darks sautés)."] =
-                " planned are in the bag, all usable (darks skipped).",
+            [" prévues sont dans la boîte, toutes enregistrées (darks sautés)."] =
+                " planned are in the bag, all saved (darks skipped).",
             ["Rien à raconter pour l'instant : aucune photo prise dans cette session."] =
                 "Nothing to tell yet: no photo taken in this session.",
             ["✅ Bilan enregistré et ouvert dans le navigateur."] =
@@ -1037,8 +1037,8 @@ namespace ModeDebutant {
                 "′). This is not normal drift: tracking stopped, mount slipped, snagged cable? N.I.N.A. is trying to recentre.",
             ["   ·   Mise au point (HFR) : "] =
                 "   ·   Focus (HFR): ",
-            ["⚠ Aucune étoile détectée — mise au point ? nuages ? pose trop courte ?"] =
-                "⚠ No stars detected — focus? clouds? exposure too short?",
+            ["⚠ Aucune étoile détectée — bouchon resté en place ? mise au point ? nuages ? pose trop courte ?"] =
+                "⚠ No stars detected — cap still on? focus? clouds? exposure too short?",
             ["❌ Photo à vérifier : aucune étoile détectée"] =
                 "❌ Photo to check: no stars detected",
             ["⚠ Mise au point à revoir : la netteté baisse (HFR "] =
@@ -1162,9 +1162,9 @@ namespace ModeDebutant {
             ["Segoe UI"] =
                 "Segoe UI",
             ["Mode Débutant : « Ma soirée » n'est pas encore prête, réessayez dans un instant."] =
-                "Beginner Mode: “Ma soirée” is not ready yet, try again in a moment.",
+                "Beginner Mode: “My evening” is not ready yet, try again in a moment.",
             ["Mode Débutant : impossible d'ouvrir « Ma soirée » — "] =
-                "Beginner Mode: could not open “Ma soirée” — ",
+                "Beginner Mode: could not open “My evening” — ",
             ["Recherche des appareils branchés… (quelques secondes)"] =
                 "Searching for connected devices… (a few seconds)",
             ["⚠ La recherche a échoué. Vérifiez le câble, puis réessayez."] =
@@ -1467,8 +1467,8 @@ namespace ModeDebutant {
                 "Start the run",
             ["LANCER QUAND MÊME"] =
                 "START ANYWAY",
-            ["Le reste (refroidissement, filtre, alerte sur le téléphone…) : panneau dans N.I.N.A."] =
-                "The rest (cooling, filter, phone alert…): panel in N.I.N.A.",
+            ["Le reste (refroidissement, filtre…) : panneau dans N.I.N.A."] =
+                "The rest (cooling, filter…): panel in N.I.N.A.",
             ["Le bilan résume la nuit et explique comment assembler les photos. "] =
                 "The report sums up the night and explains how to stack the photos. ",
             ["Pour ranger : le bouton ci-dessous s'occupe de la monture et des connexions ; ensuite le bouchon, puis les alimentations."] =
@@ -1542,7 +1542,7 @@ namespace ModeDebutant {
             ["moins d'une minute"] =
                 "less than a minute",
             ["⭐ Ouvrir « Ma soirée » — le guide de la nuit, étape par étape"] =
-                "⭐ Open “Ma soirée” — the guide to the night, step by step",
+                "⭐ Open “My evening” — the guide to the night, step by step",
             ["Une fenêtre à part qui montre où vous en êtes et quoi faire ensuite."] =
                 "A separate window that shows where you are and what to do next.",
             ["🔭 Monture"] =
@@ -1713,8 +1713,8 @@ namespace ModeDebutant {
                 "Measurements come from the Three Point Polar Alignment (TPPA) plugin.",
             ["Mode Débutant — installé ✔"] =
                 "Beginner Mode — installed ✔",
-            ["Ce plugin n’a rien à régler ici. Il ajoute deux panneaux dans l’onglet Imagerie de N.I.N.A. : c’est là que tout se passe."] =
-                "This plugin has nothing to set up here. It adds two panels to N.I.N.A.'s Imaging tab: that's where everything happens.",
+            ["Il n’y a presque rien à régler ici. Le plugin ajoute deux panneaux dans l’onglet Imagerie de N.I.N.A. : c’est là que tout se passe."] =
+                "There is almost nothing to set up here. The plugin adds two panels to N.I.N.A.'s Imaging tab: that's where everything happens.",
             ["Où les trouver"] =
                 "Where to find them",
             ["Onglet Imagerie, barre d’icônes en haut à droite : activez « Alignement polaire simplifié » (côté outils) et « Séquenceur simplifié ». Un panneau activé reste en place d’une session à l’autre ; vous pouvez le déplacer et l’agrandir à la souris."] =
@@ -1886,9 +1886,9 @@ namespace ModeDebutant {
             ["🧹 Nouvelle session — tout remettre à zéro (réglages conservés)"] =
                 "🧹 New session — reset everything (settings kept)",
             ["Ma soirée — Mode Débutant"] =
-                "Ma soirée — Beginner Mode",
+                "My evening — Beginner Mode",
             ["Ma soirée"] =
-                "Ma soirée",
+                "My evening",
             ["LES ÉTAPES DE LA SOIRÉE"] =
                 "THE STEPS OF THE EVENING",
             ["↺  Nouvelle soirée (tout reprendre)"] =
@@ -1998,7 +1998,7 @@ namespace ModeDebutant {
             ["Ouvrir au démarrage de N.I.N.A."] =
                 "Open when N.I.N.A. starts",
             ["Cliquer : rouvrir « Ma soirée ». Glisser : déplacer."] =
-                "Click: reopen “Ma soirée”. Drag: move.",
+                "Click: reopen “My evening”. Drag: move.",
             ["MA SOIRÉE"] =
                 "MA SOIRÉE",
             ["Ne plus afficher ce rappel"] =

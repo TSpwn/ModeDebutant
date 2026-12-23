@@ -1,4 +1,5 @@
 using System;
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
@@ -22,8 +23,15 @@ namespace ModeDebutant.Soiree {
             this.renvoyer = renvoyer;
             InitializeComponent();
             DataContext = cerveau;
-            Anneau.Animations = false;   // un anneau immobile suffit ici
             MouseLeftButtonDown += QuandOnAppuie;
+
+            // Les couleurs suivent la vision de nuit, comme la grande fenêtre
+            Resources.MergedDictionaries[0] = SoireeFenetre.Palette(cerveau.Palette);
+            PropertyChangedEventHandler quandCaChange = (s, e) => {
+                if (e.PropertyName == nameof(SoireeVM.Palette)) { Resources.MergedDictionaries[0] = SoireeFenetre.Palette(cerveau.Palette); }
+            };
+            cerveau.PropertyChanged += quandCaChange;
+            Closed += (s, e) => cerveau.PropertyChanged -= quandCaChange;
         }
 
         /// <summary>Affiche la pastille dans le coin bas-droit de N.I.N.A., en fondu.</summary>
@@ -32,7 +40,7 @@ namespace ModeDebutant.Soiree {
             Opacity = 0;
             Show();
             if (!deplacee) { PlacerDansLeCoin(nina); }   // la taille réelle n'est connue qu'une fois affichée
-            BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(260)));
+            BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(200)));
         }
 
         /// <summary>Reste dans le coin de N.I.N.A. quand on le déplace ou l'agrandit.</summary>
@@ -52,7 +60,7 @@ namespace ModeDebutant.Soiree {
                 double gauche = coin.X - largeur - 18, haut = coin.Y - hauteur - 46;
                 if (double.IsNaN(Left) || Math.Abs(Left - gauche) > 0.5) { Left = gauche; }
                 if (double.IsNaN(Top) || Math.Abs(Top - haut) > 0.5) { Top = haut; }
-            } catch { /* tant pis : Windows choisira la place */ }
+            } catch (Exception ex) { /* tant pis : Windows choisira la place */ ErreurIgnoree.Noter("placer la pastille à l'écran", ex); }
         }
 
         /// <summary>

@@ -1,0 +1,106 @@
+<!--
+    ============================================================
+    Le style des panneaux et de la page d'options : la palette de
+    N.I.N.A. (ils vivent dans sa fenêtre), le socle commun, et des
+    versions « compactes » des styles : un panneau est étroit.
+
+    Chaque gabarit fusionne ce fichier dans SES ressources, jamais au
+    niveau du dictionnaire : rien ne doit déborder sur le reste de N.I.N.A.
+
+    Les noms « P.… » sont expliqués ligne par ligne ci-dessous. Pour changer
+    l'allure des deux panneaux d'un coup, c'est ici.
+    ============================================================
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:md="clr-namespace:ModeDebutant">
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/ModeDebutant;component/Theme/PaletteNina.xaml" />
+        <ResourceDictionary Source="pack://application:,,,/ModeDebutant;component/Theme/Socle.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
+    <!-- Le texte courant : c'est aussi celui d'un <TextBlock> sans style -->
+    <Style x:Key="P.Texte" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource Md.Texte}" />
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style TargetType="TextBlock" BasedOn="{StaticResource P.Texte}" />
+    <!-- Une explication, en gris -->
+    <Style x:Key="P.Note" TargetType="TextBlock" BasedOn="{StaticResource P.Texte}">
+        <Setter Property="Foreground" Value="{DynamicResource Md.Texte2}" />
+        <Setter Property="FontSize" Value="13" />
+        <Setter Property="LineHeight" Value="18" />
+    </Style>
+    <!-- Une ligne qu'il faut remarquer -->
+    <Style x:Key="P.Fort" TargetType="TextBlock" BasedOn="{StaticResource P.Texte}">
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <!-- Le titre d'une carte, le titre d'un écran -->
+    <Style x:Key="P.Titre" TargetType="TextBlock" BasedOn="{StaticResource P.Fort}">
+        <Setter Property="FontSize" Value="16" />
+    </Style>
+    <Style x:Key="P.GrandTitre" TargetType="TextBlock" BasedOn="{StaticResource P.Fort}">
+        <Setter Property="FontSize" Value="21" />
+    </Style>
+    <!-- Les mêmes, invisibles tant qu'il n'y a rien à dire -->
+    <Style x:Key="P.Note.SiTexte" TargetType="TextBlock" BasedOn="{StaticResource P.Note}">
+        <Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed" /></Trigger></Style.Triggers>
+    </Style>
+    <Style x:Key="P.Fort.SiTexte" TargetType="TextBlock" BasedOn="{StaticResource P.Fort}">
+        <Style.Triggers><Trigger Property="Text" Value=""><Setter Property="Visibility" Value="Collapsed" /></Trigger></Style.Triggers>
+    </Style>
+
+    <Style x:Key="P.Carte" TargetType="Border" BasedOn="{StaticResource Md.Carte}">
+        <Setter Property="CornerRadius" Value="14" />
+        <Setter Property="Padding" Value="14" />
+    </Style>
+    <!-- Le cadre d'une photo -->
+    <Style x:Key="P.Photo" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource Md.Surface2}" />
+        <Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Height" Value="220" />
+        <Setter Property="Padding" Value="4" />
+    </Style>
+
+    <Style x:Key="P.Bouton" TargetType="ButtonBase" BasedOn="{StaticResource Md.Bouton}">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="MinHeight" Value="40" />
+        <Setter Property="Padding" Value="12,7" />
+        <Setter Property="md:Habillage.TailleIcone" Value="18" />
+    </Style>
+    <Style x:Key="P.Bouton.Principal" TargetType="ButtonBase" BasedOn="{StaticResource Md.Bouton.Principal}">
+        <Setter Property="MinHeight" Value="52" />
+        <Setter Property="Padding" Value="14,10" />
+    </Style>
+    <Style x:Key="P.Bouton.Danger" TargetType="ButtonBase" BasedOn="{StaticResource Md.Bouton.Danger}">
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="Padding" Value="12,8" />
+    </Style>
+    <Style x:Key="P.Bouton.Discret" TargetType="ButtonBase" BasedOn="{StaticResource Md.Bouton.Discret}">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="MinHeight" Value="38" />
+        <Setter Property="Padding" Value="10,6" />
+    </Style>
+
+    <Style x:Key="P.Champ" TargetType="TextBox" BasedOn="{StaticResource Md.Champ}">
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="Height" Value="38" />
+        <Setter Property="Padding" Value="10,0" />
+    </Style>
+    <!-- Les lignes de réglage : la marge négative aligne leur texte sur les titres de la carte -->
+    <Style x:Key="P.Reglage" TargetType="CheckBox" BasedOn="{StaticResource Md.LigneReglage}">
+        <Setter Property="FontSize" Value="14.5" />
+        <Setter Property="MinHeight" Value="44" />
+        <Setter Property="Margin" Value="-11,2,-11,0" />
+    </Style>
+    <Style x:Key="P.LigneChamp" TargetType="HeaderedContentControl" BasedOn="{StaticResource Md.LigneChamp}">
+        <Setter Property="FontSize" Value="14.5" />
+        <Setter Property="Margin" Value="-11,0,-11,0" />
+    </Style>
+    <Style x:Key="P.Accordeon" TargetType="Expander" BasedOn="{StaticResource Md.Accordeon}">
+        <Setter Property="FontSize" Value="14.5" />
+        <Setter Property="Padding" Value="14,0,14,12" />
+        <Setter Property="Margin" Value="0,12,0,0" />
+    </Style>
+</ResourceDictionary>

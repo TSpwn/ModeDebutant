@@ -16,20 +16,35 @@ using System.Windows.Media;
 
 namespace ModeDebutant.Soiree {
 
-    /// <summary>Une des six étapes de la soirée, telle qu'affichée à gauche.</summary>
+    /// <summary>Une des six étapes de la soirée, telle qu'affichée en haut.</summary>
     public class EtapeSoiree : BaseINPC {
         public int Numero { get; }
-        public string Titre { get; }
+        public string Titre { get; private set; }
+        /// <summary>Le mot affiché sous le rond de l'étape (« Netteté »).</summary>
+        public string Court { get; private set; }
+        public bool EstPremiere => Numero == 1;
         public bool EstDerniere => Numero == 6;
+        /// <summary>Ce que lit un lecteur d'écran, et l'info-bulle : l'étape et où elle en est.</summary>
+        public string Bulle => Langue.T("Étape ") + Numero + " : " + Titre + (detail == "" ? "" : " — " + detail);
 
-        public EtapeSoiree(int numero, string titre) { Numero = numero; Titre = titre; }
+        /// <summary>Le nom de la ligne pour un lecteur d'écran (sinon il lirait le nom de la classe).</summary>
+        public override string ToString() => Titre;
+
+        public EtapeSoiree(int numero, string titre, string court) { Numero = numero; Titre = titre; Court = court; }
+
+        /// <summary>La langue vient de changer (voir PhrasesGardees.cs).</summary>
+        internal void Retraduire() {
+            PhrasesGardees.Retraduire(this);
+            detail = PhrasesGardees.Retraduire(detail);
+            RaisePropertyChanged(string.Empty);
+        }
 
         /// <summary>« afaire », « courante », « faite » ou « passee ».</summary>
         public string Etat { get => etat; set { if (etat != value) { etat = value; RaisePropertyChanged(); } } }
         private string etat = "afaire";
 
         /// <summary>La petite ligne sous le titre (« netteté 2,41 », « 12 / 60 photos »…).</summary>
-        public string Detail { get => detail; set { if (detail != value) { detail = value; RaisePropertyChanged(); } } }
+        public string Detail { get => detail; set { if (detail != value) { detail = value; RaisePropertyChanged(); RaisePropertyChanged(nameof(Bulle)); } } }
         private string detail = "";
 
         /// <summary>true = c'est celle dont le détail est affiché au centre.</summary>
@@ -59,12 +74,12 @@ namespace ModeDebutant.Soiree {
         public SequenceurDockableVM Sequenceur { get; }
 
         public ObservableCollection<EtapeSoiree> Etapes { get; } = new ObservableCollection<EtapeSoiree> {
-            new EtapeSoiree(1, Langue.T("Brancher et connecter")),
-            new EtapeSoiree(2, Langue.T("Faire la mise au point")),
-            new EtapeSoiree(3, Langue.T("Aligner sur le pôle")),
-            new EtapeSoiree(4, Langue.T("Choisir la cible")),
-            new EtapeSoiree(5, Langue.T("Lancer la série de photos")),
-            new EtapeSoiree(6, Langue.T("Darks, puis ranger"))
+            new EtapeSoiree(1, Langue.T("Brancher et connecter"), Langue.T("Connecter")),
+            new EtapeSoiree(2, Langue.T("Faire la mise au point"), Langue.T("Netteté")),
+            new EtapeSoiree(3, Langue.T("Aligner sur le pôle"), Langue.T("Alignement")),
+            new EtapeSoiree(4, Langue.T("Choisir la cible"), Langue.T("Cible")),
+            new EtapeSoiree(5, Langue.T("Lancer la série de photos"), Langue.T("Photos")),
+            new EtapeSoiree(6, Langue.T("Darks, puis ranger"), Langue.T("Ranger"))
         };
 
         // Étapes que vous avez choisi de sauter ce soir (2, 3 ou 4)
@@ -79,6 +94,7 @@ namespace ModeDebutant.Soiree {
             ICameraMediator camera, ITelescopeMediator monture, IProfileService profil) {
             Alignement = alignement;
             Sequenceur = sequenceur;
+            sequenceur.Occupation.Declarer("soiree", OccupationActuelle);
             this.camera = camera;
             this.monture = monture;
             this.profil = profil;
@@ -87,18 +103,19 @@ namespace ModeDebutant.Soiree {
             Action2Command = new CommandeSimple(() => Appuyer(action2));
             LienNinaCommand = new CommandeSimple(() => actionLien?.Invoke());
             PasserCommand = new CommandeSimple(Passer);
-            ChangerLangueCommand = new CommandeSimple(ChangerLangue);
             ChoisirEtapeCommand = new CommandeParametre(ChoisirEtape);
             SuivreCommand = new CommandeSimple(() => { etapeChoisie = 0; Rafraichir(); });
-            NouvelleSoireeCommand = new CommandeSimple(() => { passees.Clear(); etapeChoisie = 0; Rafraichir(); });
-            BasculerReglagesCommand = new CommandeSimple(() => { reglagesOuverts = !reglagesOuverts; Rafraichir(); });
+            NouvelleSoireeCommand = new CommandeSimple(() => { passees.Clear(); etapeChoisie = 0; FermerVolets(); Rafraichir(); PrevenirVolet(); });
+            BasculerReglagesCommand = new CommandeSimple(() => ReglagesOuverts = !ReglagesOuverts);
             ToleranceMoinsCommand = new CommandeSimple(() => ChangerTolerance(-1));
             TolerancePlusCommand = new CommandeSimple(() => ChangerTolerance(+1));
             InitialiserMateriel();
+            InitialiserEcran();
 
             animations = SoireeLien.Animations;
             toujoursAuDessus = SoireeLien.ToujoursAuDessus;
 
+            Langue.Suivre(this);
             Rafraichir();
             minuteur = MinuteurEcran.Demarrer(Langue.T("Ma soiree"), TimeSpan.FromSeconds(1), Rafraichir);
         }
@@ -131,6 +148,8 @@ namespace ModeDebutant.Soiree {
         public string LienNinaTexte { get; private set; } = "";
         public bool LienNinaVisible => !string.IsNullOrEmpty(LienNinaTexte);
         /// <summary>Ce qui bloque, en orange (vide = rien).</summary>
+        /// <summary>Le bandeau « suivi coupé », en haut de toutes les étapes (vide = pas de bandeau).</summary>
+        public string SuiviAlerte { get; private set; } = "";
         public string HeroAlerte { get; private set; } = "";
         public bool HeroAlerteVisible => !string.IsNullOrEmpty(HeroAlerte);
 
@@ -142,8 +161,12 @@ namespace ModeDebutant.Soiree {
         public bool MontrerAlignement { get; private set; }
         /// <summary>L'erreur et les vis à tourner : seulement une fois la mesure faite.</summary>
         public bool MontrerConsignes { get; private set; }
+        /// <summary>L'erreur est passée sous la précision visée : il n'y a plus de vis à tourner.</summary>
+        public bool AlignementReussi { get; private set; }
         /// <summary>Étape 4 : chercher une cible, la choisir, pointer.</summary>
         public bool MontrerCible { get; private set; }
+        /// <summary>Étape 4, pendant que le télescope cherche la cible.</summary>
+        public bool MontrerPointage { get; private set; }
         /// <summary>Étape 5, avant de lancer : nombre de photos et temps de pose.</summary>
         public bool MontrerReglagesSerie { get; private set; }
         public bool MontrerSerie { get; private set; }
@@ -157,7 +180,7 @@ namespace ModeDebutant.Soiree {
         public Brush CouleurMessageCible { get; private set; } = Gris;
         public string DureeSerieTexte { get; private set; } = "";
 
-        // Les réglages qu'on change rarement : repliés sous un lien, à chaque étape
+        // Les réglages qu'on change rarement : dans le volet de droite, à chaque étape
         private bool reglagesOuverts;
         public string ReglagesLienTexte { get; private set; } = "";
         public bool ReglagesLienVisible => !string.IsNullOrEmpty(ReglagesLienTexte);
@@ -180,6 +203,9 @@ namespace ModeDebutant.Soiree {
         public bool SerieTravaille { get; private set; }
         public string CompteurTexte { get; private set; } = "";
         public string CompteurLegende { get; private set; } = "";
+        /// <summary>Mise au point et guidage : ce qui se passe, s'il y a quelque chose à dire.</summary>
+        public string MaterielTexte { get; private set; } = "";
+        public bool MaterielVisible { get; private set; }
 
         public string HeureTexte { get; private set; } = "";
         public string DateTexte { get; private set; } = "";
@@ -203,7 +229,6 @@ namespace ModeDebutant.Soiree {
         public string PretTitre { get; private set; } = "";
         public string MontureResume { get; private set; } = "";
         public ObservableCollection<LigneEtat> Soucis { get; } = new ObservableCollection<LigneEtat>();
-        private string cleSoucis = "";
 
         public ICommand Action1Command { get; }
         public ICommand Action2Command { get; }
@@ -230,25 +255,6 @@ namespace ModeDebutant.Soiree {
         }
         private bool toujoursAuDessus;
 
-        // ---- La langue : le bouton montre celle vers laquelle on peut passer ----
-
-        public ICommand ChangerLangueCommand { get; }
-
-        public string LangueBoutonTexte =>
-            Langue.AnglaisAuProchainDemarrage == Langue.EnAnglais
-                ? (Langue.EnAnglais ? "Français" : "English")
-                : (Langue.EnAnglais ? "✓ Français — redémarrez N.I.N.A." : "✓ English — restart N.I.N.A.");
-
-        /// <summary>
-        /// Retient l'autre langue pour le prochain démarrage (un second clic
-        /// annule). Elle ne peut pas changer en cours de route : les textes
-        /// des écrans sont posés une fois pour toutes à leur fabrication.
-        /// </summary>
-        private void ChangerLangue() {
-            Langue.AnglaisAuProchainDemarrage = !Langue.AnglaisAuProchainDemarrage;
-            RaisePropertyChanged(nameof(LangueBoutonTexte));
-        }
-
         public bool OuvrirAuDemarrage {
             get => SoireeLien.OuvrirAuDemarrage;
             set { SoireeLien.OuvrirAuDemarrage = value; RaisePropertyChanged(); }
@@ -273,7 +279,7 @@ namespace ModeDebutant.Soiree {
 
         /// <summary>« Ce soir » = dans les 14 dernières heures.</summary>
         private static bool CeSoir(DateTime? instant) {
-            return instant.HasValue && (DateTime.Now - instant.Value).TotalHours < 14;
+            return instant.HasValue && CalculsNuit.MinutesEntre(instant.Value, DateTime.Now) < 14 * 60;
         }
 
         private void RafraichirEtapes() {
@@ -282,18 +288,22 @@ namespace ModeDebutant.Soiree {
             var al = Alignement;
             var seq = Sequenceur;
 
-            bool serie = seq.EnCours && !seq.DarksEnCours;
+            bool serie = seq.EnCours && !seq.DarksEnCours && !seq.FlatsEnCours;
             bool darks = seq.EnCours && seq.DarksEnCours;
+            bool flats = seq.EnCours && seq.FlatsEnCours;
 
             // Un pointage vient-il de se terminer ? S'il a réussi (message
             // qui commence par ✅), on retient sur QUELLE cible.
             if (seq.PointageEnCours) { pointageVu = true; }
             else if (pointageVu) {
                 pointageVu = false;
-                ciblePointee = (seq.MessageCible ?? "").StartsWith("\u2705") ? seq.CibleChoisie : null;
+                bool juste = (seq.MessageCible ?? "").StartsWith("\u2705");
+                ciblePointee = juste ? seq.CibleChoisie : null;
+                pointageRate = juste ? "" : seq.MessageCible ?? "";
             }
             var cible = seq.CibleChoisie;
             if (cible == null) { cibleValidee = null; ciblePointee = null; }
+            SuivreCourseCible(cible);
 
             // Ce qui est FAIT, d'après l'état réel
             var fait = new bool[8];
@@ -306,14 +316,14 @@ namespace ModeDebutant.Soiree {
             // lancée avec une cible vaut confirmation.
             if (cible != null && !seq.EnPreparation) { cibleValidee = cible; }
             fait[4] = cible != null && ReferenceEquals(cible, cibleValidee);
-            fait[5] = darks || seq.EnAttenteDarks || seq.EstTerminee;
+            fait[5] = darks || flats || seq.EnAttenteDarks || seq.EnAttenteFlats || seq.EstTerminee;
             fait[6] = seq.EstTerminee;
 
             // L'étape du moment. Une série qui tourne a toujours raison :
             // inutile de réclamer une mise au point pendant les photos.
             int moment;
             if (seq.EstTerminee) { moment = 7; }
-            else if (darks || seq.EnAttenteDarks) { moment = 6; }
+            else if (darks || flats || seq.EnAttenteDarks || seq.EnAttenteFlats) { moment = 6; }
             else if (serie) { moment = 5; }
             else {
                 moment = 5;
@@ -329,7 +339,7 @@ namespace ModeDebutant.Soiree {
             int affichee = etapeChoisie != 0 ? etapeChoisie : Math.Min(moment, 6);
             bool suivi = etapeChoisie == 0 || etapeChoisie == Math.Min(moment, 6);
 
-            // ---- La liste de gauche ----
+            // ---- Les étapes, en haut ----
             var details = new string[8];
             details[1] = fait[1] ? Langue.T("caméra et monture connectées")
                 : cam.Connected ? Langue.T("il manque la monture")
@@ -349,7 +359,9 @@ namespace ModeDebutant.Soiree {
                 : fait[5] ? Langue.T("photos terminées")
                 : seq.NbPhotosTexte + Langue.T(" photos de ") + seq.PoseSecondesTexte + Langue.T(" s prévues");
             details[6] = darks ? seq.PhotosFaites + " / " + seq.NbPhotosTotal + Langue.T(" darks")
+                : flats ? seq.PhotosFaites + " / " + seq.NbPhotosTotal + Langue.T(" flats")
                 : seq.EnAttenteDarks ? Langue.T("couvrez le télescope")
+                : seq.EnAttenteFlats ? Langue.T("mettez la lumière en place")
                 : fait[6] ? Langue.T("soirée terminée") : Langue.T("en fin de soirée");
 
             foreach (var etape in Etapes) {
@@ -367,11 +379,10 @@ namespace ModeDebutant.Soiree {
             RafraichirMateriel(cam, mont, affichee);
 
             // ---- Les réglages repliés de l'étape (seulement tant qu'on peut encore les changer) ----
-            string lienReglages = affichee == 3 && al.EnAttente ? Langue.T("Options de l'alignement (monture GoTo, précision visée)")
-                : affichee == 4 && seq.EnPreparation ? Langue.T("Ma fenêtre de ciel (si vous ne voyez qu'un morceau du ciel)")
-                : affichee == 5 && seq.EnPreparation ? Langue.T("Plus de réglages (gain, darks, dithering, fin de série)") : "";
+            string lienReglages = affichee == 3 && al.EnAttente ? Langue.T("Options de l'alignement")
+                : affichee == 4 && seq.EnPreparation ? Langue.T("Ma fenêtre de ciel")
+                : affichee == 5 && seq.EnPreparation ? Langue.T("Plus de réglages") : "";
             if (lienReglages == "") { reglagesOuverts = false; }
-            else { lienReglages = (reglagesOuverts ? "▾  " : "▸  ") + lienReglages; }
             if (ReglagesLienTexte != lienReglages) { ReglagesLienTexte = lienReglages; RaisePropertyChanged(nameof(ReglagesLienTexte)); RaisePropertyChanged(nameof(ReglagesLienVisible)); }
             Poser(nameof(MontrerOptionsAlignement), MontrerOptionsAlignement, reglagesOuverts && affichee == 3, v => MontrerOptionsAlignement = v);
             Poser(nameof(MontrerFenetreCiel), MontrerFenetreCiel, reglagesOuverts && affichee == 4, v => MontrerFenetreCiel = v);
@@ -382,48 +393,65 @@ namespace ModeDebutant.Soiree {
 
             // ---- « Tout est prêt ? » : le tableau de bord du séquenceur, sans
             // les lignes vertes (ici on ne garde que ce qui reste à régler) ----
-            Poser(nameof(PretTitre), PretTitre, SansPicto(seq.TableauBordTitre), v => PretTitre = v);
+            // Pendant la série, « Prêt à lancer » n'a plus de sens
+            Poser(nameof(PretTitre), PretTitre, seq.EnCours ? Langue.T("La série tourne") : SansPicto(seq.TableauBordTitre), v => PretTitre = v);
             string etatMonture = SansPicto(al.MontureEtatTexte);
             Poser(nameof(MontureResume), MontureResume, mont.Connected && etatMonture != "" ? Langue.T("Monture : ") + etatMonture : "", v => MontureResume = v);
             // \u00ab \u2705 \u00bb = tout va bien, \u00ab \u00b7 \u00bb = sans objet : on ne garde que le reste
-            var soucis = seq.EtatsMateriel.Where(l => !l.Texte.StartsWith("\u2705") && !l.Texte.StartsWith("\u00b7")).ToList();
-            string cle = string.Join("|", soucis.Select(l => l.Texte));
-            if (cle != cleSoucis) {
-                cleSoucis = cle;
+            int garde = 0;
+            bool pareil = true;
+            foreach (var ligne in seq.EtatsMateriel) {
+                if (ligne.Texte.StartsWith("\u2705", StringComparison.Ordinal) || ligne.Texte.StartsWith("\u00b7", StringComparison.Ordinal)) { continue; }
+                if (garde >= Soucis.Count || Soucis[garde].Texte != ligne.Texte) { pareil = false; break; }
+                garde++;
+            }
+            // On ne refait la liste que si elle a changé (presque jamais, d'une seconde à l'autre)
+            if (!pareil || garde != Soucis.Count) {
                 Soucis.Clear();
-                foreach (var ligne in soucis) { Soucis.Add(ligne); }
+                foreach (var ligne in seq.EtatsMateriel.Where(l => !l.Texte.StartsWith("\u2705") && !l.Texte.StartsWith("\u00b7"))) { Soucis.Add(ligne); }
             }
 
             // ---- La série ----
             double part = seq.NbPhotosTotal > 0 ? Math.Min(1.0, (double)seq.PhotosFaites / seq.NbPhotosTotal) : 0;
             Poser(nameof(Progression), Progression, seq.EnCours ? part : 0, v => Progression = v);
             Poser(nameof(SerieTravaille), SerieTravaille, seq.EnCours, v => SerieTravaille = v);
-            Poser(nameof(CompteurTexte), CompteurTexte, seq.PhotosFaites + " / " + seq.NbPhotosTotal, v => CompteurTexte = v);
-            Poser(nameof(CompteurLegende), CompteurLegende, darks ? Langue.T("darks pris") : Langue.T("photos prises"), v => CompteurLegende = v);
+            Poser(nameof(CompteurTexte), CompteurTexte, seq.CompteurTexte, v => CompteurTexte = v);
+            Poser(nameof(CompteurLegende), CompteurLegende, darks ? Langue.T("darks pris") : flats ? Langue.T("flats pris") : Langue.T("photos prises"), v => CompteurLegende = v);
+
+            string materiel = seq.EnCours ? Nettoyer(seq.MessageMateriel) : "";
+            Poser(nameof(MaterielVisible), MaterielVisible, materiel != "", v => MaterielVisible = v);
+            Poser(nameof(MaterielTexte), MaterielTexte, materiel, v => MaterielTexte = v);
 
             // ---- Les textes des panneaux, sans leurs émojis ----
             Poser(nameof(ReglageInfo), ReglageInfo, Nettoyer(al.ReglageInfoTexte), v => ReglageInfo = v);
             Poser(nameof(FraicheurAlignement), FraicheurAlignement, Nettoyer(al.FraicheurTexte), v => FraicheurAlignement = v);
             Poser(nameof(EtoilesAlignement), EtoilesAlignement, Nettoyer(al.NbEtoilesTexte), v => EtoilesAlignement = v);
             string message = seq.MessageCible ?? "";
-            Poser(nameof(MessageCibleTexte), MessageCibleTexte, Nettoyer(message), v => MessageCibleTexte = v);
+            // Un pointage raté s'explique au-dessus du bouton « Pointer », pas près de la recherche (voir ConstruireHero)
+            Poser(nameof(MessageCibleTexte), MessageCibleTexte, message == pointageRate || message == Langue.T("Cliquez sur un objet dans la liste, puis sur « Pointer le télescope ».") ? "" : Nettoyer(message), v => MessageCibleTexte = v);
             Poser(nameof(CouleurMessageCible), CouleurMessageCible,
                 message.StartsWith("\u2705") ? Vert : (message.StartsWith("\u274c") || message.StartsWith("\u26a0")) ? Orange : Gris,
                 v => CouleurMessageCible = v);
             Poser(nameof(DureeSerieTexte), DureeSerieTexte, seq.DureeEstimeeTexte ?? "", v => DureeSerieTexte = v);
 
             // ---- Le centre ----
+            // Les deux coches du panneau, ou son bouton qui passe au vert : la précision visée est atteinte
+            Poser(nameof(AlignementReussi), AlignementReussi, al.EnAjustement
+                && ((al.FlecheAzimut == "✓" && al.FlecheAltitude == "✓") || (al.TexteBoutonTerminer ?? "").Contains(Langue.T("RÉUSSI"))), v => AlignementReussi = v);
             ConstruireHero(affichee, moment, fait, serie, darks);
+            RafraichirEcran(affichee, serie, darks);
 
             Poser(nameof(MontrerConnexion), MontrerConnexion, affichee == 1 && !ListeAppareilsVisible, v => MontrerConnexion = v);
             Poser(nameof(MontrerPoseReglage), MontrerPoseReglage, affichee == 2 && al.EnAttente, v => MontrerPoseReglage = v);
             Poser(nameof(MontrerNettete), MontrerNettete, affichee == 2 && al.EnReglage, v => MontrerNettete = v);
             Poser(nameof(MontrerAlignement), MontrerAlignement, affichee == 3 && (al.EnMesure || al.EnAjustement), v => MontrerAlignement = v);
             Poser(nameof(MontrerConsignes), MontrerConsignes, al.EnAjustement, v => MontrerConsignes = v);
-            Poser(nameof(MontrerCible), MontrerCible, affichee == 4 && seq.EnPreparation, v => MontrerCible = v);
+            Poser(nameof(MontrerCible), MontrerCible, affichee == 4 && seq.EnPreparation && !seq.PointageEnCours, v => MontrerCible = v);
+            Poser(nameof(MontrerPointage), MontrerPointage, affichee == 4 && seq.PointageEnCours, v => MontrerPointage = v);
             Poser(nameof(MontrerReglagesSerie), MontrerReglagesSerie, affichee == 5 && seq.EnPreparation, v => MontrerReglagesSerie = v);
-            Poser(nameof(MontrerSerie), MontrerSerie, (affichee == 5 && serie) || (affichee == 6 && darks), v => MontrerSerie = v);
+            Poser(nameof(MontrerSerie), MontrerSerie, (affichee == 5 && serie) || (affichee == 6 && (darks || flats)), v => MontrerSerie = v);
             Poser(nameof(MontrerBilan), MontrerBilan, affichee == 6 && seq.EstTerminee, v => MontrerBilan = v);
+            Poser(nameof(SuiviAlerte), SuiviAlerte, TexteSuiviCoupe(), v => SuiviAlerte = v);
 
             if (SuiviAuto != suivi) { SuiviAuto = suivi; RaisePropertyChanged(nameof(SuiviAuto)); RaisePropertyChanged(nameof(RetourVisible)); }
             Poser(nameof(EtapeDuMoment), EtapeDuMoment, moment, v => EtapeDuMoment = v);
@@ -434,10 +462,12 @@ namespace ModeDebutant.Soiree {
             string resume, resumeDetail;
             Brush couleur = Turquoise;
             if (moment == 7) { resume = Langue.T("Soirée terminée"); resumeDetail = Langue.T("le bilan est prêt"); couleur = Vert; }
-            else if (serie || darks) {
+            else if (serie || darks || flats) {
                 resume = seq.ProgressionTexte;
                 resumeDetail = seq.TempsRestantTexte;
                 if (!string.IsNullOrEmpty(seq.AlerteBlocage)) { resumeDetail = Langue.T("aucune photo récente — à vérifier"); couleur = Orange; }
+                else if (SecuriteInquiete) { resumeDetail = SansPicto(seq.MessageSecurite); couleur = Orange; }
+                else if (PhotoDouteuse) { resumeDetail = Langue.T("dernière photo à vérifier"); couleur = Orange; }
             } else {
                 resume = Langue.T("Étape ") + moment + Langue.T(" sur 6");
                 resumeDetail = Etapes[moment - 1].Titre;
@@ -457,7 +487,8 @@ namespace ModeDebutant.Soiree {
         private void ConstruireHero(int n, int moment, bool[] fait, bool serie, bool darks) {
             var al = Alignement;
             var seq = Sequenceur;
-            string titre = Etapes[n - 1].Titre, texte = "", etat = "", b1 = "", b2 = "", passer = "", lien = "", alerte = "";
+            string titre = Etapes[n - 1].Titre, texte = "", etat = "", b1 = "", b2 = "", passer = "", passerLong = "", lien = "", alerte = "", icone = "Lancer", tonAlerte = "Attention";
+            bool arret = false;   // le second bouton arrête ou annule quelque chose
             Action a1 = null, a2 = null, aLien = null;
             Brush couleur = Gris;
 
@@ -474,11 +505,16 @@ namespace ModeDebutant.Soiree {
                     } else if (connexionEnCours) {
                         texte = Langue.T("N.I.N.A. interroge les deux appareils. Comptez quelques secondes pour chacun.");
                         etat = Langue.T("Connexion en cours…"); couleur = Turquoise;
+                    } else if (rechercheEnCours) {
+                        // Liste refermée avant la fin : N.I.N.A. interroge encore les
+                        // appareils, une connexion en même temps se mélangerait avec
+                        texte = Langue.T("N.I.N.A. finit de chercher les appareils branchés. Encore quelques secondes.");
+                        etat = Langue.T("Recherche en cours…"); couleur = Turquoise;
                     } else {
-                        texte = Langue.T("Branchez la caméra et la monture (câbles USB et alimentations), puis cliquez : le bouton connecte, ")
-                            + Langue.T("sans quitter cette fenêtre, les deux appareils affichés ci-dessous.");
+                        texte = Langue.T("Branchez la caméra et la monture (USB et alimentation), puis appuyez sur « Tout connecter ».");
                         etat = Langue.T("À faire maintenant"); couleur = Turquoise;
-                        b1 = CameraOk ? Langue.T("Connecter ma monture") : MontureOk ? Langue.T("Connecter ma caméra") : Langue.T("Connecter ma caméra et ma monture");
+                        b1 = CameraOk ? Langue.T("Connecter ma monture") : MontureOk ? Langue.T("Connecter ma caméra") : Langue.T("Tout connecter");
+                        icone = "Prise";
                         a1 = () => { _ = Connecter(); };
                         alerte = echecConnexion;
                     }
@@ -487,12 +523,11 @@ namespace ModeDebutant.Soiree {
                     break;
 
                 case 2:
-                    texte = Langue.T("Sans étoiles nettes, ni l'alignement ni les photos ne fonctionnent. Visez une étoile bien visible, ")
-                        + Langue.T("lancez le réglage, puis tournez doucement la bague de mise au point : le chiffre doit descendre le plus bas possible.");
+                    texte = Langue.T("Visez une étoile bien visible. À chaque photo, un chiffre dit si c'est net : plus il est petit, mieux c'est.");
                     if (al.EnReglage) {
-                        texte = Langue.T("Tournez doucement la bague de mise au point, puis attendez la photo suivante : le chiffre doit descendre le plus bas possible.");
-                        etat = Langue.T("Réglage en cours — tournez la bague entre deux photos"); couleur = Turquoise;
-                        b1 = Langue.T("J'ai fini : arrêter le réglage");
+                        texte = Langue.T("Tournez la bague un tout petit peu, puis attendez la photo suivante.");
+                        etat = Langue.T("Réglage en cours"); couleur = Turquoise;
+                        b1 = Langue.T("C'est net : j'ai fini"); icone = "Coche";
                         a1 = () => al.ArreterReglageCommand.Execute(null);
                     } else if (!al.EnAttente) {
                         etat = Langue.T("L'alignement (étape 3) est en cours : terminez-le d'abord"); couleur = Gris;
@@ -502,75 +537,87 @@ namespace ModeDebutant.Soiree {
                         // OngletIndex : le panneau de N.I.N.A. montre le même onglet, si vous y jetez un œil
                         a1 = () => { al.OngletIndex = 1; al.CommencerReglageCommand.Execute(null); };
                     }
-                    if (!fait[2] && al.EnAttente && !passees.Contains(2)) { passer = Langue.T("Les étoiles sont déjà nettes — passer cette étape"); }
+                    if (!fait[2] && al.EnAttente && !passees.Contains(2)) { passer = Langue.T("Déjà net : passer"); passerLong = Langue.T("Les étoiles sont déjà nettes — passer cette étape"); }
                     lien = Langue.T("Voir ce réglage dans le panneau de N.I.N.A.");
                     aLien = () => { al.OngletIndex = 1; SoireeLien.VersPanneau(al); };
                     alerte = Nettoyer(al.Avertissement);
                     break;
 
                 case 3:
-                    texte = Langue.T("La monture doit tourner exactement autour du même axe que la Terre : sinon les étoiles s'étirent en traits. ")
-                        + Langue.T("L'erreur est mesurée en trois photos, puis on vous dit quelle vis tourner, et dans quel sens.");
+                    texte = Langue.T("La monture doit tourner autour du même axe que la Terre, sinon les étoiles s'étirent en traits.");
                     if (al.EnMesure) {
-                        texte = Langue.T("Trois photos, à trois endroits du ciel : la monture se déplace toute seule entre chacune. Le résultat s'affiche ici.");
-                        etat = Langue.T("Mesure en cours — ne touchez à rien"); couleur = Turquoise;
+                        texte = al.MontureGoto
+                            ? Langue.T("Trois photos, à trois endroits du ciel : la monture se déplace toute seule entre chacune. Le résultat s'affiche ici.")
+                            : Langue.T("Trois photos, à trois endroits du ciel. Entre chacune, tournez la monture quand N.I.N.A. vous le demande.");
+                        etat = al.MontureGoto ? Langue.T("Mesure en cours — ne touchez à rien") : Langue.T("Mesure en cours"); couleur = Turquoise;
                         // « Annuler » : le même mot que dans les messages du panneau
                         b2 = Langue.T("Annuler l'alignement");
                         a2 = () => al.ArreterCommand.Execute(null);
+                        arret = true;
                     } else if (al.EnAjustement) {
-                        texte = Langue.T("Tournez une vis à la fois, un peu, puis attendez le chiffre suivant : l'erreur doit descendre.");
-                        etat = Langue.T("À vous : tournez les vis en suivant les flèches"); couleur = Turquoise;
-                        // Le panneau change le texte de son bouton quand TPPA confirme la réussite
-                        b1 = (al.TexteBoutonTerminer ?? "").Contains(Langue.T("RÉUSSI")) ? Langue.T("Terminer — alignement réussi") : Langue.T("J'ai fini : terminer l'alignement");
+                        texte = Langue.T("Une vis à la fois, un petit peu, puis attendez le chiffre suivant : il doit descendre.");
+                        etat = Langue.T("À vous : suivez les flèches"); couleur = Turquoise; icone = "Coche";
+                        b1 = Langue.T("M'arrêter là");
+                        if (AlignementReussi) {
+                            titre = Langue.T("C'est aligné");
+                            texte = Langue.T("Ne touchez plus aux vis.");
+                            etat = Langue.T("✓ Précision atteinte"); couleur = Vert;
+                            b1 = Langue.T("Terminer");
+                        }
                         a1 = () => al.ArreterCommand.Execute(null);
                     } else if (al.EnReglage) {
                         etat = Langue.T("La mise au point (étape 2) est en cours : terminez-la d'abord"); couleur = Gris;
                     } else {
                         if (fait[3]) { etat = Langue.T("✓ Réussi ce soir — erreur restante ") + Nombre(al.ErreurFinaleAlignement, "0") + "′"; couleur = Vert; b1 = Langue.T("Refaire l'alignement"); }
-                        else if (CeSoir(al.AlignementTermineLe)) { etat = Langue.T("⚠ Arrêté à ") + Nombre(al.ErreurFinaleAlignement, "0") + Langue.T("′ — au-dessus de la précision visée"); couleur = Orange; b1 = Langue.T("Reprendre l'alignement"); }
-                        else { etat = moment == 3 ? Langue.T("À faire maintenant — comptez 5 à 10 minutes") : Langue.T("Pas encore fait ce soir"); couleur = moment == 3 ? Turquoise : Gris; b1 = Langue.T("Démarrer l'alignement"); }
+                        else if (CeSoir(al.AlignementTermineLe)) { etat = Langue.T("⚠ Arrêté à ") + Nombre(al.ErreurFinaleAlignement, "0") + Langue.T("′ — au-dessus de la précision visée"); couleur = Orange; b1 = Langue.T("Reprendre l'alignement"); icone = "Refaire"; }
+                        else { etat = moment == 3 ? Langue.T("À faire maintenant : 5 à 10 minutes") : Langue.T("Pas encore fait ce soir"); couleur = moment == 3 ? Turquoise : Gris; b1 = Langue.T("Démarrer l'alignement"); }
                         a1 = () => { al.OngletIndex = 2; al.DemarrerCommand.Execute(null); };
                     }
-                    if (!fait[3] && al.EnAttente && !passees.Contains(3)) { passer = Langue.T("La monture n'a pas bougé depuis le dernier alignement — passer"); }
+                    if (!fait[3] && al.EnAttente && !passees.Contains(3)) { passer = Langue.T("Déjà aligné : passer"); passerLong = Langue.T("La monture n'a pas bougé depuis le dernier alignement — passer"); }
                     lien = Langue.T("Voir le panneau complet dans N.I.N.A.");
                     aLien = () => { al.OngletIndex = 2; SoireeLien.VersPanneau(al); };
-                    alerte = al.TppaAbsent
+                    string avis = al.TppaAbsent
                         ? Langue.T("Le plugin « Three Point Polar Alignment » n'est pas installé dans N.I.N.A. : l'alignement ne peut pas démarrer. Le panneau de N.I.N.A. explique comment l'installer.")
                         : Nettoyer(al.Avertissement);
+                    // Réussi : les plaintes de TPPA (qui s'arrête à ce moment-là) n'ont plus d'intérêt
+                    if (avis != "" && !AlignementReussi) { alerte = avis; tonAlerte = (al.Avertissement ?? "").StartsWith("⏳") ? "Info" : "Attention"; }
                     break;
 
                 case 4: {
                     var cible = seq.CibleChoisie;
-                    texte = Langue.T("Tapez un nom (M31, M42…) ou demandez des idées pour ce soir. ")
-                        + Langue.T("Le pointage déplace le télescope, puis vérifie par une photo qu'il vise juste.");
-                    // Une fois la liste affichée, l'explication laisse sa place aux résultats
-                    if (seq.Resultats.Count > 0) { texte = Langue.T("Cliquez sur une cible dans la liste, puis pointez le télescope dessus."); }
+                    texte = seq.Resultats.Count > 0 ? Langue.T("Choisissez dans la liste, puis pointez le télescope dessus.")
+                        : Langue.T("Tapez un nom (M31, M42…), ou laissez-vous guider : le plugin sait ce qui se voit bien ce soir.");
                     Action valider = () => { cibleValidee = Sequenceur.CibleChoisie; etapeChoisie = 0; };
                     if (!seq.EnPreparation) {
                         texte = Langue.T("La cible se choisit avant de lancer la série.");
                         etat = cible != null ? Langue.T("✓ Cible de la série : ") + cible.Nom : Langue.T("Série lancée là où pointait le télescope");
                         couleur = cible != null ? Vert : Gris;
                     } else if (seq.PointageEnCours) {
-                        etat = Langue.T("Pointage en cours — le télescope bouge"); couleur = Turquoise;
+                        // L'étape réelle, dite par le séquenceur : « Photo du ciel pour vérifier (essai 1 sur 3) »…
+                        etat = seq.EtapePointage != "" ? seq.EtapePointage : Langue.T("Pointage en cours"); couleur = Turquoise;
+                        texte = Langue.T("Le télescope se déplace, puis vérifie par une photo qu'il vise juste.");
                         b2 = Langue.T("Annuler le pointage");
                         a2 = () => seq.AnnulerPointageCommand.Execute(null);
+                        arret = true;
                     } else if (cible == null) {
                         etat = moment == 4 ? Langue.T("À faire maintenant") : Langue.T("Aucune cible choisie"); couleur = moment == 4 ? Turquoise : Gris;
+                        if (seq.Resultats.Count == 0) { b1 = Langue.T("Me proposer des cibles"); icone = "Idee"; a1 = () => seq.ProposerCiblesCommand.Execute(null); }
                     } else if (ReferenceEquals(cible, ciblePointee)) {
                         etat = Langue.T("✓ Télescope pointé sur ") + cible.Nom; couleur = Vert;
-                        if (!fait[4]) { b1 = Langue.T("Continuer vers la série"); a1 = valider; }
+                        if (!fait[4]) { b1 = Langue.T("Continuer vers la série"); icone = "VersDroite"; a1 = valider; }
                         b2 = Langue.T("Pointer à nouveau");
                         a2 = () => seq.PointerCommand.Execute(null);
                     } else {
                         etat = (fait[4] ? Langue.T("✓ Cible retenue : ") : Langue.T("Cible choisie : ")) + cible.Nom; couleur = fait[4] ? Vert : Turquoise;
-                        b1 = Langue.T("Pointer le télescope");
+                        b1 = Langue.T("Pointer le télescope"); icone = "Cible";
                         a1 = () => seq.PointerCommand.Execute(null);
                         // Sans pointage maintenant, la série centrera elle-même la cible à son départ
                         if (!fait[4]) { b2 = Langue.T("Continuer sans pointer"); a2 = valider; }
                     }
                     if (seq.EnPreparation && !seq.PointageEnCours) {
-                        if (cible != null) { passer = Langue.T("Finalement, pas de cible : photographier là où pointe déjà le télescope"); }
-                        else if (!passees.Contains(4)) { passer = Langue.T("Photographier là où pointe déjà le télescope — passer"); }
+                        if (pointageRate != "" && pointageRate == seq.MessageCible) { alerte = SansPicto(Nettoyer(pointageRate)); }
+                        if (cible != null) { passer = Langue.T("Sans cible"); passerLong = Langue.T("Finalement, pas de cible : photographier là où pointe déjà le télescope"); }
+                        else if (!passees.Contains(4)) { passer = Langue.T("Sans cible"); passerLong = Langue.T("Photographier là où pointe déjà le télescope — passer"); }
                     }
                     lien = Langue.T("Voir le panneau complet dans N.I.N.A.");
                     aLien = () => SoireeLien.VersPanneau(seq);
@@ -580,9 +627,10 @@ namespace ModeDebutant.Soiree {
                 case 5:
                     if (serie) {
                         titre = Langue.T("La série est en cours");
-                        texte = Langue.T("Tout est automatique : vous pouvez rentrer au chaud. Si quelque chose cloche, c'est écrit ici ")
-                            + Langue.T("(et sur votre téléphone si l'alerte est activée).");
-                        etat = seq.TempsRestantTexte; couleur = Turquoise;
+                        if (seq.CibleChoisie != null) { titre = seq.CibleChoisie.Nom; }
+                        (etat, couleur) = Sante();
+                        (alerte, tonAlerte) = MessageSerie();
+                        arret = true;
                         b2 = TexteArret(seq, Langue.T("Arrêter la série"));
                         a2 = () => seq.ArreterCommand.Execute(null);
                         lien = Langue.T("Ajouter des photos, voir le détail : panneau dans N.I.N.A.");
@@ -591,16 +639,24 @@ namespace ModeDebutant.Soiree {
                         etat = Langue.T("✓ Photos terminées"); couleur = Vert;
                         lien = Langue.T("Voir le panneau dans N.I.N.A.");
                     } else {
-                        texte = Langue.T("Vérifiez le nombre de photos et le temps de pose, puis lancez : la série se déroule toute seule. ")
-                            + (seq.CibleChoisie != null ? Langue.T("Cible : ") + seq.CibleChoisie.Nom + "." : Langue.T("Sans cible choisie : là où pointe déjà le télescope."));
-                        etat = moment == 5 ? Langue.T("Tout est prêt : c'est le moment") : Langue.T("Après les étapes précédentes");
+                        texte = (seq.CibleChoisie != null ? Langue.T("Cible : ") + seq.CibleChoisie.Nom + "." : Langue.T("Sans cible choisie : là où pointe déjà le télescope."))
+                            + " " + Langue.T("Une fois lancée, la série se déroule toute seule.");
+                        etat = moment == 5 ? Langue.T("C'est le moment") : Langue.T("Après les étapes précédentes");
                         couleur = moment == 5 ? Turquoise : Gris;
                         // Des avertissements attendent ? Le panneau demande un second clic pour confirmer
-                        b1 = (seq.TexteBoutonGo ?? "").Contains(Langue.T("QUAND MÊME")) ? Langue.T("Lancer quand même") : Langue.T("Lancer la série");
+                        // (la raison s'affiche juste au-dessus) ; l'autre bouton permet de faire marche arrière.
+                        b1 = Langue.T("Lancer la série");
+                        if ((seq.TexteBoutonGo ?? "").Contains(Langue.T("QUAND MÊME"))) {
+                            b1 = Langue.T("Lancer quand même");
+                            b2 = Langue.T("Pas encore");
+                            // Reposer un réglage à la même valeur suffit : le séquenceur oublie sa
+                            // demande de confirmation et revérifiera tout au prochain clic
+                            a2 = () => seq.NbPhotosTexte = seq.NbPhotosTexte;
+                        }
                         a1 = () => seq.DemarrerCommand.Execute(null);
                         // Le panneau cite son propre bouton, en capitales : ici il s'appelle autrement
                         alerte = Nettoyer(seq.Avertissement).Replace(Langue.T("LANCER QUAND MÊME"), Langue.T("Lancer quand même"));
-                        lien = Langue.T("Le reste (refroidissement, filtre, alerte sur le téléphone…) : panneau dans N.I.N.A.");
+                        lien = Langue.T("Le reste (refroidissement, filtre…) : panneau dans N.I.N.A.");
                     }
                     aLien = () => SoireeLien.VersPanneau(seq);
                     break;
@@ -608,30 +664,54 @@ namespace ModeDebutant.Soiree {
                 default:
                     if (seq.EstTerminee) {
                         titre = Langue.T("Soirée terminée");
-                        texte = Langue.T("Le bilan résume la nuit et explique comment assembler les photos. ")
-                            + Langue.T("Pour ranger : le bouton ci-dessous s'occupe de la monture et des connexions ; ensuite le bouchon, puis les alimentations.");
+                        texte = Langue.T("Le bilan résume la nuit et explique comment assembler les photos.");
+                        icone = "Bilan";
                         etat = SansPicto(seq.TitreBilan); couleur = seq.CouleurBilan ?? Vert;
                         if (seq.BilanDisponible) { b1 = Langue.T("Ouvrir le bilan de la nuit"); a1 = () => seq.OuvrirBilanCommand.Execute(null); }
                         b2 = Langue.T("Ouvrir le dossier des photos");
                         a2 = () => seq.OuvrirDossierCommand.Execute(null);
-                        passer = Langue.T("Il reste du temps ? Préparer une autre série ce soir");
+                        passer = Langue.T("Une autre série"); passerLong = Langue.T("Il reste du temps ? Préparer une autre série ce soir");
                     } else if (darks) {
                         titre = Langue.T("Les darks sont en cours");
-                        texte = Langue.T("Le télescope est couvert : la caméra enregistre son propre « bruit », que le logiciel d'assemblage ")
-                            + Langue.T("retirera de vos photos. Ne touchez à rien, c'est automatique.");
-                        etat = seq.TempsRestantTexte; couleur = Turquoise;
+                        texte = Langue.T("La caméra enregistre son propre « bruit » dans le noir : le logiciel d'assemblage le retirera de vos photos.");
+                        (etat, couleur) = Sante();
+                        (alerte, tonAlerte) = MessageSerie();
+                        arret = true;
                         b2 = TexteArret(seq, Langue.T("Arrêter les darks"));
                         a2 = () => seq.ArreterCommand.Execute(null);
+                    } else if (seq.EnCours && seq.FlatsEnCours) {
+                        titre = Langue.T("Les flats sont en cours");
+                        texte = Langue.T("La caméra photographie votre lumière bien unie : quelques essais pour trouver le bon temps de pose, puis les flats. Laissez tout en place, c'est automatique.");
+                        etat = seq.TempsRestantTexte; couleur = Turquoise;
+                        b2 = TexteArret(seq, Langue.T("Arrêter les flats"));
+                        a2 = () => seq.ArreterCommand.Execute(null);
+                    } else if (seq.EnAttenteFlats) {
+                        string consigne = seq.AttenteFlatsTexte ?? "";
+                        bool souci = consigne.StartsWith("\u26a0");
+                        if (souci) { alerte = Nettoyer(consigne); }
+                        texte = Langue.T("Les flats, des photos d'une lumière bien unie, effacent les coins sombres et les ombres de poussières. ")
+                            + (souci ? "" : Nettoyer(consigne) + " ")
+                            + Langue.T("Pas d'écran lumineux ? Une tablette toute blanche, ou un tee-shirt blanc bien tendu et éclairé de loin, fait l'affaire.");
+                        etat = Langue.T("À vous : mettez la lumière en place"); couleur = Turquoise;
+                        b1 = Langue.T("Lumière en place : lancer les flats");
+                        a1 = () => seq.LancerFlatsCommand.Execute(null);
+                        b2 = Langue.T("Continuer sans flats");
+                        a2 = () => seq.PasserFlatsCommand.Execute(null);
+                        if (seq.FlatsReportables) { passer = Langue.T("Faire les flats plus tard, après les darks"); }
                     } else if (seq.EnAttenteDarks) {
-                        texte = Langue.T("Les photos sont faites. Avant de ranger : mettez le bouchon sur le télescope, puis lancez les darks ")
-                            + Langue.T("(des photos dans le noir, avec les mêmes réglages). Ils rendent l'image finale bien plus propre.");
+                        titre = Langue.T("Mettez le bouchon");
+                        texte = Langue.T("Les photos sont faites. Il reste les darks : des photos dans le noir, qui rendent l'image finale bien plus propre.");
                         etat = Langue.T("À vous : couvrez le télescope"); couleur = Turquoise;
-                        b1 = Langue.T("Télescope couvert : lancer les darks");
+                        b1 = Langue.T("C'est couvert : lancer les darks");
                         a1 = () => seq.LancerDarksCommand.Execute(null);
                         b2 = Langue.T("Terminer sans darks");
                         a2 = () => seq.PasserDarksCommand.Execute(null);
                         // Le panneau écrit là son refus (« la caméra n'est plus connectée »)
-                        if ((seq.AttenteDarksTexte ?? "").StartsWith("\u26a0")) { alerte = Nettoyer(seq.AttenteDarksTexte); }
+                        if (seq.VerificationBouchon) {
+                            texte = Langue.T("Un instant : une courte photo d'essai vérifie que le bouchon est bien en place.");
+                            etat = Langue.T("Vérification du bouchon…"); couleur = Gris;
+                            b1 = ""; a1 = null;
+                        } else if ((seq.AttenteDarksTexte ?? "").StartsWith("\u26a0")) { alerte = Nettoyer(seq.AttenteDarksTexte); }
                     } else {
                         texte = Langue.T("Après la dernière photo : les darks (télescope couvert), puis le rangement. ")
                             + Langue.T("Cette étape s'ouvrira toute seule à la fin de la série.");
@@ -646,9 +726,6 @@ namespace ModeDebutant.Soiree {
             action2 = a2;
             actionLien = aLien;
 
-            // Réglages dépliés : l'explication leur laisse la place
-            if (reglagesOuverts) { texte = ""; }
-
             Poser(nameof(HeroNumero), HeroNumero, Langue.T("ÉTAPE ") + n + Langue.T(" SUR 6"), v => HeroNumero = v);
             Poser(nameof(HeroChiffre), HeroChiffre, n.ToString(), v => HeroChiffre = v);
             Poser(nameof(HeroTitre), HeroTitre, titre, v => HeroTitre = v);
@@ -657,10 +734,30 @@ namespace ModeDebutant.Soiree {
             Poser(nameof(CouleurHeroEtat), CouleurHeroEtat, couleur, v => CouleurHeroEtat = v);
             if (Bouton1Texte != b1) { Bouton1Texte = b1; RaisePropertyChanged(nameof(Bouton1Texte)); RaisePropertyChanged(nameof(Bouton1Visible)); }
             if (Bouton2Texte != b2) { Bouton2Texte = b2; RaisePropertyChanged(nameof(Bouton2Texte)); RaisePropertyChanged(nameof(Bouton2Visible)); }
+            Poser(nameof(Bouton1Icone), Bouton1Icone, icone, v => Bouton1Icone = v);
+            Poser(nameof(Bouton2Arret), Bouton2Arret, arret, v => Bouton2Arret = v);
+            Poser(nameof(PasserBulle), PasserBulle, passerLong, v => PasserBulle = v);
+            Poser(nameof(HeroAlerteTon), HeroAlerteTon, tonAlerte, v => HeroAlerteTon = v);
+            // Un mot sur le bouton, la phrase entière dans son info-bulle
+            Poser(nameof(LienNinaBulle), LienNinaBulle, lien, v => LienNinaBulle = v);
+            if (lien != "") { lien = Langue.T("Voir dans N.I.N.A."); }
             if (PasserTexte != passer) { PasserTexte = passer; RaisePropertyChanged(nameof(PasserTexte)); RaisePropertyChanged(nameof(PasserVisible)); }
             if (LienNinaTexte != lien) { LienNinaTexte = lien; RaisePropertyChanged(nameof(LienNinaTexte)); RaisePropertyChanged(nameof(LienNinaVisible)); }
             alerte = alerte ?? "";
             if (HeroAlerte != alerte) { HeroAlerte = alerte; RaisePropertyChanged(nameof(HeroAlerte)); RaisePropertyChanged(nameof(HeroAlerteVisible)); }
+        }
+
+        /// <summary>
+        /// Le suivi coupé gâche toutes les photos : dit à chaque étape. TPPA
+        /// l'a coupé : on explique pourquoi. Sinon (monture tout juste
+        /// connectée, coupé à la main), une phrase simple. Une fois la soirée
+        /// terminée, un suivi coupé est normal : c'est nous qui l'arrêtons.
+        /// </summary>
+        private string TexteSuiviCoupe() {
+            if (!Alignement.BoutonSuiviVisible || MontrerBilan) { return ""; }
+            return Alignement.SuiviCoupeTexte != ""
+                ? Alignement.SuiviCoupeTexte
+                : Langue.T("La monture ne suit pas le ciel. Le suivi se remettra en marche au lancement de la série, ou tout de suite avec ce bouton.");
         }
 
         /// <summary>Le bouton d'arrêt : « Arrêt en cours… » une fois cliqué (le panneau le sait).</summary>
@@ -723,6 +820,7 @@ namespace ModeDebutant.Soiree {
         // dernier pointage a réussi
         private CibleTrouvee cibleValidee, ciblePointee;
         private bool pointageVu;
+        private string pointageRate = "";   // le message du dernier pointage raté (il monte au-dessus des boutons)
 
         private bool connexionEnCours;
         private string echecConnexion = "";
@@ -740,17 +838,17 @@ namespace ModeDebutant.Soiree {
         /// de la monture ?), sa boîte s'ouvre par-dessus, comme d'habitude.
         /// </summary>
         private async Task Connecter() {
-            if (connexionEnCours) { return; }
+            if (connexionEnCours || rechercheEnCours || changementEnCours) { return; }
             connexionEnCours = true;
             echecConnexion = "";
             var rates = new List<string>();
             try {
                 // Une exception sur un appareil ne doit pas empêcher d'essayer l'autre
                 try { if (!camera.GetInfo().Connected && !await camera.Connect()) { rates.Add(Langue.T("la caméra")); } }
-                catch (Exception ex) { Logger.Error(ex); rates.Add("la caméra"); }
+                catch (Exception ex) { Logger.Error(ex); rates.Add(Langue.T("la caméra")); }
                 Rafraichir();
                 try { if (!monture.GetInfo().Connected && !await monture.Connect()) { rates.Add(Langue.T("la monture")); } }
-                catch (Exception ex) { Logger.Error(ex); rates.Add("la monture"); }
+                catch (Exception ex) { Logger.Error(ex); rates.Add(Langue.T("la monture")); }
             } finally {
                 connexionEnCours = false;
                 if (rates.Count > 0) {
@@ -768,6 +866,8 @@ namespace ModeDebutant.Soiree {
                 if (n == 4 && Sequenceur.EnPreparation) { Sequenceur.CibleChoisie = null; }
                 passees.Add(n); etapeChoisie = 0; Rafraichir();
             }
+            // Escale des flats : le même lien les remet après les darks
+            else if (n == 6 && Sequenceur.FlatsReportables) { Sequenceur.FlatsApresDarksCommand.Execute(null); Rafraichir(); }
             // Soirée terminée : le même lien sert à repartir pour une autre série
             else if (n == 6 && Sequenceur.EstTerminee) { Sequenceur.NouvelleSerieCommand.Execute(null); etapeChoisie = 0; Rafraichir(); }
         }
@@ -811,9 +911,9 @@ namespace ModeDebutant.Soiree {
         /// en arrière-plan, puis toutes les 10 minutes.
         /// </summary>
         private void RafraichirCielSiBesoin() {
-            if (cielEnCalcul || (DateTime.Now - cielCalculeLe).TotalMinutes < 10) { return; }
+            if (cielEnCalcul || (DateTime.UtcNow - cielCalculeLe).TotalMinutes < 10) { return; }
             cielEnCalcul = true;
-            cielCalculeLe = DateTime.Now;
+            cielCalculeLe = DateTime.UtcNow;
 
             var astro = profil.ActiveProfile.AstrometrySettings;
             double lat = astro.Latitude, lon = astro.Longitude, elevation = astro.Elevation;

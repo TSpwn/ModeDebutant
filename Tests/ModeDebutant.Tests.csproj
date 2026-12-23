@@ -7,12 +7,15 @@
 
        Lancer :
            dotnet test Tests
+       Pour N.I.N.A. 3.3 (il faut le SDK .NET 10) :
+           dotnet test Tests -p:Nina33=true
        (le plugin est compilé pour l'occasion, mais jamais installé
        dans N.I.N.A. : voir DeployToNina plus bas.)
        ============================================================ -->
 
   <PropertyGroup>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <!-- Même version de N.I.N.A. que le plugin : voir ..\Directory.Build.props -->
+    <TargetFramework>$(CibleDotNet)</TargetFramework>
     <UseWPF>true</UseWPF>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <IsPackable>false</IsPackable>
@@ -24,12 +27,15 @@
     <PackageReference Include="xunit" Version="2.9.2" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
     <!-- La même brique N.I.N.A. que le plugin -->
-    <PackageReference Include="NINA.Plugin" Version="3.2.0.9001" />
+    <PackageReference Include="NINA.Plugin" Version="$(VersionNinaPlugin)" />
   </ItemGroup>
 
   <ItemGroup>
     <!-- DeployToNina=false : lancer les tests ne doit JAMAIS installer le plugin dans N.I.N.A. -->
     <ProjectReference Include="..\ModeDebutant.csproj" AdditionalProperties="DeployToNina=false" />
+    <!-- Un faux Siril (siril-cli.exe), un vrai petit programme rangé à côté des tests : voir TraitementSirilTests.cs -->
+    <ProjectReference Include="FauxSiril\FauxSiril.csproj" />
+    <Compile Remove="FauxSiril\**" />
   </ItemGroup>
 
 </Project>

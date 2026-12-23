@@ -33,7 +33,7 @@ namespace ModeDebutant {
                 action();
             } catch (Exception ex) {
                 Logger.Error(ex);
-                Notification.ShowError(Langue.T("Mode Débutant : ") + ex.Message);
+                Notification.ShowError(Langue.T("Mode Débutant : ") + MessageErreur.Pour(ex));
             }
         }
     }
@@ -58,7 +58,7 @@ namespace ModeDebutant {
                 await action();
             } catch (Exception ex) {
                 Logger.Error(ex);
-                Notification.ShowError(Langue.T("Mode Débutant : ") + ex.Message);
+                Notification.ShowError(Langue.T("Mode Débutant : ") + MessageErreur.Pour(ex));
             }
         }
     }

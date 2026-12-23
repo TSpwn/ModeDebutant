@@ -6,8 +6,11 @@
        ============================================================ -->
 
   <PropertyGroup>
-    <!-- Le plugin cible .NET 8 pour Windows, comme N.I.N.A. 3.x -->
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <!-- La DLL publiée ne garde pas le chemin des dossiers du PC qui l'a compilée -->
+    <PathMap>$(MSBuildProjectDirectory)=/ModeDebutant</PathMap>
+    <!-- .NET 8 pour N.I.N.A. 3.2 (par défaut), .NET 10 pour la 3.3 :
+         voir Directory.Build.props -->
+    <TargetFramework>$(CibleDotNet)</TargetFramework>
 
     <!-- "Library" = on fabrique une DLL (brique logicielle), pas un .exe -->
     <OutputType>Library</OutputType>
@@ -29,10 +32,9 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- La brique officielle N.I.N.A. pour les plugins.
-         Version 3.2.0.9001 = EXACTEMENT la version de votre N.I.N.A.,
-         c'est la garantie de compatibilité. -->
-    <PackageReference Include="NINA.Plugin" Version="3.2.0.9001" />
+    <!-- La brique officielle N.I.N.A. pour les plugins, dans la même
+         version que le N.I.N.A. visé (voir Directory.Build.props) -->
+    <PackageReference Include="NINA.Plugin" Version="$(VersionNinaPlugin)" />
   </ItemGroup>
 
   <ItemGroup>
@@ -42,6 +44,19 @@
     <EmbeddedResource Remove="Tests\**" />
     <None Remove="Tests\**" />
     <Page Remove="Tests\**" />
+    <!-- Le banc de rendu (Outils\BancEcrans) est un programme à part, lui aussi -->
+    <Compile Remove="Outils\**" />
+    <EmbeddedResource Remove="Outils\**" />
+    <None Remove="Outils\**" />
+    <Page Remove="Outils\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- OSC Studio, la recette Python que Siril exécute, voyage DANS la DLL
+         avec sa licence : rien à copier ni à installer à côté du plugin
+         (voir Traitement\EchangeOscStudio.cs, qui la dépose). -->
+    <EmbeddedResource Include="Traitement\OscStudio\OSC_Studio.py" LogicalName="OscStudio.OSC_Studio.py" />
+    <EmbeddedResource Include="Traitement\OscStudio\LICENSE" LogicalName="OscStudio.LICENSE" />
   </ItemGroup>
 
   <!-- Après chaque compilation réussie, la DLL est copiée automatiquement
@@ -60,9 +75,13 @@
        (« ModeDebutant » des compilations, « Mode Debutant » du catalogue
        0.9.2) sont vidés de la DLL : deux copies du même plugin feraient
        échouer son chargement.
+
+       « 3.0.0 » n'est PAS la version de N.I.N.A. mais celle de son système
+       de plugins : la 3.2 et la 3.3 utilisent le même dossier. Pour
+       installer ailleurs (N.I.N.A. d'essai…) : -p:DossierPlugins=…
   -->
   <PropertyGroup>
-    <DossierPlugins>$(LOCALAPPDATA)\NINA\Plugins\3.0.0</DossierPlugins>
+    <DossierPlugins Condition="'$(DossierPlugins)' == ''">$(LOCALAPPDATA)\NINA\Plugins\3.0.0</DossierPlugins>
   </PropertyGroup>
   <Target Name="DeployToNina" AfterTargets="PostBuildEvent" Condition="'$(DeployToNina)' != 'false'">
     <Delete Files="$(DossierPlugins)\ModeDebutant\ModeDebutant.dll;$(DossierPlugins)\Mode Debutant\ModeDebutant.dll" />

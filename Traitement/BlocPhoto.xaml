@@ -1,0 +1,78 @@
+<!-- ============================================================
+     Le bloc « Obtenir ma photo » : un bouton, l'avancement, puis l'image.
+
+     Il se suffit à lui-même (styles et couleurs compris). Pour le poser
+     dans un écran, UNE ligne :
+
+       <tr:BlocPhoto xmlns:tr="clr-namespace:ModeDebutant.Traitement"
+                     DataContext="{Binding Traitement}" />
+
+     Son cerveau est TraitementNuit.cs. Deux écrans peuvent montrer le
+     même cerveau : ils affichent alors la même chose.
+     ============================================================ -->
+<UserControl x:Class="ModeDebutant.Traitement.BlocPhoto"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:md="clr-namespace:ModeDebutant">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="pack://application:,,,/ModeDebutant;component/Theme/Socle.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Border Style="{StaticResource Md.Carte}" Padding="16">
+        <StackPanel>
+            <TextBlock Style="{StaticResource Md.T.SousTitre}" Text="{md:Tr 'Votre photo de la nuit'}" />
+
+            <!-- ═══ 1. Avant : l'invitation ═══ -->
+            <TextBlock Style="{StaticResource Md.T.Petit}" Margin="0,4,0,0"
+                       Visibility="{Binding PeutObtenir, Converter={StaticResource Md.MontrerSi}}"
+                       Text="{md:Tr 'Toutes vos photos réunies en une seule, bien plus belle. Comptez quelques minutes. Les originaux ne sont jamais modifiés.'}" />
+
+            <!-- ═══ 2. Pendant ═══ -->
+            <StackPanel Margin="0,12,0,0" Visibility="{Binding EnCours, Converter={StaticResource Md.MontrerSi}}">
+                <TextBlock Style="{StaticResource Md.T.Fort}" Text="{Binding Etape}" AutomationProperties.LiveSetting="Polite" />
+                <ProgressBar Style="{StaticResource Md.Progression}" Margin="0,10,0,0" Maximum="100" Value="{Binding Pourcent, Mode=OneWay}"
+                             AutomationProperties.Name="{md:Tr 'Avancement de votre photo'}" />
+                <TextBlock Style="{StaticResource Md.T.Legende}" Margin="0,8,0,0" Text="{Binding Avancement}" />
+                <Button Style="{StaticResource Md.Bouton}" Margin="0,12,0,0" Command="{Binding AnnulerCommand}"
+                        md:Habillage.Icone="{StaticResource Md.I.Croix}" Content="{md:Tr 'Annuler'}" />
+            </StackPanel>
+
+            <!-- ═══ 3. Après : l'image, en grand ═══ -->
+            <StackPanel Visibility="{Binding ImagePrete, Converter={StaticResource Md.MontrerSi}}">
+                <md:PhotoCiel Photo="{Binding Image}" Nuit="{Binding Nuit, RelativeSource={RelativeSource AncestorType=UserControl}}" Rayon="12" MaxHeight="720" Margin="0,12,0,0"
+                       Visibility="{Binding Image, Converter={StaticResource Md.MontrerSi}}"
+                       AutomationProperties.Name="{md:Tr 'Votre photo de la nuit'}" />
+                <Button Style="{StaticResource Md.Bouton.Principal}" Margin="0,12,0,0" Command="{Binding OuvrirImageCommand}"
+                        md:Habillage.Icone="{StaticResource Md.I.Photos}" Content="{md:Tr 'Voir en plein écran'}" />
+                <Button Style="{StaticResource Md.Bouton}" Margin="0,8,0,0" Command="{Binding OuvrirDossierCommand}"
+                        md:Habillage.Icone="{StaticResource Md.I.Dossier}" Content="{md:Tr 'Ouvrir le dossier'}" />
+            </StackPanel>
+
+            <!-- ═══ Ce qu'il y a à dire (rien si le texte est vide) ═══ -->
+            <ContentControl Style="{StaticResource Md.Bandeau.Etroit}" Margin="0,12,0,0" Content="{Binding Message}" md:Ton.Cle="{Binding Ton}" />
+            <TextBlock Style="{StaticResource Md.T.Petit}" Margin="4,8,4,0" Text="{Binding Detail}"
+                       Visibility="{Binding Detail, Converter={StaticResource Md.MontrerSi}}" />
+
+            <!-- Siril manque : où le trouver, ou nous le montrer -->
+            <StackPanel Margin="0,8,0,0" Visibility="{Binding SirilManque, Converter={StaticResource Md.MontrerSi}}">
+                <Button Style="{StaticResource Md.Bouton}" Command="{Binding SiteSirilCommand}"
+                        md:Habillage.Icone="{StaticResource Md.I.Externe}" Content="{md:Tr 'Aller sur siril.org (gratuit)'}" />
+                <Button Style="{StaticResource Md.Bouton.Discret}" Margin="0,4,0,0" Command="{Binding MontrerSirilCommand}"
+                        Content="{md:Tr 'Je l’ai déjà : montrer où il est'}" />
+            </StackPanel>
+
+            <!-- LE bouton -->
+            <Button Style="{StaticResource Md.Bouton.Principal}" Margin="0,12,0,0" Command="{Binding ObtenirCommand}"
+                    Visibility="{Binding PeutObtenir, Converter={StaticResource Md.MontrerSi}}"
+                    md:Habillage.Icone="{StaticResource Md.I.Photos}" Content="{md:Tr 'Obtenir ma photo'}" />
+
+            <CheckBox Style="{StaticResource Md.LigneReglage}" Margin="-12,8,-12,-8" IsChecked="{Binding Automatique}"
+                      Content="{md:Tr 'La faire toute seule après chaque série'}"
+                      md:Habillage.Aide="{md:Tr 'Dès que la série est finie et que le matériel est au repos.'}" />
+        </StackPanel>
+    </Border>
+</UserControl>

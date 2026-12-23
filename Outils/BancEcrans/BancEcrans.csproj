@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- ============================================================
+       Banc de rendu : photographie les écrans du plugin (fenêtre
+       « Ma soirée », panneaux, options) en PNG, avec des données
+       inventées — SANS N.I.N.A. et SANS matériel. Il sert à regarder
+       chaque écran dans chaque état avant de publier.
+
+       Lancer (depuis le dossier du projet) :
+         dotnet build Outils/BancEcrans -c Release -v q
+         Outils/BancEcrans/bin/Release/net8.0-windows/BancEcrans.exe <dossier des PNG>
+       Options : voir en tête de Programme.cs.
+
+       Ce projet n'est jamais compilé avec le plugin (voir
+       ModeDebutant.csproj) et n'installe rien dans N.I.N.A.
+       ============================================================ -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <IsPackable>false</IsPackable>
+    <Nullable>disable</Nullable>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="NINA.Plugin" Version="3.2.0.9001" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\ModeDebutant.csproj" AdditionalProperties="DeployToNina=false" />
+  </ItemGroup>
+
+</Project>

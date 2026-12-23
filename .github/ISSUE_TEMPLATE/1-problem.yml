@@ -1,0 +1,27 @@
+name: "🐞 Problem / Problème"
+description: "Something went wrong / Quelque chose n'a pas marché"
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: "What happened? / Que s'est-il passé ?"
+      description: "What you did, what you saw, what you expected. / Ce que vous faisiez, ce que vous avez vu, ce que vous attendiez."
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: "Plugin and N.I.N.A. versions / Versions du plugin et de N.I.N.A."
+      placeholder: "0.9.9, N.I.N.A. 3.2"
+    validations:
+      required: true
+  - type: input
+    id: gear
+    attributes:
+      label: "Mount and camera / Monture et caméra"
+  - type: textarea
+    id: log
+    attributes:
+      label: "Log or screenshot / Journal ou capture"
+      description: "Logs are in %LOCALAPPDATA%\\NINA\\Logs. They can contain your location: read them before posting. / Les journaux peuvent contenir votre position : relisez-les avant de les publier."

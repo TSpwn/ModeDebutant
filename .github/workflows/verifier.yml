@@ -1,0 +1,62 @@
+# Contrôle automatique : à chaque changement, GitHub compile le plugin et passe
+# les tests, pour N.I.N.A. 3.2 et pour N.I.N.A. 3.3.
+# Rien n'est publié d'ici, et ce contrôle ne peut rien modifier dans le dépôt.
+name: Tests
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+# Lecture seule : c'est tout ce dont il a besoin
+permissions:
+  contents: read
+
+# Un nouvel envoi remplace le contrôle en cours sur la même branche
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: N.I.N.A. ${{ matrix.nina }}
+    runs-on: windows-latest   # WPF n'existe que sous Windows
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false        # une édition cassée ne cache pas l'autre
+      matrix:
+        include:
+          - nina: '3.2'
+            sdk: '8.0.x'
+            options: ''
+          - nina: '3.3'
+            sdk: '10.0.x'
+            options: '-p:Nina33=true'
+    env:
+      MODEDEBUTANT_SANS_NINA: '1'   # N.I.N.A. n'est pas installé ici
+      DOTNET_NOLOGO: 'true'
+      DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+    steps:
+      # Chaque action est figée par son empreinte : une version modifiée
+      # après coup ne pourrait pas s'y glisser.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: ${{ matrix.sdk }}
+
+      # DeployToNina=false : on compile, on n'installe rien
+      - name: Compiler et tester
+        run: dotnet test Tests/ModeDebutant.Tests.csproj -c Release -p:DeployToNina=false ${{ matrix.options }} --logger "trx;LogFileName=tests.trx" --results-directory resultats
+
+      - name: Garder le détail si un test échoue
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tests-nina-${{ matrix.nina }}
+          path: resultats/
+          if-no-files-found: ignore
+          retention-days: 7

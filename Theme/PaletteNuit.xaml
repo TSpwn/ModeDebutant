@@ -1,0 +1,57 @@
+<!--
+    ============================================================
+    Palette « Vision de nuit » : rouge sombre sur noir.
+
+    L'œil met 20 à 30 minutes à s'habituer au noir, et une seconde de
+    lumière blanche ou bleue suffit à tout perdre. Le rouge sombre, lui, ne
+    le dérange presque pas. Ici tout est rouge : le sens des messages passe
+    donc par leur icône et leurs mots, jamais par la couleur seule.
+    ============================================================
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:po="http://schemas.microsoft.com/winfx/2006/xaml/presentation/options">
+    <SolidColorBrush x:Key="Md.Fond" Color="#080000" po:Freeze="True" />                <!-- le fond de la page -->
+    <SolidColorBrush x:Key="Md.Fond2" Color="#0D0101" po:Freeze="True" />               <!-- les barres du haut et du bas -->
+    <SolidColorBrush x:Key="Md.Surface" Color="#150303" po:Freeze="True" />             <!-- une carte -->
+    <SolidColorBrush x:Key="Md.Surface2" Color="#210606" po:Freeze="True" />            <!-- un champ, une ligne survolée -->
+    <SolidColorBrush x:Key="Md.Surface3" Color="#320A0A" po:Freeze="True" />            <!-- appuyé, info-bulle -->
+    <SolidColorBrush x:Key="Md.Bord" Color="#3A0E0C" po:Freeze="True" />                <!-- un trait discret -->
+    <SolidColorBrush x:Key="Md.BordChamp" Color="#B83A32" po:Freeze="True" />           <!-- le contour d'un champ ou d'un interrupteur (contraste 3 au moins) -->
+    <SolidColorBrush x:Key="Md.Texte" Color="#FF5A4A" po:Freeze="True" />               <!-- le texte principal -->
+    <SolidColorBrush x:Key="Md.Texte2" Color="#F04A3C" po:Freeze="True" />              <!-- le texte d'explication -->
+    <SolidColorBrush x:Key="Md.Texte3" Color="#E8463A" po:Freeze="True" />              <!-- les légendes -->
+    <SolidColorBrush x:Key="Md.Accent" Color="#EA4333" po:Freeze="True" />              <!-- le bouton principal, l'anneau -->
+    <SolidColorBrush x:Key="Md.AccentTexte" Color="#100000" po:Freeze="True" />         <!-- le texte posé sur l'accent -->
+    <SolidColorBrush x:Key="Md.AccentVif" Color="#FF5A4A" po:Freeze="True" />           <!-- l'accent en texte ou en trait -->
+    <SolidColorBrush x:Key="Md.Info" Color="#FF5A4A" po:Freeze="True" />                <!-- ton « à vous / en cours » -->
+    <SolidColorBrush x:Key="Md.Ok" Color="#FF5A4A" po:Freeze="True" />                  <!-- ton « c'est bon » -->
+    <SolidColorBrush x:Key="Md.Attention" Color="#FF7A66" po:Freeze="True" />           <!-- ton « à surveiller » -->
+    <SolidColorBrush x:Key="Md.Danger" Color="#FF7A66" po:Freeze="True" />              <!-- ton « problème » -->
+    <SolidColorBrush x:Key="Md.Neutre" Color="#F04A3C" po:Freeze="True" />              <!-- ton « pour information » -->
+    <SolidColorBrush x:Key="Md.InfoDoux" Color="#260706" po:Freeze="True" />            <!-- fond d'un bandeau d'information -->
+    <SolidColorBrush x:Key="Md.OkDoux" Color="#210606" po:Freeze="True" />              <!-- fond d'un bandeau « c'est bon » -->
+    <SolidColorBrush x:Key="Md.AttentionDoux" Color="#330A07" po:Freeze="True" />       <!-- fond d'un bandeau d'avertissement -->
+    <SolidColorBrush x:Key="Md.DangerDoux" Color="#3A0B08" po:Freeze="True" />          <!-- fond d'un bandeau de problème -->
+    <SolidColorBrush x:Key="Md.NeutreDoux" Color="#210606" po:Freeze="True" />          <!-- fond d'un bandeau neutre -->
+    <SolidColorBrush x:Key="Md.CielJour" Color="#8E2018" po:Freeze="True" />            <!-- frise de la nuit : le jour -->
+    <SolidColorBrush x:Key="Md.CielCivil" Color="#64140F" po:Freeze="True" />           <!-- frise : le crépuscule clair -->
+    <SolidColorBrush x:Key="Md.CielNautique" Color="#400B08" po:Freeze="True" />        <!-- frise : le crépuscule sombre -->
+    <SolidColorBrush x:Key="Md.CielNuit" Color="#1C0404" po:Freeze="True" />            <!-- frise : la nuit noire -->
+    <SolidColorBrush x:Key="Md.CielNuage" Color="#B8392E" po:Freeze="True" />           <!-- frise : les nuages -->
+    <SolidColorBrush x:Key="Md.CielCurseur" Color="#FF7A66" po:Freeze="True" />         <!-- frise : maintenant -->
+    <SolidColorBrush x:Key="Md.LuneClaire" Color="#D93A2D" po:Freeze="True" />          <!-- la part éclairée de la Lune -->
+    <SolidColorBrush x:Key="Md.LuneSombre" Color="#2A0706" po:Freeze="True" />          <!-- sa part dans l'ombre -->
+    <SolidColorBrush x:Key="Md.Etoile" Color="#C03226" po:Freeze="True" />              <!-- le semis d'étoiles du fond -->
+    <SolidColorBrush x:Key="Md.Voile" Color="#B8040000" po:Freeze="True" />            <!-- ce qui assombrit la page derrière un volet ouvert -->
+
+    <!-- Le grand décor derrière la page (Theme/CielVivant.cs) et les barres posées dessus -->
+    <LinearGradientBrush x:Key="Md.Ciel" StartPoint="0,0" EndPoint="0,1" po:Freeze="True"><GradientStop Color="#080000" Offset="0" /><GradientStop Color="#080000" Offset="1" /></LinearGradientBrush> <!-- le ciel, la nuit -->
+    <LinearGradientBrush x:Key="Md.CielSoir" StartPoint="0,0" EndPoint="0,1" po:Freeze="True"><GradientStop Color="#080000" Offset="0" /><GradientStop Color="#080000" Offset="1" /></LinearGradientBrush> <!-- le ciel, au crépuscule -->
+    <SolidColorBrush x:Key="Md.Colline1" Color="#00000000" po:Freeze="True" /> <!-- la colline du fond, la nuit -->
+    <SolidColorBrush x:Key="Md.Colline2" Color="#00000000" po:Freeze="True" /> <!-- la colline de devant, la nuit -->
+    <SolidColorBrush x:Key="Md.Colline1Soir" Color="#00000000" po:Freeze="True" /> <!-- la colline du fond, au crépuscule -->
+    <SolidColorBrush x:Key="Md.Colline2Soir" Color="#00000000" po:Freeze="True" /> <!-- la colline de devant, au crépuscule -->
+    <SolidColorBrush x:Key="Md.FondBarre" Color="#0D0101" po:Freeze="True" /> <!-- le fond des barres du haut et du bas -->
+    <SolidColorBrush x:Key="Md.FondBarreBord" Color="#3A0E0C" po:Freeze="True" /> <!-- leur trait -->
+</ResourceDictionary>

@@ -1,0 +1,269 @@
+<!--
+    ============================================================
+    Palette « N.I.N.A. » : pour les panneaux et la page d'options, qui
+    vivent DANS N.I.N.A. et doivent suivre le thème choisi là-bas.
+
+    Tout est déduit de quatre couleurs du thème (fond, texte, bouton,
+    texte du bouton) par Theme/Nuancier.cs. N.I.N.A. garde les mêmes
+    brosses et change leur couleur quand on change de thème : grâce aux
+    liaisons ci-dessous, les panneaux suivent aussitôt.
+    ============================================================
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:md="clr-namespace:ModeDebutant">
+    <md:NuancierNina x:Key="Md.Nuancier" />
+    <!-- le fond de la page -->
+    <SolidColorBrush x:Key="Md.Fond">
+        <SolidColorBrush.Color>
+            <MultiBinding Converter="{StaticResource Md.Nuancier}" ConverterParameter="Fond">
+                <Binding Source="{StaticResource BackgroundBrush}" Path="Color" />
+                <Binding Source="{StaticResource PrimaryBrush}" Path="Color" />
+                <Binding Source="{StaticResource ButtonBackgroundBrush}" Path="Color" />
+                <Binding Source="{StaticResource ButtonForegroundBrush}" Path="Color" />
+            </MultiBinding>
+        </SolidColorBrush.Color>
+    </SolidColorBrush>
+    <!-- les barres du haut et du bas -->
+    <SolidColorBrush x:Key="Md.Fond2">
+        <SolidColorBrush.Color>
+            <MultiBinding Converter="{StaticResource Md.Nuancier}" ConverterParameter="Fond2">
+                <Binding Source="{StaticResource BackgroundBrush}" Path="Color" />
+                <Binding Source="{StaticResource PrimaryBrush}" Path="Color" />
+                <Binding Source="{StaticResource ButtonBackgroundBrush}" Path="Color" />
+                <Binding Source="{StaticResource ButtonForegroundBrush}" Path="Color" />
+            </MultiBinding>
+        </SolidColorBrush.Color>
+    </SolidColorBrush>
+    <!-- une carte -->
+    <SolidColorBrush x:Key="Md.Surface">
+        <SolidColorBrush.Color>
+            <MultiBinding Converter="{StaticResource Md.Nuancier}" ConverterParameter="Surface">
+                <Binding Source="{StaticResource BackgroundBrush}" Path="Color" />
+                <Binding Source="{StaticResource PrimaryBrush}" Path="Color" />
+                <Binding Source="{StaticResource ButtonBackgroundBrush}" Path="Color" />
+                <Binding Source="{StaticResource ButtonForegroundBrush}" Path="Color" />
+            </MultiBinding>
+        </SolidColorBrush.Color>
+    </SolidColorBrush>
+    <!-- un champ, une ligne survolée -->
+    <SolidColorBrush x:Key="Md.Surface2">
+        <SolidColorBrush.Color>
+            <MultiBinding Converter="{StaticResource Md.Nuancier}" ConverterParameter="Surface2">
+                <Binding Source="{StaticResource BackgroundBrush}" Path="Color" />
+                <Binding Source="{StaticResource PrimaryBrush}" Path="Color" />
+                <Binding Source="{StaticResource ButtonBackgroundBrush}" Path="Color" />
+                <Binding Source="{StaticResource ButtonForegroundBrush}" Path="Color" />
+            </MultiBinding>
+        </SolidColorBrush.Color>
+    </SolidColorBrush>
+    <!-- appuyé, info-bulle -->
+    <SolidColorBrush x:Key="Md.Surface3">
+        <SolidColorBrush.Color>
+            <MultiBinding Converter="{StaticResource Md.Nuancier}" ConverterParameter="Surface3">
+                <Binding Source="{StaticResource BackgroundBrush}" Path="Color" />
+                <Binding Source="{StaticResource PrimaryBrush}" Path="Color" />
+                <Binding Source="{StaticResource ButtonBackgroundBrush}" Path="Color" />
+                <Binding Source="{StaticResource ButtonForegroundBrush}" Path="Color" />
+            </MultiBinding>
+        </SolidColorBrush.Color>
+    </SolidColorBrush>
+    <!-- un trait discret -->
+    <SolidColorBrush x:Key="Md.Bord">
+        <SolidColorBrush.Color>
+            <MultiBinding Converter="{StaticResource Md.Nuancier}" ConverterParameter="Bord">
+                <Binding Source="{StaticResource BackgroundBrush}" Path="Color" />
+                <Binding Source="{StaticResource PrimaryBrush}" Path="Color" />
+                <Binding Source="{StaticResource ButtonBackgroundBrush}" Path="Color" />
+                <Binding Source="{StaticResource ButtonForegroundBrush}" Path="Color" />
+            </MultiBinding>
+        </SolidColorBrush.Color>
+    </SolidColorBrush>
+    <!-- le contour d'un champ ou d'un interrupteur (contraste 3 au moins) -->
+    <SolidColorBrush x:Key="Md.BordChamp">
+        <SolidColorBrush.Color>
+            <MultiBinding Converter="{StaticResource Md.Nuancier}" ConverterParameter="BordChamp">
+                <Binding Source="{StaticResource BackgroundBrush}" Path="Color" />
+                <Binding Source="{StaticResource PrimaryBrush}" Path="Color" />
+                <Binding Source="{StaticResource ButtonBackgroundBrush}" Path="Color" />
+                <Binding Source="{StaticResource ButtonForegroundBrush}" Path="Color" />
+            </MultiBinding>
+        </SolidColorBrush.Color>
+    </SolidColorBrush>
+    <!-- le texte principal -->
+    <SolidColorBrush x:Key="Md.Texte">
+        <SolidColorBrush.Color>
+            <MultiBinding Converter="{StaticResource Md.Nuancier}" ConverterParameter="Texte">
+                <Binding Source="{StaticResource BackgroundBrush}" Path="Color" />
+                <Binding Source="{StaticResource PrimaryBrush}" Path="Color" />
+                <Binding Source="{StaticResource ButtonBackgroundBrush}" Path="Color" />
+                <Binding Source="{StaticResource ButtonForegroundBrush}" Path="Color" />
+            </MultiBinding>
+        </SolidColorBrush.Color>
+    </SolidColorBrush>
+    <!-- le texte d'explication -->
+    <SolidColorBrush x:Key="Md.Texte2">
+        <SolidColorBrush.Color>
+            <MultiBinding Converter="{StaticResource Md.Nuancier}" ConverterParameter="Texte2">
+                <Binding Source="{StaticResource BackgroundBrush}" Path="Color" />
+                <Binding Source="{StaticResource PrimaryBrush}" Path="Color" />
+                <Binding Source="{StaticResource ButtonBackgroundBrush}" Path="Color" />
+                <Binding Source="{StaticResource ButtonForegroundBrush}" Path="Color" />
+            </MultiBinding>
+        </SolidColorBrush.Color>
+    </SolidColorBrush>
+    <!-- les légendes -->
+    <SolidColorBrush x:Key="Md.Texte3">
+        <SolidColorBrush.Color>
+            <MultiBinding Converter="{StaticResource Md.Nuancier}" ConverterParameter="Texte3">
+                <Binding Source="{StaticResource BackgroundBrush}" Path="Color" />
+                <Binding Source="{StaticResource PrimaryBrush}" Path="Color" />
+                <Binding Source="{StaticResource ButtonBackgroundBrush}" Path="Color" />
+                <Binding Source="{StaticResource ButtonForegroundBrush}" Path="Color" />
+            </MultiBinding>
+        </SolidColorBrush.Color>
+    </SolidColorBrush>
+    <!-- le bouton principal, l'anneau -->
+    <SolidColorBrush x:Key="Md.Accent">
+        <SolidColorBrush.Color>
+            <MultiBinding Converter="{StaticResource Md.Nuancier}" ConverterParameter="Accent">
+                <Binding Source="{StaticResource BackgroundBrush}" Path="Color" />
+                <Binding Source="{StaticResource PrimaryBrush}" Path="Color" />
+                <Binding Source="{StaticResource ButtonBackgroundBrush}" Path="Color" />
+                <Binding Source="{StaticResource ButtonForegroundBrush}" Path="Color" />
+            </MultiBinding>
+        </SolidColorBrush.Color>
+    </SolidColorBrush>
+    <!-- le texte posé sur l'accent -->
+    <SolidColorBrush x:Key="Md.AccentTexte">
+        <SolidColorBrush.Color>
+            <MultiBinding Converter="{StaticResource Md.Nuancier}" ConverterParameter="AccentTexte">
+                <Binding Source="{StaticResource BackgroundBrush}" Path="Color" />
+                <Binding Source="{StaticResource PrimaryBrush}" Path="Color" />
+                <Binding Source="{StaticResource ButtonBackgroundBrush}" Path="Color" />
+                <Binding Source="{StaticResource ButtonForegroundBrush}" Path="Color" />
+            </MultiBinding>
+        </SolidColorBrush.Color>
+    </SolidColorBrush>
+    <!-- l'accent en texte ou en trait -->
+    <SolidColorBrush x:Key="Md.AccentVif">
+        <SolidColorBrush.Color>
+            <MultiBinding Converter="{StaticResource Md.Nuancier}" ConverterParameter="AccentVif">
+                <Binding Source="{StaticResource BackgroundBrush}" Path="Color" />
+                <Binding Source="{StaticResource PrimaryBrush}" Path="Color" />
+                <Binding Source="{StaticResource ButtonBackgroundBrush}" Path="Color" />
+                <Binding Source="{StaticResource ButtonForegroundBrush}" Path="Color" />
+            </MultiBinding>
+        </SolidColorBrush.Color>
+    </SolidColorBrush>
+    <!-- ton « à vous / en cours » -->
+    <SolidColorBrush x:Key="Md.Info">
+        <SolidColorBrush.Color>
+            <MultiBinding Converter="{StaticResource Md.Nuancier}" ConverterParameter="Info">
+                <Binding Source="{StaticResource BackgroundBrush}" Path="Color" />
+                <Binding Source="{StaticResource PrimaryBrush}" Path="Color" />
+                <Binding Source="{StaticResource ButtonBackgroundBrush}" Path="Color" />
+                <Binding Source="{StaticResource ButtonForegroundBrush}" Path="Color" />
+            </MultiBinding>
+        </SolidColorBrush.Color>
+    </SolidColorBrush>
+    <!-- ton « c'est bon » -->
+    <SolidColorBrush x:Key="Md.Ok">
+        <SolidColorBrush.Color>
+            <MultiBinding Converter="{StaticResource Md.Nuancier}" ConverterParameter="Ok">
+                <Binding Source="{StaticResource BackgroundBrush}" Path="Color" />
+                <Binding Source="{StaticResource PrimaryBrush}" Path="Color" />
+                <Binding Source="{StaticResource ButtonBackgroundBrush}" Path="Color" />
+                <Binding Source="{StaticResource ButtonForegroundBrush}" Path="Color" />
+            </MultiBinding>
+        </SolidColorBrush.Color>
+    </SolidColorBrush>
+    <!-- ton « à surveiller » -->
+    <SolidColorBrush x:Key="Md.Attention">
+        <SolidColorBrush.Color>
+            <MultiBinding Converter="{StaticResource Md.Nuancier}" ConverterParameter="Attention">
+                <Binding Source="{StaticResource BackgroundBrush}" Path="Color" />
+                <Binding Source="{StaticResource PrimaryBrush}" Path="Color" />
+                <Binding Source="{StaticResource ButtonBackgroundBrush}" Path="Color" />
+                <Binding Source="{StaticResource ButtonForegroundBrush}" Path="Color" />
+            </MultiBinding>
+        </SolidColorBrush.Color>
+    </SolidColorBrush>
+    <!-- ton « problème » -->
+    <SolidColorBrush x:Key="Md.Danger">
+        <SolidColorBrush.Color>
+            <MultiBinding Converter="{StaticResource Md.Nuancier}" ConverterParameter="Danger">
+                <Binding Source="{StaticResource BackgroundBrush}" Path="Color" />
+                <Binding Source="{StaticResource PrimaryBrush}" Path="Color" />
+                <Binding Source="{StaticResource ButtonBackgroundBrush}" Path="Color" />
+                <Binding Source="{StaticResource ButtonForegroundBrush}" Path="Color" />
+            </MultiBinding>
+        </SolidColorBrush.Color>
+    </SolidColorBrush>
+    <!-- ton « pour information » -->
+    <SolidColorBrush x:Key="Md.Neutre">
+        <SolidColorBrush.Color>
+            <MultiBinding Converter="{StaticResource Md.Nuancier}" ConverterParameter="Neutre">
+                <Binding Source="{StaticResource BackgroundBrush}" Path="Color" />
+                <Binding Source="{StaticResource PrimaryBrush}" Path="Color" />
+                <Binding Source="{StaticResource ButtonBackgroundBrush}" Path="Color" />
+                <Binding Source="{StaticResource ButtonForegroundBrush}" Path="Color" />
+            </MultiBinding>
+        </SolidColorBrush.Color>
+    </SolidColorBrush>
+    <!-- fond d'un bandeau d'information -->
+    <SolidColorBrush x:Key="Md.InfoDoux">
+        <SolidColorBrush.Color>
+            <MultiBinding Converter="{StaticResource Md.Nuancier}" ConverterParameter="InfoDoux">
+                <Binding Source="{StaticResource BackgroundBrush}" Path="Color" />
+                <Binding Source="{StaticResource PrimaryBrush}" Path="Color" />
+                <Binding Source="{StaticResource ButtonBackgroundBrush}" Path="Color" />
+                <Binding Source="{StaticResource ButtonForegroundBrush}" Path="Color" />
+            </MultiBinding>
+        </SolidColorBrush.Color>
+    </SolidColorBrush>
+    <!-- fond d'un bandeau « c'est bon » -->
+    <SolidColorBrush x:Key="Md.OkDoux">
+        <SolidColorBrush.Color>
+            <MultiBinding Converter="{StaticResource Md.Nuancier}" ConverterParameter="OkDoux">
+                <Binding Source="{StaticResource BackgroundBrush}" Path="Color" />
+                <Binding Source="{StaticResource PrimaryBrush}" Path="Color" />
+                <Binding Source="{StaticResource ButtonBackgroundBrush}" Path="Color" />
+                <Binding Source="{StaticResource ButtonForegroundBrush}" Path="Color" />
+            </MultiBinding>
+        </SolidColorBrush.Color>
+    </SolidColorBrush>
+    <!-- fond d'un bandeau d'avertissement -->
+    <SolidColorBrush x:Key="Md.AttentionDoux">
+        <SolidColorBrush.Color>
+            <MultiBinding Converter="{StaticResource Md.Nuancier}" ConverterParameter="AttentionDoux">
+                <Binding Source="{StaticResource BackgroundBrush}" Path="Color" />
+                <Binding Source="{StaticResource PrimaryBrush}" Path="Color" />
+                <Binding Source="{StaticResource ButtonBackgroundBrush}" Path="Color" />
+                <Binding Source="{StaticResource ButtonForegroundBrush}" Path="Color" />
+            </MultiBinding>
+        </SolidColorBrush.Color>
+    </SolidColorBrush>
+    <!-- fond d'un bandeau de problème -->
+    <SolidColorBrush x:Key="Md.DangerDoux">
+        <SolidColorBrush.Color>
+            <MultiBinding Converter="{StaticResource Md.Nuancier}" ConverterParameter="DangerDoux">
+                <Binding Source="{StaticResource BackgroundBrush}" Path="Color" />
+                <Binding Source="{StaticResource PrimaryBrush}" Path="Color" />
+                <Binding Source="{StaticResource ButtonBackgroundBrush}" Path="Color" />
+                <Binding Source="{StaticResource ButtonForegroundBrush}" Path="Color" />
+            </MultiBinding>
+        </SolidColorBrush.Color>
+    </SolidColorBrush>
+    <!-- fond d'un bandeau neutre -->
+    <SolidColorBrush x:Key="Md.NeutreDoux">
+        <SolidColorBrush.Color>
+            <MultiBinding Converter="{StaticResource Md.Nuancier}" ConverterParameter="NeutreDoux">
+                <Binding Source="{StaticResource BackgroundBrush}" Path="Color" />
+                <Binding Source="{StaticResource PrimaryBrush}" Path="Color" />
+                <Binding Source="{StaticResource ButtonBackgroundBrush}" Path="Color" />
+                <Binding Source="{StaticResource ButtonForegroundBrush}" Path="Color" />
+            </MultiBinding>
+        </SolidColorBrush.Color>
+    </SolidColorBrush>
+</ResourceDictionary>

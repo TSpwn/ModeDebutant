@@ -8,3 +8,7 @@ CLAUDE.md
 .claudeignore
 docs/
 Outils/logo/*.png
+
+# Les captures « avant » du banc de rendu (21 Mo) et ses essais
+Outils/BancEcrans/captures/avant/
+Outils/BancEcrans/captures/essais/

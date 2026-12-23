@@ -17,50 +17,37 @@
     <!-- Petit outil de conversion : vrai/faux -> visible/caché -->
     <BooleanToVisibilityConverter x:Key="BoolVersVisibilite" />
 
-    <!-- Un texte qui ne prend aucune place quand il est vide (alertes,
-         conseils calculés). La valeur par défaut de Visibility est posée
-         par le style, pas en attribut : sinon le trigger ne s'appliquerait pas. -->
-    <Style x:Key="ModeDebutant.Alignement.TexteSiPresent" TargetType="TextBlock">
-        <Setter Property="TextWrapping" Value="Wrap" />
-        <Style.Triggers>
-            <Trigger Property="Text" Value="">
-                <Setter Property="Visibility" Value="Collapsed" />
-            </Trigger>
-        </Style.Triggers>
-    </Style>
-
     <DataTemplate x:Key="ModeDebutant.AlignementPolaire.AlignementPolaireDockableVM_Dockable">
-        <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <Border Background="{DynamicResource Md.Fond}">
+        <!-- Les couleurs du thème de N.I.N.A. et les styles communs aux panneaux : voir Theme/Panneau.xaml -->
+        <Border.Resources>
+            <ResourceDictionary Source="pack://application:,,,/ModeDebutant;component/Theme/Panneau.xaml" />
+        </Border.Resources>
+        <ScrollViewer Style="{StaticResource Md.Defilement}">
             <StackPanel Margin="12" MaxWidth="980">
 
                 <!-- La fenêtre « Ma soirée » : le fil conducteur de la nuit, en grand -->
-                <Button Command="{Binding OuvrirSoireeCommand}" Height="30" Margin="0,0,0,10" FontSize="12" FontWeight="Bold"
-                        Content="{md:Tr '⭐ Ouvrir « Ma soirée » — le guide de la nuit, étape par étape'}"
+                <Button Style="{StaticResource P.Bouton}" md:Habillage.Icone="{StaticResource Md.I.Lune}" Command="{Binding OuvrirSoireeCommand}" Margin="0,0,0,10"
+                        Content="{md:Tr 'Ouvrir « Ma soirée », le guide de la nuit'}"
                         ToolTip="{md:Tr 'Une fenêtre à part qui montre où vous en êtes et quoi faire ensuite.'}" />
 
                 <!-- ── La monture en direct : position + bouge / bouge pas —
                      visible dans toutes les phases dès qu'elle est connectée ── -->
-                <Border CornerRadius="6" Padding="8,6" Margin="0,0,0,10" Background="#1A888888"
+                <Border Style="{StaticResource P.Carte}" Padding="12,9" Margin="0,0,0,10"
                         Visibility="{Binding MontureVisible, Converter={StaticResource BoolVersVisibilite}}">
                     <StackPanel>
                         <DockPanel>
-                            <TextBlock DockPanel.Dock="Right" Text="{Binding MonturePositionTexte}"
-                                       FontSize="12" Opacity="0.7" VerticalAlignment="Center" />
-                            <TextBlock Text="{md:Tr '🔭 Monture'}" FontSize="12" FontWeight="Bold" VerticalAlignment="Center" />
+                            <TextBlock Style="{StaticResource P.Note}" DockPanel.Dock="Right" Text="{Binding MonturePositionTexte}" VerticalAlignment="Center" />
+                            <TextBlock Style="{StaticResource P.Fort}" Text="{md:Tr '🔭 Monture', Net=True}" VerticalAlignment="Center" />
                         </DockPanel>
                         <!-- L'état, et à droite LE geste qui débloque (un seul
                              bouton à la fois, et seulement quand c'est à vous d'agir) -->
                         <DockPanel Margin="0,2,0,0">
-                            <Button DockPanel.Dock="Right" Command="{Binding DeparquerCommand}"
-                                    Height="26" Padding="10,0" Margin="8,0,0,0" FontSize="12" FontWeight="Bold"
-                                    VerticalAlignment="Center" Content="{md:Tr 'Déparquer'}"
+                            <Button Style="{StaticResource P.Bouton}" DockPanel.Dock="Right" Command="{Binding DeparquerCommand}" Margin="8,0,0,0" Content="{md:Tr 'Déparquer'}"
                                     Visibility="{Binding BoutonDeparquerVisible, Converter={StaticResource BoolVersVisibilite}}" />
-                            <Button DockPanel.Dock="Right" Command="{Binding RemettreSuiviCommand}"
-                                    Height="26" Padding="10,0" Margin="8,0,0,0" FontSize="12" FontWeight="Bold"
-                                    VerticalAlignment="Center" Content="{md:Tr '▶ Remettre le suivi'}"
+                            <Button Style="{StaticResource P.Bouton}" md:Habillage.Icone="{StaticResource Md.I.Lancer}" DockPanel.Dock="Right" Command="{Binding RemettreSuiviCommand}" Margin="8,0,0,0" Content="{md:Tr '▶ Remettre le suivi', Net=True}"
                                     Visibility="{Binding BoutonSuiviVisible, Converter={StaticResource BoolVersVisibilite}}" />
-                            <TextBlock Text="{Binding MontureEtatTexte}" Foreground="{Binding CouleurMonture}"
-                                       FontSize="12" FontWeight="Bold" TextWrapping="Wrap" VerticalAlignment="Center" />
+                            <TextBlock Style="{StaticResource P.Fort.SiTexte}" md:Ton.Texte="{Binding CouleurMonture}" Text="{Binding MontureEtatTexte}" VerticalAlignment="Center" />
                         </DockPanel>
                     </StackPanel>
                 </Border>
@@ -69,15 +56,10 @@
                 <StackPanel Visibility="{Binding EnAttente, Converter={StaticResource BoolVersVisibilite}}">
 
                     <!-- Avertissement : TPPA a coupé le suivi (on prévient, on ne le remet pas d’office) -->
-                    <TextBlock Text="{Binding SuiviCoupeTexte}" FontSize="13" FontWeight="Bold"
-                               Foreground="#FFB74D" TextWrapping="Wrap" Margin="0,0,0,8" />
+                    <ContentControl Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Cle="Attention" Margin="0,0,0,8" Content="{Binding SuiviCoupeTexte}" />
 
                     <!-- Avertissement si TPPA n'est pas installé -->
-                    <Border Background="#C62828" CornerRadius="6" Padding="10" Margin="0,0,0,10"
-                            Visibility="{Binding TppaAbsent, Converter={StaticResource BoolVersVisibilite}}">
-                        <TextBlock Foreground="White" TextWrapping="Wrap" FontSize="14"
-                                   Text="{md:Tr 'Le plugin « Three Point Polar Alignment » (TPPA) ne semble pas installé. Installez-le via l’onglet Plugins de N.I.N.A., puis redémarrez.'}" />
-                    </Border>
+                    <ContentControl Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Cle="Danger" Margin="0,0,0,10" Content="{md:Tr 'Le plugin « Three Point Polar Alignment » (TPPA) ne semble pas installé. Installez-le via l’onglet Plugins de N.I.N.A., puis redémarrez.'}" Visibility="{Binding TppaAbsent, Converter={StaticResource BoolVersVisibilite}}" />
 
                     <!-- Les réglages sont répartis en onglets : on ne voit que
                          ce qui concerne l'étape en cours. Chaque onglet porte son
@@ -88,322 +70,274 @@
                          Pas de défilement propre aux onglets : c'est le panneau
                          entier qui défile (un défilement dans un défilement
                          avale la molette de la souris). -->
-                    <TabControl Margin="0,10,0,0" Background="Transparent" BorderThickness="0"
+                    <TabControl Style="{StaticResource Md.Onglets}" Margin="0,10,0,0" Background="Transparent" BorderThickness="0"
                                 SelectedIndex="{Binding OngletIndex, Mode=TwoWay}">
 
-                        <TabItem Header="{md:Tr '  Préparer  '}">
-                                <StackPanel Margin="4,10,4,4">
-                    <TextBlock TextWrapping="Wrap" FontSize="14"
+                        <TabItem Style="{StaticResource Md.Onglet}" md:Habillage.Icone="{StaticResource Md.I.Reglages}" Header="{md:Tr '  Préparer  ', Net=True}">
+                                <StackPanel Margin="0,2,0,4">
+                    <TextBlock Style="{StaticResource P.Texte}"
                                Text="{md:Tr 'Prêt à aligner votre monture.&#10;&#10;1. Connectez caméra et monture&#10;2. Pointez approximativement vers le pôle&#10;3. Suivez les onglets de gauche à droite : Préparer, Mise au point, puis Aligner.'}" />
 
                     <!-- ── Carte position : tout l'alignement dépend de ce réglage
                          (hémisphère nord/sud), alors on l'affiche en clair au
                          lieu de le laisser enfoui dans Options > Général ── -->
-                    <Border Background="#22888888" CornerRadius="8" Padding="12" Margin="0,14,0,0">
+                    <Border Style="{StaticResource P.Carte}" Margin="0,14,0,0">
                         <StackPanel>
-                            <TextBlock Text="{md:Tr '📍 Votre position d’observation'}" FontSize="14" FontWeight="Bold" />
+                            <TextBlock Style="{StaticResource P.Titre}" Text="{md:Tr '📍 Votre position d’observation', Net=True}" />
 
                             <!-- Alerte si la position est restée à (0,0) -->
-                            <Border Background="#C62828" CornerRadius="6" Padding="8" Margin="0,8,0,0"
-                                    Visibility="{Binding PositionNonReglee, Converter={StaticResource BoolVersVisibilite}}">
-                                <TextBlock Foreground="White" TextWrapping="Wrap" FontSize="12" FontWeight="Bold"
-                                           Text="{md:Tr '⚠ Position non réglée (0°, 0° = en plein océan) ! Les consignes de vis seraient fausses. Réglez-la avec l’un des deux boutons ci-dessous.'}" />
-                            </Border>
+                            <ContentControl Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Cle="Danger" Margin="0,8,0,0" Content="{md:Tr '⚠ Position non réglée (0°, 0° = en plein océan) ! Les consignes de vis seraient fausses. Réglez-la avec l’un des deux boutons ci-dessous.', Net=True}" Visibility="{Binding PositionNonReglee, Converter={StaticResource BoolVersVisibilite}}" />
 
-                            <TextBlock Text="{Binding PositionTexte}" FontSize="14" FontWeight="Bold" Margin="0,8,0,0" />
-                            <TextBlock Text="{Binding VilleTexte}" FontSize="12" Opacity="0.7" Margin="0,2,0,0" TextWrapping="Wrap" />
-                            <TextBlock FontSize="11" Opacity="0.5" Margin="0,2,0,0" TextWrapping="Wrap"
+                            <TextBlock Style="{StaticResource P.Titre}" Text="{Binding PositionTexte}" Margin="0,8,0,0" />
+                            <TextBlock Style="{StaticResource P.Note.SiTexte}" Text="{Binding VilleTexte}" Margin="0,2,0,0" />
+                            <TextBlock Style="{StaticResource P.Note}" Margin="0,2,0,0"
                                        Text="{md:Tr 'C’est la position enregistrée dans N.I.N.A. : TPPA et les consignes de vis s’en servent. Vérifiez que c’est bien chez vous !'}" />
 
                             <UniformGrid Columns="2" Margin="0,10,0,0">
-                                <Button Command="{Binding OuvrirModificationPositionCommand}" Height="32"
-                                        Margin="0,0,4,0" FontSize="12" Content="{md:Tr '✏ Modifier à la main'}" />
-                                <Button Command="{Binding LocaliserParInternetCommand}" Height="32"
-                                        Margin="4,0,0,0" FontSize="12" Content="{md:Tr '🌍 Me localiser par Internet'}" />
+                                <Button Style="{StaticResource P.Bouton}" md:Habillage.Icone="{StaticResource Md.I.Reglages}" Command="{Binding OuvrirModificationPositionCommand}"
+                                        Margin="0,0,4,0" Content="{md:Tr '✏ Modifier à la main', Net=True}" />
+                                <Button Style="{StaticResource P.Bouton}" md:Habillage.Icone="{StaticResource Md.I.Lieu}" Command="{Binding LocaliserParInternetCommand}"
+                                        Margin="4,0,0,0" Content="{md:Tr '🌍 Me localiser par Internet', Net=True}" />
                             </UniformGrid>
 
                             <!-- Saisie manuelle (repliée par défaut) -->
                             <StackPanel Margin="0,10,0,0"
                                         Visibility="{Binding ModificationPositionOuverte, Converter={StaticResource BoolVersVisibilite}}">
-                                <DockPanel>
-                                    <TextBox DockPanel.Dock="Right" Width="110" Text="{Binding LatitudeSaisie, UpdateSourceTrigger=PropertyChanged}" />
-                                    <TextBlock Text="{md:Tr 'Latitude (degrés)'}" VerticalAlignment="Center" FontSize="13" />
-                                </DockPanel>
-                                <DockPanel Margin="0,6,0,0">
-                                    <TextBox DockPanel.Dock="Right" Width="110" Text="{Binding LongitudeSaisie, UpdateSourceTrigger=PropertyChanged}" />
-                                    <TextBlock Text="{md:Tr 'Longitude (degrés)'}" VerticalAlignment="Center" FontSize="13" />
-                                </DockPanel>
-                                <DockPanel Margin="0,6,0,0">
-                                    <TextBox DockPanel.Dock="Right" Width="110" Text="{Binding AltitudeSaisie, UpdateSourceTrigger=PropertyChanged}" />
-                                    <TextBlock Text="{md:Tr 'Altitude (mètres)'}" VerticalAlignment="Center" FontSize="13" />
-                                </DockPanel>
-                                <Button Command="{Binding EnregistrerPositionCommand}" Height="32" Margin="0,8,0,0"
-                                        FontSize="12" FontWeight="Bold" Content="{md:Tr '💾 Enregistrer cette position'}" />
+                                <HeaderedContentControl Style="{StaticResource P.LigneChamp}" Header="{md:Tr 'Latitude (degrés)'}">
+                                    <TextBox Style="{StaticResource P.Champ}" Width="110" Text="{Binding LatitudeSaisie, UpdateSourceTrigger=PropertyChanged}"
+                                             AutomationProperties.Name="{md:Tr 'Latitude (degrés)'}" />
+                                </HeaderedContentControl>
+                                <HeaderedContentControl Style="{StaticResource P.LigneChamp}" Header="{md:Tr 'Longitude (degrés)'}">
+                                    <TextBox Style="{StaticResource P.Champ}" Width="110" Text="{Binding LongitudeSaisie, UpdateSourceTrigger=PropertyChanged}"
+                                             AutomationProperties.Name="{md:Tr 'Longitude (degrés)'}" />
+                                </HeaderedContentControl>
+                                <HeaderedContentControl Style="{StaticResource P.LigneChamp}" Header="{md:Tr 'Altitude (mètres)'}">
+                                    <TextBox Style="{StaticResource P.Champ}" Width="110" Text="{Binding AltitudeSaisie, UpdateSourceTrigger=PropertyChanged}"
+                                             AutomationProperties.Name="{md:Tr 'Altitude (mètres)'}" />
+                                </HeaderedContentControl>
+                                <Button Style="{StaticResource P.Bouton}" md:Habillage.Icone="{StaticResource Md.I.Coche}" Command="{Binding EnregistrerPositionCommand}" Margin="0,8,0,0" Content="{md:Tr '💾 Enregistrer cette position', Net=True}" />
                             </StackPanel>
 
-                            <TextBlock Text="{Binding MessagePosition}" FontSize="11" TextWrapping="Wrap"
-                                       Margin="0,8,0,0" Opacity="0.8" />
+                            <TextBlock Style="{StaticResource P.Note.SiTexte}" Text="{Binding MessagePosition}"
+                                       Margin="0,8,0,0" />
                         </StackPanel>
                     </Border>
 
                     <!-- ── Carte matériel : focale, diamètre, pixels — la base
                          du cadrage et des suggestions du séquenceur ── -->
-                    <Border Background="#22888888" CornerRadius="8" Padding="12" Margin="0,14,0,0">
+                    <Border Style="{StaticResource P.Carte}" Margin="0,14,0,0">
                         <StackPanel>
-                            <TextBlock Text="{md:Tr '🔭 Votre matériel'}" FontSize="14" FontWeight="Bold" />
+                            <TextBlock Style="{StaticResource P.Titre}" Text="{md:Tr '🔭 Votre matériel', Net=True}" />
 
                             <!-- Alerte si la focale n'a jamais été renseignée -->
-                            <Border Background="#E6910A" CornerRadius="6" Padding="8" Margin="0,8,0,0"
-                                    Visibility="{Binding MaterielNonRegle, Converter={StaticResource BoolVersVisibilite}}">
-                                <TextBlock Foreground="White" TextWrapping="Wrap" FontSize="12" FontWeight="Bold"
-                                           Text="{md:Tr '⚠ Focale non renseignée : le cadrage et les suggestions de cibles du séquenceur ne peuvent pas tenir compte de votre champ. Cliquez sur « Modifier ».'}" />
-                            </Border>
+                            <ContentControl Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Cle="Attention" Margin="0,8,0,0" Content="{md:Tr '⚠ Focale non renseignée : le cadrage et les suggestions de cibles du séquenceur ne peuvent pas tenir compte de votre champ. Cliquez sur « Modifier ».', Net=True}" Visibility="{Binding MaterielNonRegle, Converter={StaticResource BoolVersVisibilite}}" />
 
-                            <TextBlock Text="{Binding MaterielTexte}" FontSize="14" FontWeight="Bold" Margin="0,8,0,0"
-                                       TextWrapping="Wrap" />
-                            <TextBlock Text="{Binding CadrageTexte}" FontSize="12" Opacity="0.7" Margin="0,2,0,0"
-                                       TextWrapping="Wrap" />
-                            <TextBlock FontSize="11" Opacity="0.5" Margin="0,2,0,0" TextWrapping="Wrap"
+                            <TextBlock Style="{StaticResource P.Titre}" Text="{Binding MaterielTexte}" Margin="0,8,0,0" />
+                            <TextBlock Style="{StaticResource P.Note.SiTexte}" Text="{Binding CadrageTexte}" Margin="0,2,0,0" />
+                            <TextBlock Style="{StaticResource P.Note}" Margin="0,2,0,0"
                                        Text="{md:Tr 'Ce sont les réglages du profil N.I.N.A. : ils servent au cadrage, aux suggestions de cibles et au plate-solving.'}" />
 
-                            <Button Command="{Binding OuvrirModificationMaterielCommand}" Height="32" Margin="0,10,0,0"
-                                    FontSize="12" Content="{md:Tr '✏ Modifier le matériel'}" />
+                            <Button Style="{StaticResource P.Bouton}" md:Habillage.Icone="{StaticResource Md.I.Reglages}" Command="{Binding OuvrirModificationMaterielCommand}" Margin="0,10,0,0" Content="{md:Tr '✏ Modifier le matériel', Net=True}" />
 
                             <!-- Saisie (repliée par défaut) -->
                             <StackPanel Margin="0,10,0,0"
                                         Visibility="{Binding ModificationMaterielOuverte, Converter={StaticResource BoolVersVisibilite}}">
-                                <DockPanel>
-                                    <TextBox DockPanel.Dock="Right" Width="110" Text="{Binding FocaleSaisie, UpdateSourceTrigger=PropertyChanged}" />
-                                    <TextBlock Text="{md:Tr 'Focale (mm)'}" VerticalAlignment="Center" FontSize="13" />
-                                </DockPanel>
-                                <DockPanel Margin="0,6,0,0">
-                                    <TextBox DockPanel.Dock="Right" Width="110" Text="{Binding DiametreSaisie, UpdateSourceTrigger=PropertyChanged}" />
-                                    <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="{md:Tr 'Ouverture'}" FontSize="13" />
-                                        <TextBlock Text="{md:Tr 'f/ (ex : 2,8) ou diamètre en mm (ex : 72)'}" FontSize="10" Opacity="0.6" />
-                                    </StackPanel>
-                                </DockPanel>
-                                <DockPanel Margin="0,6,0,0">
-                                    <TextBox DockPanel.Dock="Right" Width="110" Text="{Binding PixelSaisie, UpdateSourceTrigger=PropertyChanged}" />
-                                    <TextBlock Text="{md:Tr 'Pixels de la caméra (µm)'}" VerticalAlignment="Center" FontSize="13" />
-                                </DockPanel>
-                                <Button Command="{Binding EnregistrerMaterielCommand}" Height="32" Margin="0,8,0,0"
-                                        FontSize="12" FontWeight="Bold" Content="{md:Tr '💾 Enregistrer le matériel'}" />
+                                <HeaderedContentControl Style="{StaticResource P.LigneChamp}" Header="{md:Tr 'Focale (mm)'}">
+                                    <TextBox Style="{StaticResource P.Champ}" Width="110" Text="{Binding FocaleSaisie, UpdateSourceTrigger=PropertyChanged}"
+                                             AutomationProperties.Name="{md:Tr 'Focale (mm)'}" />
+                                </HeaderedContentControl>
+                                <HeaderedContentControl Style="{StaticResource P.LigneChamp}" Header="{md:Tr 'Ouverture'}"
+                                                        md:Habillage.Aide="{md:Tr 'f/ (ex : 2,8) ou diamètre en mm (ex : 72)'}">
+                                    <TextBox Style="{StaticResource P.Champ}" Width="110" Text="{Binding DiametreSaisie, UpdateSourceTrigger=PropertyChanged}"
+                                             AutomationProperties.Name="{md:Tr 'Ouverture'}" />
+                                </HeaderedContentControl>
+                                <HeaderedContentControl Style="{StaticResource P.LigneChamp}" Header="{md:Tr 'Pixels de la caméra (µm)'}">
+                                    <TextBox Style="{StaticResource P.Champ}" Width="110" Text="{Binding PixelSaisie, UpdateSourceTrigger=PropertyChanged}"
+                                             AutomationProperties.Name="{md:Tr 'Pixels de la caméra (µm)'}" />
+                                </HeaderedContentControl>
+                                <Button Style="{StaticResource P.Bouton}" md:Habillage.Icone="{StaticResource Md.I.Coche}" Command="{Binding EnregistrerMaterielCommand}" Margin="0,8,0,0" Content="{md:Tr '💾 Enregistrer le matériel', Net=True}" />
                             </StackPanel>
 
-                            <TextBlock Text="{Binding MessageMateriel}" FontSize="11" TextWrapping="Wrap"
-                                       Margin="0,8,0,0" Opacity="0.8" />
+                            <TextBlock Style="{StaticResource P.Note.SiTexte}" Text="{Binding MessageMateriel}"
+                                       Margin="0,8,0,0" />
                         </StackPanel>
                     </Border>
                                 </StackPanel>
                         </TabItem>
 
-                        <TabItem Header="{md:Tr '  Mise au point  '}">
-                                <StackPanel Margin="4,10,4,4">
+                        <TabItem Style="{StaticResource Md.Onglet}" md:Habillage.Icone="{StaticResource Md.I.Nettete}" Header="{md:Tr '  Mise au point  ', Net=True}">
+                                <StackPanel Margin="0,2,0,4">
                     <!-- ── Carte mise au point : à faire AVANT l'alignement,
                          TPPA a besoin d'étoiles nettes pour ses photos ── -->
-                    <Border Background="#22888888" CornerRadius="8" Padding="12" Margin="0,14,0,0">
+                    <Border Style="{StaticResource P.Carte}" Margin="0,14,0,0">
                         <StackPanel>
-                            <TextBlock Text="{md:Tr '🔍 La mise au point (à faire avant d’aligner)'}" FontSize="14" FontWeight="Bold" />
-                            <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap" Margin="0,2,0,8"
+                            <TextBlock Style="{StaticResource P.Titre}" Text="{md:Tr '🔍 La mise au point (à faire avant d’aligner)', Net=True}" />
+                            <TextBlock Style="{StaticResource P.Note}" Margin="0,2,0,8"
                                        Text="{md:Tr 'Des étoiles nettes sont indispensables pour que la mesure fonctionne. Visez une étoile bien visible, lancez, et laissez l’écran vous guider pendant que vous tournez la molette.'}" />
-                            <DockPanel>
-                                <TextBox DockPanel.Dock="Right" Width="70" Height="28" FontSize="13"
-                                         VerticalContentAlignment="Center" TextAlignment="Center"
-                                         Text="{Binding PoseReglageTexte, UpdateSourceTrigger=PropertyChanged}" />
-                                <TextBlock Text="{md:Tr 'Pose des photos de réglage (secondes)'}" VerticalAlignment="Center" FontSize="12" />
-                            </DockPanel>
+                            <HeaderedContentControl Style="{StaticResource P.LigneChamp}" Header="{md:Tr 'Pose des photos de réglage (secondes)'}">
+                                <TextBox Style="{StaticResource P.Champ}" Width="80" Text="{Binding PoseReglageTexte, UpdateSourceTrigger=PropertyChanged}"
+                                         AutomationProperties.Name="{md:Tr 'Pose des photos de réglage (secondes)'}" />
+                            </HeaderedContentControl>
                             <!-- Alerte (caméra non connectée…) : avant, elle n'existait
                                  que dans l'onglet « Aligner » — ce bouton, sans
                                  caméra, ne montrait rien du tout. -->
-                            <TextBlock Text="{Binding Avertissement}" Foreground="#FFB74D" FontSize="13" FontWeight="Bold"
-                                       Margin="0,10,0,0" Style="{StaticResource ModeDebutant.Alignement.TexteSiPresent}" />
-                            <Button Command="{Binding CommencerReglageCommand}" Height="36" Margin="0,10,0,0"
-                                    FontSize="13" FontWeight="Bold"
-                                    Content="{md:Tr '🔍 Commencer le réglage de la mise au point'}" />
+                            <ContentControl Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Cle="Attention" Margin="0,10,0,0" Content="{Binding Avertissement}" />
+                            <Button Style="{StaticResource P.Bouton}" md:Habillage.Icone="{StaticResource Md.I.Loupe}" Command="{Binding CommencerReglageCommand}" Margin="0,10,0,0"
+                                    Content="{md:Tr '🔍 Commencer le réglage de la mise au point', Net=True}" />
                         </StackPanel>
                     </Border>
                                 </StackPanel>
                         </TabItem>
 
-                        <TabItem Header="{md:Tr '  Aligner  '}">
-                                <StackPanel Margin="4,10,4,4">
+                        <TabItem Style="{StaticResource Md.Onglet}" md:Habillage.Icone="{StaticResource Md.I.Pole}" Header="{md:Tr '  Aligner  ', Net=True}">
+                                <StackPanel Margin="0,2,0,4">
                     <!-- Bloc des options de démarrage -->
-                    <Border Background="#22888888" CornerRadius="8" Padding="12" Margin="0,14,0,0">
+                    <Border Style="{StaticResource P.Carte}" Margin="0,14,0,0">
                         <StackPanel>
-                            <TextBlock Text="{md:Tr 'Avant de démarrer'}" FontSize="14" FontWeight="Bold" Margin="0,0,0,8" />
+                            <TextBlock Style="{StaticResource P.Titre}" Text="{md:Tr 'Avant de démarrer'}" Margin="0,0,0,8" />
 
                             <!-- Choix 1 : la monture bouge-t-elle toute seule ?
                                  (le thème N.I.N.A. affiche les cases à cocher en
                                  interrupteurs ON/OFF et masque leur texte interne :
                                  on place donc l'explication DEVANT, à gauche) -->
-                            <DockPanel>
-                                <CheckBox DockPanel.Dock="Right" IsChecked="{Binding MontureGoto}"
-                                          VerticalAlignment="Center" Margin="10,0,0,0" />
-                                <StackPanel VerticalAlignment="Center">
-                                    <TextBlock FontSize="13" FontWeight="Bold" TextWrapping="Wrap"
-                                               Text="{md:Tr 'Ma monture bouge toute seule (GoTo)'}" />
-                                    <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap"
-                                               Text="{md:Tr 'OFF = c’est vous qui tournez la monture à la main entre les photos'}" />
-                                </StackPanel>
-                            </DockPanel>
+                            <CheckBox Style="{StaticResource P.Reglage}" IsChecked="{Binding MontureGoto}"
+                                      Content="{md:Tr 'Ma monture bouge toute seule (GoTo)'}"
+                                      md:Habillage.Aide="{md:Tr 'OFF = c’est vous qui tournez la monture à la main entre les photos'}" />
 
                             <!-- Choix 2 : démarrer sur place ou laisser TPPA se positionner -->
-                            <DockPanel Margin="0,12,0,0">
-                                <CheckBox DockPanel.Dock="Right" IsChecked="{Binding DemarrerSurPlace}"
-                                          VerticalAlignment="Center" Margin="10,0,0,0" />
-                                <StackPanel VerticalAlignment="Center">
-                                    <TextBlock FontSize="13" FontWeight="Bold" TextWrapping="Wrap"
-                                               Text="{md:Tr 'Démarrer sur place'}" />
-                                    <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap"
-                                               Text="{md:Tr 'ON = mesurer là où pointe le télescope — OFF = le télescope va d’abord au point de départ'}" />
-                                </StackPanel>
-                            </DockPanel>
+                            <CheckBox Style="{StaticResource P.Reglage}" IsChecked="{Binding DemarrerSurPlace}"
+                                      Content="{md:Tr 'Démarrer sur place'}"
+                                      md:Habillage.Aide="{md:Tr 'ON = mesurer là où pointe le télescope — OFF = le télescope va d’abord au point de départ'}" />
 
                             <!-- Choix 3 : précision visée en minutes d'arc -->
-                            <TextBlock Margin="0,14,0,2" FontSize="13" TextWrapping="Wrap">
+                            <TextBlock Style="{StaticResource P.Texte}" Margin="0,14,0,2">
                                 <Run Text="{md:Tr 'Précision visée : '}" /><Run FontWeight="Bold" Text="{Binding ToleranceArcmin, StringFormat={}{0:0.0}′, Mode=OneWay}" />
                             </TextBlock>
                             <Slider Value="{Binding ToleranceArcmin}" Minimum="0.5" Maximum="30"
                                     TickFrequency="0.5" IsSnapToTickEnabled="True" />
                             <!-- Ce que ce choix donne VRAIMENT, calculé avec la focale,
                                  les pixels et la pose (vide si le matériel n'est pas renseigné) -->
-                            <TextBlock Text="{Binding ToleranceEffetTexte}" Foreground="{Binding CouleurToleranceEffet}"
-                                       FontSize="12" FontWeight="Bold" Margin="0,2,0,2"
-                                       Style="{StaticResource ModeDebutant.Alignement.TexteSiPresent}" />
-                            <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap"
+                            <TextBlock Text="{Binding ToleranceEffetTexte}" md:Ton.Texte="{Binding CouleurToleranceEffet}" Margin="0,2,0,2"
+                                       Style="{StaticResource P.Fort.SiTexte}" />
+                            <TextBlock Style="{StaticResource P.Note}"
                                        Text="{md:Tr 'Quand l’erreur passe sous ce seuil, l’alignement est considéré terminé et s’arrête tout seul. Ne visez pas plus serré que nécessaire : ce qui compte n’est pas la minute d’arc, c’est le filé en pixels sur VOS poses.'}" />
 
                             <!-- Pose de référence : sert à traduire l'erreur en pixels -->
-                            <DockPanel Margin="0,10,0,0">
-                                <TextBox DockPanel.Dock="Right" Width="70" Height="28" FontSize="13"
-                                         VerticalContentAlignment="Center" TextAlignment="Center"
-                                         Text="{Binding PoseReferenceTexte, UpdateSourceTrigger=LostFocus}" />
-                                <TextBlock VerticalAlignment="Center" FontSize="12" TextWrapping="Wrap"
-                                           Text="{md:Tr 'Pose que vous ferez cette nuit (secondes)'}" />
-                            </DockPanel>
-                            <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap" Margin="0,2,0,0"
+                            <HeaderedContentControl Style="{StaticResource P.LigneChamp}" Header="{md:Tr 'Pose que vous ferez cette nuit (secondes)'}">
+                                <TextBox Style="{StaticResource P.Champ}" Width="80" Text="{Binding PoseReferenceTexte, UpdateSourceTrigger=LostFocus}"
+                                         AutomationProperties.Name="{md:Tr 'Pose que vous ferez cette nuit (secondes)'}" />
+                            </HeaderedContentControl>
+                            <TextBlock Style="{StaticResource P.Note}" Margin="0,2,0,0"
                                        Text="{md:Tr 'Sert uniquement à calculer le filé en pixels. Tant que vous n’y touchez pas, c’est la pose réglée dans le Séquenceur simplifié qui est reprise.'}" />
 
                             <!-- Section repliée : tous les réglages, pour qui veut aller plus loin -->
-                            <Expander Margin="0,14,0,0" FontSize="13">
-                                <Expander.Header>
-                                    <TextBlock Text="{md:Tr '🔧 Tous les réglages (au besoin)'}" FontWeight="Bold" />
-                                </Expander.Header>
+                            <Expander Style="{StaticResource P.Accordeon}" Header="{md:Tr '🔧 Tous les réglages (au besoin)', Net=True}">
                                 <StackPanel Margin="0,10,0,0">
-                                    <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap" Margin="0,0,0,6"
+                                    <TextBlock Style="{StaticResource P.Note}" Margin="0,0,0,6"
                                                Text="{md:Tr 'Laissez un champ vide pour garder le réglage habituel de TPPA. Ces valeurs sont mémorisées.'}" />
 
-                                    <DockPanel Margin="0,6,0,0">
-                                        <TextBox DockPanel.Dock="Right" Width="90" Text="{Binding PoseTexte, UpdateSourceTrigger=PropertyChanged}" />
-                                        <TextBlock Text="{md:Tr 'Temps de pose (secondes)'}" VerticalAlignment="Center" />
-                                    </DockPanel>
-                                    <DockPanel Margin="0,6,0,0">
-                                        <TextBox DockPanel.Dock="Right" Width="90" Text="{Binding GainTexte, UpdateSourceTrigger=PropertyChanged}" />
-                                        <TextBlock Text="{md:Tr 'Gain de la caméra'}" VerticalAlignment="Center" />
-                                    </DockPanel>
-                                    <DockPanel Margin="0,6,0,0">
-                                        <TextBox DockPanel.Dock="Right" Width="90" Text="{Binding OffsetTexte, UpdateSourceTrigger=PropertyChanged}" />
-                                        <TextBlock Text="{md:Tr 'Offset de la caméra'}" VerticalAlignment="Center" />
-                                    </DockPanel>
-                                    <DockPanel Margin="0,6,0,0">
-                                        <TextBox DockPanel.Dock="Right" Width="90" Text="{Binding BinningTexte, UpdateSourceTrigger=PropertyChanged}" />
-                                        <TextBlock Text="{md:Tr 'Binning (1, 2, 3…)'}" VerticalAlignment="Center" />
-                                    </DockPanel>
-                                    <DockPanel Margin="0,6,0,0">
-                                        <TextBox DockPanel.Dock="Right" Width="90" Text="{Binding FiltreTexte, UpdateSourceTrigger=PropertyChanged}" />
-                                        <TextBlock Text="{md:Tr 'Filtre (nom exact)'}" VerticalAlignment="Center" />
-                                    </DockPanel>
-                                    <DockPanel Margin="0,6,0,0">
-                                        <TextBox DockPanel.Dock="Right" Width="90" Text="{Binding RayonRechercheTexte, UpdateSourceTrigger=PropertyChanged}" />
-                                        <TextBlock Text="{md:Tr 'Rayon de recherche (degrés)'}" VerticalAlignment="Center" />
-                                    </DockPanel>
-                                    <DockPanel Margin="0,6,0,0">
-                                        <TextBox DockPanel.Dock="Right" Width="90" Text="{Binding DistanceTexte, UpdateSourceTrigger=PropertyChanged}" />
-                                        <TextBlock Text="{md:Tr 'Rotation entre les photos (degrés)'}" VerticalAlignment="Center" />
-                                    </DockPanel>
-                                    <DockPanel Margin="0,6,0,0">
-                                        <TextBox DockPanel.Dock="Right" Width="90" Text="{Binding VitesseTexte, UpdateSourceTrigger=PropertyChanged}" />
-                                        <TextBlock Text="{md:Tr 'Vitesse de déplacement'}" VerticalAlignment="Center" />
-                                    </DockPanel>
+                                    <HeaderedContentControl Style="{StaticResource P.LigneChamp}" Header="{md:Tr 'Temps de pose (secondes)'}">
+                                        <TextBox Style="{StaticResource P.Champ}" Width="90" Text="{Binding PoseTexte, UpdateSourceTrigger=PropertyChanged}"
+                                                 AutomationProperties.Name="{md:Tr 'Temps de pose (secondes)'}" />
+                                    </HeaderedContentControl>
+                                    <HeaderedContentControl Style="{StaticResource P.LigneChamp}" Header="{md:Tr 'Gain de la caméra'}">
+                                        <TextBox Style="{StaticResource P.Champ}" Width="90" Text="{Binding GainTexte, UpdateSourceTrigger=PropertyChanged}"
+                                                 AutomationProperties.Name="{md:Tr 'Gain de la caméra'}" />
+                                    </HeaderedContentControl>
+                                    <HeaderedContentControl Style="{StaticResource P.LigneChamp}" Header="{md:Tr 'Offset de la caméra'}">
+                                        <TextBox Style="{StaticResource P.Champ}" Width="90" Text="{Binding OffsetTexte, UpdateSourceTrigger=PropertyChanged}"
+                                                 AutomationProperties.Name="{md:Tr 'Offset de la caméra'}" />
+                                    </HeaderedContentControl>
+                                    <HeaderedContentControl Style="{StaticResource P.LigneChamp}" Header="{md:Tr 'Binning (1, 2, 3…)'}">
+                                        <TextBox Style="{StaticResource P.Champ}" Width="90" Text="{Binding BinningTexte, UpdateSourceTrigger=PropertyChanged}"
+                                                 AutomationProperties.Name="{md:Tr 'Binning (1, 2, 3…)'}" />
+                                    </HeaderedContentControl>
+                                    <HeaderedContentControl Style="{StaticResource P.LigneChamp}" Header="{md:Tr 'Filtre (nom exact)'}">
+                                        <TextBox Style="{StaticResource P.Champ}" Width="90" Text="{Binding FiltreTexte, UpdateSourceTrigger=PropertyChanged}"
+                                                 AutomationProperties.Name="{md:Tr 'Filtre (nom exact)'}" />
+                                    </HeaderedContentControl>
+                                    <HeaderedContentControl Style="{StaticResource P.LigneChamp}" Header="{md:Tr 'Rayon de recherche (degrés)'}">
+                                        <TextBox Style="{StaticResource P.Champ}" Width="90" Text="{Binding RayonRechercheTexte, UpdateSourceTrigger=PropertyChanged}"
+                                                 AutomationProperties.Name="{md:Tr 'Rayon de recherche (degrés)'}" />
+                                    </HeaderedContentControl>
+                                    <HeaderedContentControl Style="{StaticResource P.LigneChamp}" Header="{md:Tr 'Rotation entre les photos (degrés)'}">
+                                        <TextBox Style="{StaticResource P.Champ}" Width="90" Text="{Binding DistanceTexte, UpdateSourceTrigger=PropertyChanged}"
+                                                 AutomationProperties.Name="{md:Tr 'Rotation entre les photos (degrés)'}" />
+                                    </HeaderedContentControl>
+                                    <HeaderedContentControl Style="{StaticResource P.LigneChamp}" Header="{md:Tr 'Vitesse de déplacement'}">
+                                        <TextBox Style="{StaticResource P.Champ}" Width="90" Text="{Binding VitesseTexte, UpdateSourceTrigger=PropertyChanged}"
+                                                 AutomationProperties.Name="{md:Tr 'Vitesse de déplacement'}" />
+                                    </HeaderedContentControl>
                                     <DockPanel Margin="0,6,0,0">
                                         <ComboBox DockPanel.Dock="Right" Width="130" SelectedIndex="{Binding SensDeplacementIndex}">
                                             <ComboBoxItem Content="{md:Tr 'Réglage TPPA'}" />
                                             <ComboBoxItem Content="{md:Tr 'Vers l’Est'}" />
                                             <ComboBoxItem Content="{md:Tr 'Vers l’Ouest'}" />
                                         </ComboBox>
-                                        <TextBlock Text="{md:Tr 'Sens de rotation'}" VerticalAlignment="Center" />
+                                        <TextBlock Style="{StaticResource P.Texte}" Text="{md:Tr 'Sens de rotation'}" VerticalAlignment="Center" />
                                     </DockPanel>
                                 </StackPanel>
                             </Expander>
                         </StackPanel>
                     </Border>
                                     <!-- Alerte (caméra/monture non connectée, test en cours…) -->
-                                    <TextBlock Text="{Binding Avertissement}" Foreground="#FFB74D" FontSize="13" FontWeight="Bold"
-                                               Margin="0,12,0,0" Style="{StaticResource ModeDebutant.Alignement.TexteSiPresent}" />
+                                    <ContentControl Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Cle="Attention" Margin="0,12,0,0" Content="{Binding Avertissement}" />
 
-                                    <Button Command="{Binding DemarrerCommand}" Height="64" Margin="0,16,0,0"
-                                            Background="#2E7D32" Foreground="White" FontSize="20" FontWeight="Bold"
-                                            Content="{md:Tr '▶  DÉMARRER L’ALIGNEMENT'}" />
+                                    <Button Style="{StaticResource P.Bouton.Principal}" md:Habillage.Icone="{StaticResource Md.I.Lancer}" Command="{Binding DemarrerCommand}" Margin="0,16,0,0"
+                                            Content="{md:Tr 'Démarrer l’alignement'}" />
 
                                 </StackPanel>
                         </TabItem>
 
-                        <TabItem Header="{md:Tr '  Diagnostic  '}">
-                                <StackPanel Margin="4,10,4,4">
+                        <TabItem Style="{StaticResource Md.Onglet}" md:Habillage.Icone="{StaticResource Md.I.Diagnostic}" Header="{md:Tr '  Diagnostic  ', Net=True}">
+                                <StackPanel Margin="0,2,0,4">
                     <!-- ── Test de charge : la monture tient-elle quand
                          les moteurs travaillent ? ── -->
-                    <Border Background="#22888888" CornerRadius="8" Padding="12" Margin="0,14,0,0">
+                    <Border Style="{StaticResource P.Carte}" Margin="0,14,0,0">
                         <StackPanel>
-                            <TextBlock Text="{md:Tr '🔋 Test de la monture (alimentation)'}" FontSize="14" FontWeight="Bold" />
-                            <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap" Margin="0,2,0,8"
+                            <TextBlock Style="{StaticResource P.Titre}" Text="{md:Tr '🔋 Test de la monture (alimentation)', Net=True}" />
+                            <TextBlock Style="{StaticResource P.Note}" Margin="0,2,0,8"
                                        Text="{md:Tr 'Fait travailler les deux moteurs pendant une minute et vérifie trois choses : la monture obéit-elle, s’arrête-t-elle quand on lui dit, et reste-t-elle connectée ? Un axe qui ne s’arrête pas est le signe d’une alimentation qui faiblit sous charge. À faire au chaud, appareil photo retiré si possible — la monture revient à son point de départ.'}" />
 
                             <StackPanel Visibility="{Binding TestChargePasEnCours, Converter={StaticResource BoolVersVisibilite}}">
-                                <Button Command="{Binding VerifierSuiviCommand}" Height="40" FontSize="14" FontWeight="Bold"
-                                        Content="{md:Tr '✔  VÉRIFIER LE SUIVI (20 s)'}" />
-                                <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap" Margin="0,4,0,10"
+                                <Button Style="{StaticResource P.Bouton}" md:Habillage.Icone="{StaticResource Md.I.Valide}" Command="{Binding VerifierSuiviCommand}"
+                                        Content="{md:Tr 'Vérifier le suivi (20 s)'}" />
+                                <TextBlock Style="{StaticResource P.Note}" Margin="0,4,0,10"
                                            Text="{md:Tr 'À faire avant chaque séance. Si le suivi n’est pas actif, vos étoiles seront des traits et rien d’autre ne marchera : ni le plate solve, ni le centrage, ni l’alignement.'}" />
 
-                                <Button Command="{Binding TestChargeCommand}" Height="36" FontSize="13" FontWeight="Bold"
-                                        Content="{md:Tr '🔋 Test normal (environ 3 min)'}" />
-                                <Button Command="{Binding TestChargeDurCommand}" Height="36" FontSize="13" FontWeight="Bold"
+                                <Button Style="{StaticResource P.Bouton}" md:Habillage.Icone="{StaticResource Md.I.Prise}" Command="{Binding TestChargeCommand}"
+                                        Content="{md:Tr '🔋 Test normal (environ 3 min)', Net=True}" />
+                                <Button Style="{StaticResource P.Bouton}" md:Habillage.Icone="{StaticResource Md.I.Prise}" Command="{Binding TestChargeDurCommand}"
                                         Margin="0,6,0,0"
-                                        Content="{md:Tr '🔥 Test DUR — moteurs rapides + caméra (environ 8 min)'}" />
-                                <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap" Margin="0,6,0,0"
+                                        Content="{md:Tr '🔥 Test DUR — moteurs rapides + caméra (environ 8 min)', Net=True}" />
+                                <TextBlock Style="{StaticResource P.Note}" Margin="0,6,0,0"
                                            Text="{md:Tr 'Le test dur pousse les moteurs à 3°/s pendant 5 secondes d’affilée, pendant que la caméra prend des photos en continu. C’est ce qui reproduit les conditions d’un alignement polaire — le moment où les pannes arrivent vraiment.'}" />
                             </StackPanel>
 
                             <StackPanel Visibility="{Binding TestChargeEnCours, Converter={StaticResource BoolVersVisibilite}}">
-                                <TextBlock Text="{Binding TestChargeEtape}" FontSize="13" FontWeight="Bold"
-                                           TextWrapping="Wrap" HorizontalAlignment="Center" Margin="0,4" />
-                                <Button Command="{Binding ArreterTestChargeCommand}" Height="32" FontSize="12"
-                                        Content="{md:Tr '✖  Arrêter le test'}" />
+                                <TextBlock Style="{StaticResource P.Fort.SiTexte}" Text="{Binding TestChargeEtape}" HorizontalAlignment="Center" Margin="0,4" />
+                                <Button Style="{StaticResource P.Bouton.Danger}" md:Habillage.Icone="{StaticResource Md.I.Croix}" Command="{Binding ArreterTestChargeCommand}"
+                                        Content="{md:Tr '✖  Arrêter le test', Net=True}" />
                             </StackPanel>
 
-                            <Border CornerRadius="6" Padding="10" Margin="0,10,0,0"
-                                    Background="{Binding CouleurTestCharge}"
-                                    Visibility="{Binding TestChargeVerdictVisible, Converter={StaticResource BoolVersVisibilite}}">
-                                <TextBlock Text="{Binding TestChargeVerdict}" Foreground="White"
-                                           FontSize="12" TextWrapping="Wrap" />
-                            </Border>
+                            <ContentControl Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Source="{Binding CouleurTestCharge}" Margin="0,10,0,0" Content="{Binding TestChargeVerdict}" Visibility="{Binding TestChargeVerdictVisible, Converter={StaticResource BoolVersVisibilite}}" />
                         </StackPanel>
                     </Border>
                                 </StackPanel>
                         </TabItem>
 
-                        <TabItem Header="{md:Tr '  Prêt ?  '}">
-                                <StackPanel Margin="4,10,4,4">
-                                    <TextBlock TextWrapping="Wrap" FontSize="13" Margin="0,0,0,10"
+                        <TabItem Style="{StaticResource Md.Onglet}" md:Habillage.Icone="{StaticResource Md.I.Valide}" Header="{md:Tr '  Prêt ?  ', Net=True}">
+                                <StackPanel Margin="0,2,0,4">
+                                    <TextBlock Style="{StaticResource P.Texte}" Margin="0,0,0,10"
                                                Text="{md:Tr 'Le contrôle final avant de lancer une série. Faites-le une fois tout le reste réglé : il passe en revue le matériel, le suivi réellement actif, la netteté, et prend une photo d’essai.'}" />
-                            <Button Command="{Binding VerificationGeneraleCommand}" Height="44" FontSize="15" FontWeight="Bold"
-                                    Content="{md:Tr '🔎  VÉRIFICATION GÉNÉRALE'}"
+                            <Button Style="{StaticResource P.Bouton}" md:Habillage.Icone="{StaticResource Md.I.Valide}" Command="{Binding VerificationGeneraleCommand}"
+                                    Content="{md:Tr 'Vérification générale'}"
                                     Visibility="{Binding VerificationPasEnCours, Converter={StaticResource BoolVersVisibilite}}" />
-                            <TextBlock FontSize="11" Opacity="0.6" TextWrapping="Wrap" Margin="0,6,0,0"
+                            <TextBlock Style="{StaticResource P.Note}" Margin="0,6,0,0"
                                        Visibility="{Binding VerificationPasEnCours, Converter={StaticResource BoolVersVisibilite}}"
                                        Text="{md:Tr 'Passe en revue tout ce qui doit être vrai avant de lancer une série : matériel, lieu, optique, ASTAP, disque, suivi réellement actif, et une photo d’essai. Environ 1 minute.'}" />
 
-                            <TextBlock Text="{Binding VerificationEtape}" FontSize="13" FontWeight="Bold"
+                            <TextBlock Style="{StaticResource P.Fort.SiTexte}" Text="{Binding VerificationEtape}"
                                        HorizontalAlignment="Center" Margin="0,6"
                                        Visibility="{Binding VerificationEnCours, Converter={StaticResource BoolVersVisibilite}}" />
 
@@ -411,36 +345,25 @@
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
                                         <DockPanel Margin="0,3">
-                                            <TextBlock Text="{Binding Icone}" DockPanel.Dock="Left"
-                                                       FontSize="14" Margin="0,0,8,0" VerticalAlignment="Top" />
+                                            <TextBlock Style="{StaticResource P.Texte}" Text="{Binding Icone}" DockPanel.Dock="Left" Margin="0,0,8,0" VerticalAlignment="Top" />
                                             <StackPanel>
-                                                <TextBlock Text="{Binding Nom}" FontWeight="Bold" FontSize="13"
-                                                           Foreground="{Binding Couleur}" />
-                                                <TextBlock Text="{Binding Detail}" FontSize="11" Opacity="0.75"
-                                                           TextWrapping="Wrap" />
+                                                <TextBlock Style="{StaticResource P.Fort.SiTexte}" md:Ton.Texte="{Binding Couleur}" Text="{Binding Nom}" />
+                                                <TextBlock Style="{StaticResource P.Note.SiTexte}" Text="{Binding Detail}" />
                                             </StackPanel>
                                         </DockPanel>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
 
-                            <Border CornerRadius="6" Padding="10" Margin="0,10,0,0"
-                                    Background="{Binding CouleurVerification}"
-                                    Visibility="{Binding VerificationBilanVisible, Converter={StaticResource BoolVersVisibilite}}">
-                                <TextBlock Text="{Binding VerificationBilan}" Foreground="White"
-                                           FontSize="14" FontWeight="Bold" TextWrapping="Wrap"
-                                           TextAlignment="Center" />
-                            </Border>
+                            <ContentControl Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Source="{Binding CouleurVerification}" Margin="0,10,0,0" Content="{Binding VerificationBilan}" Visibility="{Binding VerificationBilanVisible, Converter={StaticResource BoolVersVisibilite}}" />
 
                             <!-- Le verrou : gris et inactif tant qu'un contrôle bloque -->
-                            <Button Command="{Binding AllerSequenceurCommand}"
+                            <Button Style="{StaticResource P.Bouton}" Command="{Binding AllerSequenceurCommand}"
                                     IsEnabled="{Binding PretPourSequenceur}"
-                                    Content="{Binding TexteBoutonSequenceur}"
-                                    Height="52" Margin="0,12,0,0" FontSize="15" FontWeight="Bold"
+                                    Content="{Binding TexteBoutonSequenceur, Converter={StaticResource Md.TexteNet}}" Margin="0,12,0,0"
                                     Visibility="{Binding VerificationBilanVisible, Converter={StaticResource BoolVersVisibilite}}" />
 
-                            <TextBlock Text="{Binding MessageSequenceur}" FontSize="13" FontWeight="Bold"
-                                       Foreground="#81C784" TextWrapping="Wrap" Margin="0,8,0,0" />
+                            <TextBlock Style="{StaticResource P.Fort.SiTexte}" Foreground="{DynamicResource Md.Ok}" Text="{Binding MessageSequenceur}" Margin="0,8,0,0" />
                                 </StackPanel>
                         </TabItem>
 
@@ -449,109 +372,95 @@
 
                 <!-- ═══════════ MODE RÉGLAGE : MISE AU POINT À LA MAIN ═══════════ -->
                 <StackPanel Visibility="{Binding EnReglage, Converter={StaticResource BoolVersVisibilite}}">
-                    <TextBlock FontSize="18" FontWeight="Bold" Text="{md:Tr '🔍  Réglage de la mise au point'}" />
-                    <TextBlock TextWrapping="Wrap" FontSize="12" Opacity="0.7" Margin="0,6,0,0"
+                    <TextBlock Style="{StaticResource P.GrandTitre}" Text="{md:Tr '🔍  Réglage de la mise au point', Net=True}" />
+                    <TextBlock Style="{StaticResource P.Note}" Margin="0,6,0,0"
                                Text="{md:Tr 'Tournez DOUCEMENT la molette de mise au point entre deux photos, et regardez le chiffre : plus il est PETIT, plus c’est net.'}" />
 
                     <!-- Le HFR en énorme + la flèche de tendance -->
-                    <Border Background="{Binding CouleurTendance}" CornerRadius="10" Padding="16" Margin="0,12,0,0">
+                    <Border Style="{StaticResource P.Carte}" Margin="0,12,0,0">
                         <StackPanel HorizontalAlignment="Center" Orientation="Horizontal">
-                            <TextBlock Text="{Binding HfrGeantTexte}" Foreground="White"
-                                       FontSize="64" FontWeight="Bold" VerticalAlignment="Center" />
-                            <TextBlock Text="{Binding TendanceFleche}" Foreground="White"
-                                       FontSize="56" Margin="18,0,0,0" VerticalAlignment="Center" />
+                            <TextBlock Style="{StaticResource Md.T.Geant}" md:Ton.Texte="{Binding CouleurTendance}" Text="{Binding HfrGeantTexte}" FontSize="64" VerticalAlignment="Center" />
+                            <TextBlock Style="{StaticResource Md.T.Geant}" md:Ton.Texte="{Binding CouleurTendance}" Text="{Binding TendanceFleche}" FontSize="56" Margin="18,0,0,0" VerticalAlignment="Center" />
                         </StackPanel>
                     </Border>
 
                     <!-- La consigne en clair -->
-                    <TextBlock Text="{Binding TendanceTexte}" FontSize="15" FontWeight="Bold"
-                               TextWrapping="Wrap" TextAlignment="Center" Margin="0,10,0,0" />
+                    <TextBlock Style="{StaticResource P.Titre}" Text="{Binding TendanceTexte}" TextAlignment="Center" Margin="0,10,0,0" />
 
                     <!-- Étoiles + record de la session -->
-                    <TextBlock Text="{Binding ReglageInfoTexte}" FontSize="13" TextAlignment="Center"
-                               HorizontalAlignment="Center" Margin="0,6,0,0" TextWrapping="Wrap" />
+                    <TextBlock Style="{StaticResource P.Texte}" Text="{Binding ReglageInfoTexte}" TextAlignment="Center"
+                               HorizontalAlignment="Center" Margin="0,6,0,0" />
 
                     <!-- La dernière photo de réglage -->
-                    <Border Background="#111111" CornerRadius="8" Margin="0,12,0,0"
-                            Height="180" ClipToBounds="True">
+                    <Border Style="{StaticResource P.Photo}" Margin="0,12,0,0" Height="180">
                         <Grid>
-                            <TextBlock Text="{md:Tr 'Photo en cours…'}" FontSize="12" Opacity="0.5"
+                            <TextBlock Style="{StaticResource P.Note}" Text="{md:Tr 'Photo en cours…'}"
                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            <Image Source="{Binding DerniereImage}" Stretch="Uniform" />
+                            <md:PhotoCiel Photo="{Binding DerniereImage}" Rayon="9" AutomationProperties.Name="{md:Tr 'Dernière photo'}" />
                         </Grid>
                     </Border>
 
-                    <Button Command="{Binding ArreterReglageCommand}" Height="48" Margin="0,14,0,0"
-                            Background="#2E7D32" Foreground="White" FontSize="16" FontWeight="Bold"
-                            Content="{md:Tr '✓  C’EST NET — TERMINER LE RÉGLAGE'}" />
+                    <Button Style="{StaticResource P.Bouton.Principal}" md:Habillage.Icone="{StaticResource Md.I.Coche}" Command="{Binding ArreterReglageCommand}" Margin="0,14,0,0"
+                            Content="{md:Tr 'C’est net : terminer le réglage'}" />
                 </StackPanel>
 
                 <!-- ═══════════ PHASE 2 : MESURE EN COURS ═══════════ -->
                 <StackPanel Visibility="{Binding EnMesure, Converter={StaticResource BoolVersVisibilite}}">
-                    <TextBlock FontSize="18" FontWeight="Bold" Text="{md:Tr '📷  Mesure en cours…'}" />
-                    <TextBlock TextWrapping="Wrap" FontSize="14" Margin="0,8,0,0"
+                    <TextBlock Style="{StaticResource P.GrandTitre}" Text="{md:Tr '📷  Mesure en cours…', Net=True}" />
+                    <TextBlock Style="{StaticResource P.Texte}" Margin="0,8,0,0"
                                Text="{md:Tr 'Le télescope prend 3 photos pour situer précisément l’axe de la monture. Ne touchez à rien : les consignes s’afficheront ici dans environ une minute.'}" />
 
                     <!-- Ce que TPPA fait en ce moment (petit détail technique) -->
-                    <TextBlock Text="{Binding DetailTechnique}" FontSize="12" Opacity="0.6" Margin="0,6,0,0" />
+                    <TextBlock Style="{StaticResource P.Note.SiTexte}" Text="{Binding DetailTechnique}" Margin="0,6,0,0" />
 
                     <!-- Alerte du chien de garde si TPPA ne répond pas -->
-                    <TextBlock Text="{Binding Avertissement}" Foreground="#FFB74D" FontSize="13" FontWeight="Bold"
-                               TextWrapping="Wrap" Margin="0,8,0,0" />
+                    <ContentControl Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Cle="Attention" Margin="0,8,0,0" Content="{Binding Avertissement}" />
 
                     <!-- La dernière photo prise par la caméra -->
-                    <Border Background="#111111" CornerRadius="8" Margin="0,12,0,0"
-                            Height="220" ClipToBounds="True">
+                    <Border Style="{StaticResource P.Photo}" Margin="0,12,0,0">
                         <Grid>
-                            <TextBlock Text="{md:Tr 'En attente de la première photo…'}" FontSize="12" Opacity="0.5"
+                            <TextBlock Style="{StaticResource P.Note}" Text="{md:Tr 'En attente de la première photo…'}"
                                        HorizontalAlignment="Center" VerticalAlignment="Center" />
-                            <Image Source="{Binding DerniereImage}" Stretch="Uniform" />
+                            <md:PhotoCiel Photo="{Binding DerniereImage}" Rayon="9" AutomationProperties.Name="{md:Tr 'Dernière photo'}" />
                         </Grid>
                     </Border>
 
                     <!-- Qualité de la photo : nombre d'étoiles détectées -->
-                    <TextBlock Text="{Binding NbEtoilesTexte}" FontSize="14" FontWeight="Bold"
+                    <TextBlock Style="{StaticResource P.Titre}" Text="{Binding NbEtoilesTexte, Converter={StaticResource Md.TexteNet}}"
                                HorizontalAlignment="Center" Margin="0,6,0,0" />
 
-                    <Button Command="{Binding ArreterCommand}" Height="40" Margin="0,16,0,0"
-                            FontSize="14" Content="{md:Tr '✖  Annuler'}" />
+                    <Button Style="{StaticResource P.Bouton.Discret}" md:Habillage.Icone="{StaticResource Md.I.Croix}" Command="{Binding ArreterCommand}" Margin="0,16,0,0" Content="{md:Tr '✖  Annuler', Net=True}" />
                 </StackPanel>
 
                 <!-- ═══════════ PHASE 3 : AJUSTEMENT DES VIS ═══════════ -->
                 <StackPanel Visibility="{Binding EnAjustement, Converter={StaticResource BoolVersVisibilite}}">
 
                     <!-- Le grand cadran : chiffre + niveau, sur fond coloré -->
-                    <Border Background="{Binding CouleurEtat}" CornerRadius="10" Padding="16" Margin="0,0,0,12">
+                    <Border Style="{StaticResource P.Carte}" Margin="0,0,0,12">
                         <StackPanel HorizontalAlignment="Center">
-                            <TextBlock Text="{Binding ErreurTotaleTexte}" Foreground="White"
-                                       FontSize="52" FontWeight="Bold" HorizontalAlignment="Center" />
-                            <TextBlock Text="{Binding NiveauTexte}" Foreground="White"
-                                       FontSize="24" HorizontalAlignment="Center" />
+                            <TextBlock Style="{StaticResource Md.T.Geant}" md:Ton.Texte="{Binding CouleurEtat}" Text="{Binding ErreurTotaleTexte}" FontSize="52" HorizontalAlignment="Center" />
+                            <TextBlock Style="{StaticResource P.Texte}" Text="{Binding NiveauTexte}" HorizontalAlignment="Center" />
                         </StackPanel>
                     </Border>
 
                     <!-- Les chiffres sont-ils frais ? (âge de la dernière mesure,
                          ou annonce que TPPA a terminé / s'est arrêté) -->
-                    <TextBlock Text="{Binding FraicheurTexte}" Foreground="{Binding CouleurFraicheur}"
-                               FontSize="12" FontWeight="Bold" TextAlignment="Center" Margin="0,-6,0,10"
-                               Style="{StaticResource ModeDebutant.Alignement.TexteSiPresent}" />
+                    <TextBlock Text="{Binding FraicheurTexte}" md:Ton.Texte="{Binding CouleurFraicheur}" TextAlignment="Center" Margin="0,-6,0,10"
+                               Style="{StaticResource P.Fort.SiTexte}" />
 
                     <!-- Alerte : l'astrométrie échoue en boucle (nuage, buée, mise au
                          point déréglée en tournant les vis…). Avant, elle n'était
                          affichée que pendant la mesure : ici les chiffres se
                          figeaient sans explication. -->
-                    <TextBlock Text="{Binding Avertissement}" Foreground="#FFB74D" FontSize="13" FontWeight="Bold"
-                               Margin="0,0,0,10" Style="{StaticResource ModeDebutant.Alignement.TexteSiPresent}" />
+                    <ContentControl Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Cle="Attention" Margin="0,0,0,10" Content="{Binding Avertissement}" />
 
                     <!-- LE chiffre qui dit quand s'arrêter : le filé réel en pixels -->
-                    <Border Background="#22FFFFFF" CornerRadius="8" Padding="10" Margin="0,0,0,12"
+                    <Border Style="{StaticResource P.Carte}" Padding="10" Margin="0,0,0,12"
                             Visibility="{Binding DeriveVisible, Converter={StaticResource BoolVersVisibilite}}">
                         <StackPanel>
-                            <TextBlock Text="{md:Tr 'CE QUE ÇA DONNE SUR VOS POSES'}" FontSize="10" Opacity="0.6"
+                            <TextBlock Style="{StaticResource P.Note}" Text="{md:Tr 'Ce que ça donne sur vos poses'}"
                                        HorizontalAlignment="Center" />
-                            <TextBlock Text="{Binding DeriveTexte}" FontSize="15" FontWeight="Bold"
-                                       TextWrapping="Wrap" TextAlignment="Center"
-                                       Foreground="{Binding CouleurDerive}" Margin="0,4,0,0" />
+                            <TextBlock Style="{StaticResource P.Titre}" md:Ton.Texte="{Binding CouleurDerive}" Text="{Binding DeriveTexte}" TextAlignment="Center" Margin="0,4,0,0" />
                         </StackPanel>
                     </Border>
 
@@ -563,88 +472,79 @@
                         <!-- Les valeurs par défaut sont posées DANS le Style, pas en
                              attributs : une valeur locale est prioritaire sur un
                              Setter de trigger et l'empêcherait de s'appliquer. -->
-                        <Border CornerRadius="8" Padding="10" Margin="0,0,6,0">
+                        <Border Margin="0,0,6,0">
                             <Border.Style>
-                                <Style TargetType="Border">
-                                    <Setter Property="Background" Value="#33888888" />
-                                    <Setter Property="BorderBrush" Value="Transparent" />
+                                <Style TargetType="Border" BasedOn="{StaticResource P.Carte}">
+                                    <Setter Property="Padding" Value="10" />
                                     <Setter Property="BorderThickness" Value="2" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding AzimutPrioritaire}" Value="True">
-                                            <Setter Property="BorderBrush" Value="#FFD54F" />
-                                            <Setter Property="Background" Value="#55888888" />
+                                            <Setter Property="BorderBrush" Value="{DynamicResource Md.Attention}" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
                             </Border.Style>
                             <StackPanel>
-                                <TextBlock Text="{md:Tr 'À FAIRE EN PREMIER'}" FontSize="10" FontWeight="Bold"
-                                           Foreground="#FFD54F" HorizontalAlignment="Center"
+                                <TextBlock Style="{StaticResource P.Fort}" Foreground="{DynamicResource Md.Attention}" Text="{md:Tr 'À faire en premier'}" HorizontalAlignment="Center"
                                            Visibility="{Binding AzimutPrioritaire, Converter={StaticResource BoolVersVisibilite}}" />
-                                <TextBlock Text="{md:Tr 'Vis du bas'}" FontSize="15" FontWeight="Bold" HorizontalAlignment="Center" />
-                                <TextBlock Text="{md:Tr '(gauche-droite)'}" FontSize="12" HorizontalAlignment="Center" />
-                                <TextBlock Text="{Binding FlecheAzimut}" FontSize="64"
+                                <TextBlock Style="{StaticResource P.Titre}" Text="{md:Tr 'Vis du bas'}" HorizontalAlignment="Center" />
+                                <TextBlock Style="{StaticResource P.Note}" Text="{md:Tr '(gauche-droite)'}" HorizontalAlignment="Center" />
+                                <TextBlock Style="{StaticResource P.Texte}" Text="{Binding FlecheAzimut}" FontSize="64"
                                            HorizontalAlignment="Center" Margin="0,4" />
-                                <TextBlock Text="{Binding ConsigneAzimut}" FontSize="13" FontWeight="Bold"
-                                           TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" />
-                                <TextBlock Text="{Binding AzimutTexte}" FontSize="18"
+                                <TextBlock Style="{StaticResource P.Fort.SiTexte}" Text="{Binding ConsigneAzimut}" TextAlignment="Center" HorizontalAlignment="Center" />
+                                <TextBlock Style="{StaticResource P.Texte}" Text="{Binding AzimutTexte}"
                                            HorizontalAlignment="Center" Margin="0,4,0,0" />
                             </StackPanel>
                         </Border>
 
                         <!-- Carte altitude = vis du haut (monter-descendre) -->
-                        <Border CornerRadius="8" Padding="10" Margin="6,0,0,0">
+                        <Border Margin="6,0,0,0">
                             <Border.Style>
-                                <Style TargetType="Border">
-                                    <Setter Property="Background" Value="#33888888" />
-                                    <Setter Property="BorderBrush" Value="Transparent" />
+                                <Style TargetType="Border" BasedOn="{StaticResource P.Carte}">
+                                    <Setter Property="Padding" Value="10" />
                                     <Setter Property="BorderThickness" Value="2" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding AltitudePrioritaire}" Value="True">
-                                            <Setter Property="BorderBrush" Value="#FFD54F" />
-                                            <Setter Property="Background" Value="#55888888" />
+                                            <Setter Property="BorderBrush" Value="{DynamicResource Md.Attention}" />
                                         </DataTrigger>
                                     </Style.Triggers>
                                 </Style>
                             </Border.Style>
                             <StackPanel>
-                                <TextBlock Text="{md:Tr 'À FAIRE EN PREMIER'}" FontSize="10" FontWeight="Bold"
-                                           Foreground="#FFD54F" HorizontalAlignment="Center"
+                                <TextBlock Style="{StaticResource P.Fort}" Foreground="{DynamicResource Md.Attention}" Text="{md:Tr 'À faire en premier'}" HorizontalAlignment="Center"
                                            Visibility="{Binding AltitudePrioritaire, Converter={StaticResource BoolVersVisibilite}}" />
-                                <TextBlock Text="{md:Tr 'Vis du haut'}" FontSize="15" FontWeight="Bold" HorizontalAlignment="Center" />
-                                <TextBlock Text="{md:Tr '(monter-descendre)'}" FontSize="12" HorizontalAlignment="Center" />
-                                <TextBlock Text="{Binding FlecheAltitude}" FontSize="64"
+                                <TextBlock Style="{StaticResource P.Titre}" Text="{md:Tr 'Vis du haut'}" HorizontalAlignment="Center" />
+                                <TextBlock Style="{StaticResource P.Note}" Text="{md:Tr '(monter-descendre)'}" HorizontalAlignment="Center" />
+                                <TextBlock Style="{StaticResource P.Texte}" Text="{Binding FlecheAltitude}" FontSize="64"
                                            HorizontalAlignment="Center" Margin="0,4" />
-                                <TextBlock Text="{Binding ConsigneAltitude}" FontSize="13" FontWeight="Bold"
-                                           TextWrapping="Wrap" TextAlignment="Center" HorizontalAlignment="Center" />
-                                <TextBlock Text="{Binding AltitudeTexte}" FontSize="18"
+                                <TextBlock Style="{StaticResource P.Fort.SiTexte}" Text="{Binding ConsigneAltitude}" TextAlignment="Center" HorizontalAlignment="Center" />
+                                <TextBlock Style="{StaticResource P.Texte}" Text="{Binding AltitudeTexte}"
                                            HorizontalAlignment="Center" Margin="0,4,0,0" />
                             </StackPanel>
                         </Border>
                     </UniformGrid>
 
                     <!-- La dernière photo prise par la caméra -->
-                    <Border Background="#111111" CornerRadius="8" Margin="0,12,0,0"
-                            Height="220" ClipToBounds="True">
-                        <Image Source="{Binding DerniereImage}" Stretch="Uniform" />
+                    <Border Style="{StaticResource P.Photo}" Margin="0,12,0,0">
+                        <md:PhotoCiel Photo="{Binding DerniereImage}" Rayon="9" AutomationProperties.Name="{md:Tr 'Dernière photo'}" />
                     </Border>
 
                     <!-- Qualité de la photo : nombre d'étoiles détectées -->
-                    <TextBlock Text="{Binding NbEtoilesTexte}" FontSize="14" FontWeight="Bold"
+                    <TextBlock Style="{StaticResource P.Titre}" Text="{Binding NbEtoilesTexte, Converter={StaticResource Md.TexteNet}}"
                                HorizontalAlignment="Center" Margin="0,6,0,0" />
 
-                    <TextBlock TextWrapping="Wrap" FontSize="12" Margin="0,10,0,0" Opacity="0.7"
-                               Text="{md:Tr 'Les deux vis sont affichées en permanence. Commencez par celle entourée en jaune (la plus grosse erreur), tournez doucement, puis attendez quelques secondes : les chiffres se mettent à jour après chaque photo. Arrêtez-vous dès que le filé en pixels vous convient — inutile de chercher la perfection.'}" />
+                    <TextBlock Style="{StaticResource P.Note}" Margin="0,10,0,0"
+                               Text="{md:Tr 'Les deux vis sont affichées en permanence. Commencez par celle qui est entourée (la plus grosse erreur), tournez doucement, puis attendez quelques secondes : les chiffres se mettent à jour après chaque photo. Arrêtez-vous dès que le filé en pixels vous convient — inutile de chercher la perfection.'}" />
 
-                    <Button Command="{Binding ArreterCommand}" Height="44" Margin="0,12,0,0"
-                            FontSize="14" FontWeight="Bold" Content="{Binding TexteBoutonTerminer}" />
+                    <Button Style="{StaticResource P.Bouton}" Command="{Binding ArreterCommand}" Margin="0,12,0,0" Content="{Binding TexteBoutonTerminer, Converter={StaticResource Md.TexteNet}}" />
                 </StackPanel>
 
                 <!-- Petite mention de la source des mesures -->
-                <TextBlock FontSize="11" Opacity="0.5" Margin="0,14,0,0" TextWrapping="Wrap"
+                <TextBlock Style="{StaticResource P.Note}" Margin="0,14,0,0"
                            Text="{md:Tr 'Les mesures proviennent du plugin Three Point Polar Alignment (TPPA).'}" />
             </StackPanel>
         </ScrollViewer>
+        </Border>
     </DataTemplate>
 
 </ResourceDictionary>

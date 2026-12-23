@@ -1,0 +1,876 @@
+<!--
+    ============================================================
+    LE SOCLE : tous les styles du plugin « Mode Débutant », au même endroit.
+
+    Ma soirée, les deux panneaux et la page d'options s'en servent : un
+    bouton, une carte ou un interrupteur est donc le même partout.
+
+    COMMENT AJOUTER UN RÉGLAGE (le cas le plus courant)
+    ===================================================
+    1) Oui / non : un titre, une explication, un interrupteur à droite.
+       Toute la ligne est cliquable.
+
+        <CheckBox Style="{StaticResource Md.LigneReglage}"
+                  Content="{md:Tr 'Mise au point automatique'}"
+                  md:Habillage.Aide="{md:Tr 'Refaite toutes les heures, si votre matériel le permet.'}"
+                  IsChecked="{Binding AutofocusActif}" />
+
+    2) Un nombre : gros boutons « − » et « + » (utilisables avec des gants).
+
+        <HeaderedContentControl Style="{StaticResource Md.LigneChamp}"
+                  Header="{md:Tr 'Nombre de flats'}" md:Habillage.Aide="{md:Tr '20 suffisent.'}">
+            <TextBox Style="{StaticResource Md.Compteur.Petit}" md:Champ.Pas="5" md:Champ.Min="1"
+                     Text="{Binding NbFlatsTexte, UpdateSourceTrigger=PropertyChanged}"
+                     AutomationProperties.Name="{md:Tr 'Nombre de flats'}" />
+        </HeaderedContentControl>
+
+    3) Un groupe replié :
+        <Expander Style="{StaticResource Md.Accordeon}" Header="…" md:Habillage.Icone="{StaticResource Md.I.Reglages}"> … </Expander>
+
+    4) Un message (rien ne s'affiche si le texte est vide), avec au besoin le bouton qui répare :
+        <ContentControl Style="{StaticResource Md.Bandeau}" Content="{Binding Alerte}" md:Ton.Cle="Attention"
+                        md:Habillage.ActionTexte="{md:Tr 'Remettre le suivi'}" md:Habillage.Action="{Binding RemettreSuiviCommand}" />
+
+    LES RÈGLES
+    ==========
+    - Aucune couleur ici ni dans les écrans : toujours {DynamicResource Md.…}
+      (liste dans Theme/PaletteSoiree.xaml).
+    - Rien à cliquer sous 44 pixels de haut. Une seule action « Principal » par écran.
+    - Espacements : 4, 8, 12, 16, 24, 32. Coins : 12 (champ, bouton), 18 (carte).
+    - Un bouton sans texte porte AutomationProperties.Name (lecteurs d'écran)
+      et md:Habillage.Bulle (info-bulle).
+    - TOUS les styles ont un nom. Surtout pas de style « pour tous les TextBlock »
+      ici : ce fichier est chargé dans N.I.N.A. et changerait tout le programme.
+    ============================================================
+-->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:md="clr-namespace:ModeDebutant">
+
+    <ResourceDictionary.MergedDictionaries>
+        <ResourceDictionary Source="pack://application:,,,/ModeDebutant;component/Theme/Icones.xaml" />
+    </ResourceDictionary.MergedDictionaries>
+
+    <md:MontrerSi x:Key="Md.MontrerSi" />
+    <md:TexteNet x:Key="Md.TexteNet" />
+    <md:DetailSansNom x:Key="Md.DetailSansNom" />
+
+    <!-- ======================================================
+         Le cadre qui montre où est le clavier (touche Tab)
+         ====================================================== -->
+    <Style x:Key="Md.Focus">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Rectangle Margin="-4" RadiusX="15" RadiusY="15" Stroke="{DynamicResource Md.AccentVif}" StrokeThickness="2.5" SnapsToDevicePixels="True" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="Md.Focus.Dedans">
+        <Setter Property="Control.Template">
+            <Setter.Value>
+                <ControlTemplate>
+                    <Rectangle Margin="1" RadiusX="11" RadiusY="11" Stroke="{DynamicResource Md.AccentVif}" StrokeThickness="2.5" SnapsToDevicePixels="True" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ======================================================
+         Les textes
+         ====================================================== -->
+    <Style x:Key="Md.T.Corps" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource Md.Texte2}" />
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+        <Setter Property="LineHeight" Value="23" />
+        <Setter Property="LineStackingStrategy" Value="BlockLineHeight" />
+    </Style>
+    <Style x:Key="Md.T.Fort" TargetType="TextBlock" BasedOn="{StaticResource Md.T.Corps}">
+        <Setter Property="Foreground" Value="{DynamicResource Md.Texte}" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style x:Key="Md.T.Petit" TargetType="TextBlock" BasedOn="{StaticResource Md.T.Corps}">
+        <Setter Property="FontSize" Value="14" />
+        <Setter Property="LineHeight" Value="19" />
+    </Style>
+    <Style x:Key="Md.T.Legende" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource Md.Texte3}" />
+        <Setter Property="FontSize" Value="13.5" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style x:Key="Md.T.SousTitre" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource Md.Texte}" />
+        <Setter Property="FontSize" Value="20" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style x:Key="Md.T.Titre" TargetType="TextBlock" BasedOn="{StaticResource Md.T.SousTitre}">
+        <Setter Property="FontSize" Value="32" />
+    </Style>
+    <!-- Les gros chiffres, lisibles de loin -->
+    <Style x:Key="Md.T.Geant" TargetType="TextBlock">
+        <Setter Property="Foreground" Value="{DynamicResource Md.Texte}" />
+        <Setter Property="FontSize" Value="64" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+    </Style>
+
+    <!-- ======================================================
+         Les boutons
+         ====================================================== -->
+    <ControlTemplate x:Key="Md.Gabarit.Bouton" TargetType="ButtonBase">
+        <Grid x:Name="Tout" RenderTransformOrigin="0.5,0.5">
+            <Border x:Name="Fond" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                    CornerRadius="{Binding Path=(md:Habillage.Rayon), RelativeSource={RelativeSource TemplatedParent}}" />
+            <!-- Le voile du survol : un soupçon de la couleur du texte, valable dans toutes les palettes -->
+            <Border x:Name="Survol" Background="{TemplateBinding Foreground}" Opacity="0" IsHitTestVisible="False"
+                    CornerRadius="{Binding Path=(md:Habillage.Rayon), RelativeSource={RelativeSource TemplatedParent}}" />
+            <DockPanel Margin="{TemplateBinding Padding}" LastChildFill="True"
+                       HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="{TemplateBinding VerticalContentAlignment}">
+                <md:Icone x:Name="Image" DockPanel.Dock="Left" VerticalAlignment="Center" Margin="0,0,10,0" Couleur="{TemplateBinding Foreground}"
+                          Forme="{Binding Path=(md:Habillage.Icone), RelativeSource={RelativeSource TemplatedParent}}"
+                          Width="{Binding Path=(md:Habillage.TailleIcone), RelativeSource={RelativeSource TemplatedParent}}"
+                          Height="{Binding Path=(md:Habillage.TailleIcone), RelativeSource={RelativeSource TemplatedParent}}" />
+                <!-- Un TextBlock, pas un ContentPresenter : celui-ci prendrait le style de texte de N.I.N.A. -->
+                <TextBlock x:Name="Mot" Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" Style="{x:Null}"
+                           Foreground="{TemplateBinding Foreground}" FontSize="{TemplateBinding FontSize}" FontWeight="{TemplateBinding FontWeight}"
+                           TextWrapping="Wrap" VerticalAlignment="Center" />
+            </DockPanel>
+        </Grid>
+        <ControlTemplate.Triggers>
+            <DataTrigger Binding="{Binding Path=(md:Habillage.Icone), RelativeSource={RelativeSource Self}}" Value="{x:Null}">
+                <Setter TargetName="Image" Property="Visibility" Value="Collapsed" />
+            </DataTrigger>
+            <Trigger Property="Content" Value="{x:Null}">
+                <Setter TargetName="Mot" Property="Visibility" Value="Collapsed" />
+                <Setter TargetName="Image" Property="Margin" Value="0" />
+            </Trigger>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Survol" Property="Opacity" Value="0.08" /></Trigger>
+            <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Survol" Property="Opacity" Value="0.18" />
+                <Setter TargetName="Tout" Property="RenderTransform">
+                    <Setter.Value><ScaleTransform ScaleX="0.985" ScaleY="0.985" /></Setter.Value>
+                </Setter>
+            </Trigger>
+            <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Tout" Property="Opacity" Value="0.45" /></Trigger>
+        </ControlTemplate.Triggers>
+    </ControlTemplate>
+
+    <!-- L'action secondaire -->
+    <Style x:Key="Md.Bouton" TargetType="ButtonBase">
+        <Setter Property="Template" Value="{StaticResource Md.Gabarit.Bouton}" />
+        <Setter Property="Background" Value="{DynamicResource Md.Surface2}" />
+        <Setter Property="Foreground" Value="{DynamicResource Md.Texte}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Md.BordChamp}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Padding" Value="18,10" />
+        <Setter Property="MinHeight" Value="48" />
+        <Setter Property="MinWidth" Value="48" />
+        <Setter Property="Height" Value="Auto" />
+        <Setter Property="HorizontalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Focusable" Value="True" />
+        <Setter Property="IsTabStop" Value="True" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource Md.Focus}" />
+    </Style>
+    <!-- L'action principale : une seule par écran -->
+    <Style x:Key="Md.Bouton.Principal" TargetType="ButtonBase" BasedOn="{StaticResource Md.Bouton}">
+        <Setter Property="Background" Value="{DynamicResource Md.Accent}" />
+        <Setter Property="Foreground" Value="{DynamicResource Md.AccentTexte}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="FontSize" Value="17" />
+        <Setter Property="MinHeight" Value="56" />
+        <Setter Property="Padding" Value="22,12" />
+        <Setter Property="md:Habillage.TailleIcone" Value="22" />
+        <Setter Property="md:Habillage.Rayon" Value="14" />
+    </Style>
+    <!-- La même, plus grande encore : pour « Ma soirée », lue à un mètre -->
+    <Style x:Key="Md.Bouton.Geant" TargetType="ButtonBase" BasedOn="{StaticResource Md.Bouton.Principal}">
+        <Setter Property="FontSize" Value="20" />
+        <Setter Property="MinHeight" Value="64" />
+        <Setter Property="Padding" Value="32,14" />
+        <Setter Property="md:Habillage.TailleIcone" Value="24" />
+        <Setter Property="md:Habillage.Rayon" Value="16" />
+    </Style>
+    <!-- Arrêter, annuler : visible, mais sans crier -->
+    <Style x:Key="Md.Bouton.Danger" TargetType="ButtonBase" BasedOn="{StaticResource Md.Bouton}">
+        <Setter Property="Background" Value="{DynamicResource Md.DangerDoux}" />
+        <Setter Property="Foreground" Value="{DynamicResource Md.Danger}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Md.Danger}" />
+    </Style>
+    <!-- Un lien, un « passer », un « voir ailleurs » -->
+    <Style x:Key="Md.Bouton.Discret" TargetType="ButtonBase" BasedOn="{StaticResource Md.Bouton}">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="Foreground" Value="{DynamicResource Md.Texte2}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="MinHeight" Value="44" />
+        <Setter Property="Padding" Value="12,8" />
+        <Setter Property="md:Habillage.TailleIcone" Value="18" />
+    </Style>
+    <!-- Une icône seule, carrée (nom obligatoire dans AutomationProperties.Name) -->
+    <Style x:Key="Md.Bouton.Icone" TargetType="ButtonBase" BasedOn="{StaticResource Md.Bouton.Discret}">
+        <Setter Property="Width" Value="48" />
+        <Setter Property="Height" Value="48" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="md:Habillage.TailleIcone" Value="24" />
+    </Style>
+
+    <!-- ======================================================
+         Les cartes et les messages
+         ====================================================== -->
+    <Style x:Key="Md.Carte" TargetType="Border">
+        <Setter Property="Background" Value="{DynamicResource Md.Surface}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Md.Bord}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="18" />
+        <Setter Property="Padding" Value="20" />
+    </Style>
+
+    <!-- Un bandeau : icône + phrase + bouton éventuel. Disparaît si le texte est vide. -->
+    <Style x:Key="Md.Bandeau" TargetType="ContentControl">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="FontSize" Value="15.5" />
+        <Setter Property="Padding" Value="16,12" />
+        <Setter Property="AutomationProperties.LiveSetting" Value="Polite" />
+        <Setter Property="AutomationProperties.Name" Value="{Binding Content, RelativeSource={RelativeSource Self}, Converter={StaticResource Md.TexteNet}}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContentControl">
+                    <Border x:Name="Fond" Background="{DynamicResource Md.InfoDoux}" CornerRadius="14" Padding="{TemplateBinding Padding}">
+                        <DockPanel>
+                            <md:Icone x:Name="Image" DockPanel.Dock="Left" Width="24" Height="24" Margin="0,0,12,0" VerticalAlignment="Center"
+                                      Forme="{StaticResource Md.I.Info}" Couleur="{DynamicResource Md.Info}" />
+                            <Button x:Name="Reparer" DockPanel.Dock="Right" Margin="16,0,0,0" VerticalAlignment="Center" Style="{StaticResource Md.Bouton}"
+                                    Content="{Binding Path=(md:Habillage.ActionTexte), RelativeSource={RelativeSource TemplatedParent}}"
+                                    Command="{Binding Path=(md:Habillage.Action), RelativeSource={RelativeSource TemplatedParent}}" />
+                            <TextBlock Style="{x:Null}" Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Md.TexteNet}}"
+                                       Foreground="{DynamicResource Md.Texte}" FontSize="{TemplateBinding FontSize}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        </DockPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="md:Ton.Cle" Value="Ok">
+                            <Setter TargetName="Fond" Property="Background" Value="{DynamicResource Md.OkDoux}" />
+                            <Setter TargetName="Image" Property="Couleur" Value="{DynamicResource Md.Ok}" />
+                            <Setter TargetName="Image" Property="Forme" Value="{StaticResource Md.I.Valide}" />
+                        </Trigger>
+                        <Trigger Property="md:Ton.Cle" Value="Attention">
+                            <Setter TargetName="Fond" Property="Background" Value="{DynamicResource Md.AttentionDoux}" />
+                            <Setter TargetName="Image" Property="Couleur" Value="{DynamicResource Md.Attention}" />
+                            <Setter TargetName="Image" Property="Forme" Value="{StaticResource Md.I.Attention}" />
+                        </Trigger>
+                        <Trigger Property="md:Ton.Cle" Value="Danger">
+                            <Setter TargetName="Fond" Property="Background" Value="{DynamicResource Md.DangerDoux}" />
+                            <Setter TargetName="Image" Property="Couleur" Value="{DynamicResource Md.Danger}" />
+                            <Setter TargetName="Image" Property="Forme" Value="{StaticResource Md.I.Erreur}" />
+                        </Trigger>
+                        <Trigger Property="md:Ton.Cle" Value="Neutre">
+                            <Setter TargetName="Fond" Property="Background" Value="{DynamicResource Md.NeutreDoux}" />
+                            <Setter TargetName="Image" Property="Couleur" Value="{DynamicResource Md.Neutre}" />
+                            <Setter TargetName="Image" Property="Forme" Value="{StaticResource Md.I.Info}" />
+                        </Trigger>
+                        <Trigger Property="md:Habillage.ActionTexte" Value=""><Setter TargetName="Reparer" Property="Visibility" Value="Collapsed" /></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="Content" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed" /></Trigger>
+            <Trigger Property="Content" Value=""><Setter Property="Visibility" Value="Collapsed" /></Trigger>
+        </Style.Triggers>
+    </Style>
+    <!-- Dans un panneau étroit, le bouton du bandeau passe dessous -->
+    <Style x:Key="Md.Bandeau.Etroit" TargetType="ContentControl" BasedOn="{StaticResource Md.Bandeau}">
+        <Setter Property="FontSize" Value="14.5" />
+        <Setter Property="Padding" Value="12,10" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContentControl">
+                    <Border x:Name="Fond" Background="{DynamicResource Md.InfoDoux}" CornerRadius="12" Padding="{TemplateBinding Padding}">
+                        <DockPanel>
+                            <Button x:Name="Reparer" DockPanel.Dock="Bottom" Margin="0,10,0,0" Style="{StaticResource Md.Bouton}"
+                                    Content="{Binding Path=(md:Habillage.ActionTexte), RelativeSource={RelativeSource TemplatedParent}}"
+                                    Command="{Binding Path=(md:Habillage.Action), RelativeSource={RelativeSource TemplatedParent}}" />
+                            <md:Icone x:Name="Image" DockPanel.Dock="Left" Width="20" Height="20" Margin="0,1,10,0" VerticalAlignment="Top"
+                                      Forme="{StaticResource Md.I.Info}" Couleur="{DynamicResource Md.Info}" />
+                            <TextBlock Style="{x:Null}" Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Md.TexteNet}}"
+                                       Foreground="{DynamicResource Md.Texte}" FontSize="{TemplateBinding FontSize}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        </DockPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="md:Ton.Cle" Value="Ok">
+                            <Setter TargetName="Fond" Property="Background" Value="{DynamicResource Md.OkDoux}" />
+                            <Setter TargetName="Image" Property="Couleur" Value="{DynamicResource Md.Ok}" />
+                            <Setter TargetName="Image" Property="Forme" Value="{StaticResource Md.I.Valide}" />
+                        </Trigger>
+                        <Trigger Property="md:Ton.Cle" Value="Attention">
+                            <Setter TargetName="Fond" Property="Background" Value="{DynamicResource Md.AttentionDoux}" />
+                            <Setter TargetName="Image" Property="Couleur" Value="{DynamicResource Md.Attention}" />
+                            <Setter TargetName="Image" Property="Forme" Value="{StaticResource Md.I.Attention}" />
+                        </Trigger>
+                        <Trigger Property="md:Ton.Cle" Value="Danger">
+                            <Setter TargetName="Fond" Property="Background" Value="{DynamicResource Md.DangerDoux}" />
+                            <Setter TargetName="Image" Property="Couleur" Value="{DynamicResource Md.Danger}" />
+                            <Setter TargetName="Image" Property="Forme" Value="{StaticResource Md.I.Erreur}" />
+                        </Trigger>
+                        <Trigger Property="md:Ton.Cle" Value="Neutre">
+                            <Setter TargetName="Fond" Property="Background" Value="{DynamicResource Md.NeutreDoux}" />
+                            <Setter TargetName="Image" Property="Couleur" Value="{DynamicResource Md.Neutre}" />
+                            <Setter TargetName="Image" Property="Forme" Value="{StaticResource Md.I.Info}" />
+                        </Trigger>
+                        <Trigger Property="md:Habillage.ActionTexte" Value=""><Setter TargetName="Reparer" Property="Visibility" Value="Collapsed" /></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Une puce : l'état en trois mots (« À faire maintenant ») -->
+    <Style x:Key="Md.Puce" TargetType="ContentControl">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="FontSize" Value="15" />
+        <Setter Property="HorizontalAlignment" Value="Left" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ContentControl">
+                    <Border x:Name="Fond" Background="{DynamicResource Md.InfoDoux}" CornerRadius="16" Padding="10,6,14,6">
+                        <DockPanel>
+                            <md:Icone x:Name="Image" DockPanel.Dock="Left" Width="18" Height="18" Margin="0,0,8,0" VerticalAlignment="Center"
+                                      Forme="{StaticResource Md.I.VersDroite}" Couleur="{DynamicResource Md.Info}" />
+                            <TextBlock x:Name="Mot" Style="{x:Null}" Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource Md.TexteNet}}"
+                                       Foreground="{DynamicResource Md.Info}" FontSize="{TemplateBinding FontSize}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" />
+                        </DockPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="md:Ton.Cle" Value="Ok">
+                            <Setter TargetName="Fond" Property="Background" Value="{DynamicResource Md.OkDoux}" />
+                            <Setter TargetName="Image" Property="Couleur" Value="{DynamicResource Md.Ok}" />
+                            <Setter TargetName="Image" Property="Forme" Value="{StaticResource Md.I.Valide}" />
+                            <Setter TargetName="Mot" Property="Foreground" Value="{DynamicResource Md.Ok}" />
+                        </Trigger>
+                        <Trigger Property="md:Ton.Cle" Value="Attention">
+                            <Setter TargetName="Fond" Property="Background" Value="{DynamicResource Md.AttentionDoux}" />
+                            <Setter TargetName="Image" Property="Couleur" Value="{DynamicResource Md.Attention}" />
+                            <Setter TargetName="Image" Property="Forme" Value="{StaticResource Md.I.Attention}" />
+                            <Setter TargetName="Mot" Property="Foreground" Value="{DynamicResource Md.Attention}" />
+                        </Trigger>
+                        <Trigger Property="md:Ton.Cle" Value="Danger">
+                            <Setter TargetName="Fond" Property="Background" Value="{DynamicResource Md.DangerDoux}" />
+                            <Setter TargetName="Image" Property="Couleur" Value="{DynamicResource Md.Danger}" />
+                            <Setter TargetName="Image" Property="Forme" Value="{StaticResource Md.I.Erreur}" />
+                            <Setter TargetName="Mot" Property="Foreground" Value="{DynamicResource Md.Danger}" />
+                        </Trigger>
+                        <Trigger Property="md:Ton.Cle" Value="Neutre">
+                            <Setter TargetName="Fond" Property="Background" Value="{DynamicResource Md.NeutreDoux}" />
+                            <Setter TargetName="Image" Property="Couleur" Value="{DynamicResource Md.Neutre}" />
+                            <Setter TargetName="Image" Property="Forme" Value="{StaticResource Md.I.Info}" />
+                            <Setter TargetName="Mot" Property="Foreground" Value="{DynamicResource Md.Neutre}" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+            <Trigger Property="Content" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed" /></Trigger>
+            <Trigger Property="Content" Value=""><Setter Property="Visibility" Value="Collapsed" /></Trigger>
+        </Style.Triggers>
+    </Style>
+
+    <!-- ======================================================
+         Les réglages
+         ====================================================== -->
+
+    <!-- Une ligne « titre + explication + interrupteur ». C'est une case à cocher : la barre d'espace la bascule. -->
+    <Style x:Key="Md.LigneReglage" TargetType="CheckBox">
+        <Setter Property="Focusable" Value="True" />
+        <Setter Property="IsTabStop" Value="True" />
+        <Setter Property="Width" Value="Auto" />
+        <Setter Property="Height" Value="Auto" />
+        <Setter Property="MinHeight" Value="56" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="FocusVisualStyle" Value="{StaticResource Md.Focus.Dedans}" />
+        <Setter Property="AutomationProperties.Name" Value="{Binding Content, RelativeSource={RelativeSource Self}, Converter={StaticResource Md.TexteNet}}" />
+        <Setter Property="AutomationProperties.HelpText" Value="{Binding Path=(md:Habillage.Aide), RelativeSource={RelativeSource Self}}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="CheckBox">
+                    <Border x:Name="Fond" Background="Transparent" CornerRadius="12" Padding="12,10">
+                        <DockPanel>
+                            <md:Interrupteur DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0"
+                                             Ouvert="{Binding IsChecked, RelativeSource={RelativeSource TemplatedParent}, TargetNullValue=False}"
+                                             Allume="{DynamicResource Md.Accent}" SurAllume="{DynamicResource Md.AccentTexte}"
+                                             Eteint="{DynamicResource Md.Surface2}" Contour="{DynamicResource Md.BordChamp}" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Style="{x:Null}" Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" Foreground="{DynamicResource Md.Texte}"
+                                           FontSize="{TemplateBinding FontSize}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                <TextBlock x:Name="Aide" Style="{x:Null}" Text="{Binding Path=(md:Habillage.Aide), RelativeSource={RelativeSource TemplatedParent}}" Foreground="{DynamicResource Md.Texte2}"
+                                           FontSize="14" LineHeight="19" TextWrapping="Wrap" Margin="0,3,0,0" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="md:Habillage.Aide" Value=""><Setter TargetName="Aide" Property="Visibility" Value="Collapsed" /></Trigger>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Fond" Property="Background" Value="{DynamicResource Md.Surface2}" /></Trigger>
+                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="Fond" Property="Background" Value="{DynamicResource Md.Surface3}" /></Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Fond" Property="Opacity" Value="0.45" /></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Une ligne « titre + explication + champ » -->
+    <Style x:Key="Md.LigneChamp" TargetType="HeaderedContentControl">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="HeaderedContentControl">
+                    <Border Padding="12,8" MinHeight="56">
+                        <DockPanel>
+                            <ContentPresenter DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0" />
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Style="{x:Null}" Text="{Binding Header, RelativeSource={RelativeSource TemplatedParent}}" Foreground="{DynamicResource Md.Texte}"
+                                           FontSize="{TemplateBinding FontSize}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                <TextBlock x:Name="Aide" Style="{x:Null}" Text="{Binding Path=(md:Habillage.Aide), RelativeSource={RelativeSource TemplatedParent}}" Foreground="{DynamicResource Md.Texte2}"
+                                           FontSize="14" LineHeight="19" TextWrapping="Wrap" Margin="0,3,0,0" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="md:Habillage.Aide" Value=""><Setter TargetName="Aide" Property="Visibility" Value="Collapsed" /></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <!-- Des lignes empilées, séparées par un trait : <ItemsControl> ou simple StackPanel dans une carte sans marge -->
+    <Style x:Key="Md.Carte.Reglages" TargetType="Border" BasedOn="{StaticResource Md.Carte}">
+        <Setter Property="Padding" Value="6" />
+    </Style>
+    <Style x:Key="Md.Trait" TargetType="Border">
+        <Setter Property="Height" Value="1" />
+        <Setter Property="Background" Value="{DynamicResource Md.Bord}" />
+        <Setter Property="Margin" Value="12,2" />
+    </Style>
+
+    <!-- ======================================================
+         Les champs de saisie
+         ====================================================== -->
+    <Style x:Key="Md.Champ" TargetType="TextBox">
+        <Setter Property="Background" Value="{DynamicResource Md.Surface2}" />
+        <Setter Property="Foreground" Value="{DynamicResource Md.Texte}" />
+        <Setter Property="CaretBrush" Value="{DynamicResource Md.Texte}" />
+        <Setter Property="SelectionBrush" Value="{DynamicResource Md.Accent}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Md.BordChamp}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="FontSize" Value="17" />
+        <Setter Property="Height" Value="48" />
+        <Setter Property="MinWidth" Value="72" />
+        <Setter Property="Padding" Value="14,0" />
+        <Setter Property="HorizontalContentAlignment" Value="Left" />
+        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="AllowDrop" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TextBox">
+                    <Border x:Name="Fond" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="12">
+                        <!-- Le champ (PART_ContentHost) applique lui-même Padding : le mettre aussi autour décalerait le texte deux fois -->
+                        <DockPanel>
+                            <TextBlock x:Name="Unite" DockPanel.Dock="Right" Style="{x:Null}" Text="{Binding Path=(md:Habillage.Unite), RelativeSource={RelativeSource TemplatedParent}}"
+                                       Foreground="{DynamicResource Md.Texte3}" FontSize="15" VerticalAlignment="Center" Margin="0,0,14,0" />
+                            <Grid>
+                                <TextBlock x:Name="Indice" Style="{x:Null}" Text="{Binding Path=(md:Habillage.Indice), RelativeSource={RelativeSource TemplatedParent}}" Foreground="{DynamicResource Md.Texte3}"
+                                           FontSize="{TemplateBinding FontSize}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Margin="{TemplateBinding Padding}" IsHitTestVisible="False" Visibility="Collapsed" />
+                                <ScrollViewer x:Name="PART_ContentHost" Style="{x:Null}" Focusable="False" VerticalAlignment="Center"
+                                              HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden" />
+                            </Grid>
+                        </DockPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="md:Habillage.Unite" Value=""><Setter TargetName="Unite" Property="Visibility" Value="Collapsed" /></Trigger>
+                        <Trigger Property="Text" Value=""><Setter TargetName="Indice" Property="Visibility" Value="Visible" /></Trigger>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Fond" Property="Background" Value="{DynamicResource Md.Surface3}" /></Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Fond" Property="BorderBrush" Value="{DynamicResource Md.AccentVif}" />
+                            <Setter TargetName="Fond" Property="BorderThickness" Value="2" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Fond" Property="Opacity" Value="0.45" /></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Un nombre avec « − » et « + » de chaque côté (voir Theme/Champ.cs) -->
+    <Style x:Key="Md.Bouton.Compter" TargetType="RepeatButton">
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Delay" Value="450" />
+        <Setter Property="Interval" Value="110" />
+        <Setter Property="Foreground" Value="{DynamicResource Md.Texte}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RepeatButton">
+                    <Border x:Name="Fond" Background="{DynamicResource Md.Surface3}" CornerRadius="10" Margin="4">
+                        <md:Icone Width="20" Height="20" Epaisseur="2.4" Forme="{Binding Path=(md:Habillage.Icone), RelativeSource={RelativeSource TemplatedParent}}"
+                                  Couleur="{TemplateBinding Foreground}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Fond" Property="Background" Value="{DynamicResource Md.InfoDoux}" /></Trigger>
+                        <Trigger Property="IsPressed" Value="True"><Setter TargetName="Fond" Property="Opacity" Value="0.6" /></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="Md.Compteur" TargetType="TextBox" BasedOn="{StaticResource Md.Champ}">
+        <Setter Property="FontSize" Value="26" />
+        <Setter Property="FontWeight" Value="SemiBold" />
+        <Setter Property="Height" Value="64" />
+        <Setter Property="MinWidth" Value="220" />
+        <Setter Property="md:Champ.Clavier" Value="True" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TextBox">
+                    <Border x:Name="Fond" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="14">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="{Binding ActualHeight, RelativeSource={RelativeSource TemplatedParent}}" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="{Binding ActualHeight, RelativeSource={RelativeSource TemplatedParent}}" />
+                            </Grid.ColumnDefinitions>
+                            <RepeatButton Style="{StaticResource Md.Bouton.Compter}" md:Champ.Sens="-1" md:Habillage.Icone="{StaticResource Md.I.Moins}" AutomationProperties.Name="{md:Tr 'Moins'}" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                <ScrollViewer x:Name="PART_ContentHost" Style="{x:Null}" Focusable="False" MinWidth="16" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden" />
+                                <TextBlock x:Name="Unite" Style="{x:Null}" Text="{Binding Path=(md:Habillage.Unite), RelativeSource={RelativeSource TemplatedParent}}"
+                                           Foreground="{DynamicResource Md.Texte3}" FontSize="16" VerticalAlignment="Center" Margin="4,3,0,0" />
+                            </StackPanel>
+                            <RepeatButton Grid.Column="2" Style="{StaticResource Md.Bouton.Compter}" md:Champ.Sens="1" md:Habillage.Icone="{StaticResource Md.I.Plus}" AutomationProperties.Name="{md:Tr 'Plus'}" />
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="md:Habillage.Unite" Value=""><Setter TargetName="Unite" Property="Visibility" Value="Collapsed" /></Trigger>
+                        <Trigger Property="IsKeyboardFocused" Value="True">
+                            <Setter TargetName="Fond" Property="BorderBrush" Value="{DynamicResource Md.AccentVif}" />
+                            <Setter TargetName="Fond" Property="BorderThickness" Value="2" />
+                        </Trigger>
+                        <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Fond" Property="Opacity" Value="0.45" /></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="Md.Compteur.Petit" TargetType="TextBox" BasedOn="{StaticResource Md.Compteur}">
+        <Setter Property="FontSize" Value="18" />
+        <Setter Property="Height" Value="48" />
+        <Setter Property="MinWidth" Value="168" />
+    </Style>
+
+    <!-- ======================================================
+         Un groupe qu'on déplie
+         ====================================================== -->
+    <Style x:Key="Md.Accordeon.Entete" TargetType="ToggleButton">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource Md.Focus.Dedans}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToggleButton">
+                    <Border x:Name="Fond" Background="Transparent" CornerRadius="12" Padding="14,0" MinHeight="52">
+                        <DockPanel>
+                            <md:Icone x:Name="Image" DockPanel.Dock="Left" Width="22" Height="22" Margin="0,0,12,0" VerticalAlignment="Center"
+                                      Forme="{Binding Path=(md:Habillage.Icone), RelativeSource={RelativeSource TemplatedParent}}" Couleur="{DynamicResource Md.Texte2}" />
+                            <md:Icone x:Name="Chevron" DockPanel.Dock="Right" Width="20" Height="20" Margin="12,0,0,0" VerticalAlignment="Center"
+                                      Forme="{StaticResource Md.I.Bas}" Couleur="{DynamicResource Md.Texte2}" RenderTransformOrigin="0.5,0.5" />
+                            <TextBlock Style="{x:Null}" Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" Foreground="{DynamicResource Md.Texte}"
+                                       FontSize="{TemplateBinding FontSize}" FontWeight="SemiBold" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,8" />
+                        </DockPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding Path=(md:Habillage.Icone), RelativeSource={RelativeSource Self}}" Value="{x:Null}">
+                            <Setter TargetName="Image" Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Fond" Property="Background" Value="{DynamicResource Md.Surface2}" /></Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Chevron" Property="RenderTransform">
+                                <Setter.Value><RotateTransform Angle="180" /></Setter.Value>
+                            </Setter>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="Md.Accordeon" TargetType="Expander">
+        <Setter Property="FontSize" Value="16" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Padding" Value="6,0,6,6" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Expander">
+                    <Border Background="{DynamicResource Md.Surface}" BorderBrush="{DynamicResource Md.Bord}" BorderThickness="1" CornerRadius="18">
+                        <DockPanel>
+                            <ToggleButton DockPanel.Dock="Top" Style="{StaticResource Md.Accordeon.Entete}" Margin="4" FontSize="{TemplateBinding FontSize}"
+                                          Content="{TemplateBinding Header}" md:Habillage.Icone="{Binding Path=(md:Habillage.Icone), RelativeSource={RelativeSource TemplatedParent}}"
+                                          IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" />
+                            <ContentPresenter x:Name="Dedans" Margin="{TemplateBinding Padding}" Visibility="Collapsed" md:Mouvement.Entree="Fondu" />
+                        </DockPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsExpanded" Value="True"><Setter TargetName="Dedans" Property="Visibility" Value="Visible" /></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ======================================================
+         Les listes (virtualisées : seules les lignes visibles existent)
+         ====================================================== -->
+    <Style x:Key="Md.Liste.Ligne" TargetType="ListBoxItem">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource Md.Focus.Dedans}" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBoxItem">
+                    <Border x:Name="Fond" Background="Transparent" CornerRadius="12" Padding="14,8" Margin="0,1" MinHeight="54" BorderThickness="1.5" BorderBrush="Transparent">
+                        <DockPanel>
+                            <md:Icone x:Name="Coche" DockPanel.Dock="Right" Width="22" Height="22" Epaisseur="2.4" Margin="12,0,0,0" VerticalAlignment="Center" Visibility="Hidden"
+                                      Forme="{StaticResource Md.I.Coche}" Couleur="{DynamicResource Md.AccentVif}" />
+                            <ContentPresenter VerticalAlignment="Center" />
+                        </DockPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Fond" Property="Background" Value="{DynamicResource Md.Surface2}" /></Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Fond" Property="Background" Value="{DynamicResource Md.InfoDoux}" />
+                            <Setter TargetName="Fond" Property="BorderBrush" Value="{DynamicResource Md.AccentVif}" />
+                            <Setter TargetName="Coche" Property="Visibility" Value="Visible" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="Md.Liste" TargetType="ListBox">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Foreground" Value="{DynamicResource Md.Texte}" />
+        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+        <Setter Property="ItemContainerStyle" Value="{StaticResource Md.Liste.Ligne}" />
+        <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+        <Setter Property="ScrollViewer.CanContentScroll" Value="True" />
+        <Setter Property="VirtualizingPanel.IsVirtualizing" Value="True" />
+        <Setter Property="VirtualizingPanel.VirtualizationMode" Value="Recycling" />
+        <Setter Property="VirtualizingPanel.ScrollUnit" Value="Pixel" />
+        <Setter Property="ItemsPanel"><Setter.Value><ItemsPanelTemplate><VirtualizingStackPanel /></ItemsPanelTemplate></Setter.Value></Setter>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBox">
+                    <ScrollViewer Style="{DynamicResource Md.Defilement}" Focusable="False" Padding="{TemplateBinding Padding}"
+                                  VerticalScrollBarVisibility="{TemplateBinding ScrollViewer.VerticalScrollBarVisibility}" HorizontalScrollBarVisibility="Disabled"
+                                  CanContentScroll="{TemplateBinding ScrollViewer.CanContentScroll}">
+                        <ItemsPresenter />
+                    </ScrollViewer>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- Un choix parmi deux ou trois, côte à côte (remplace une liste déroulante) -->
+    <Style x:Key="Md.Segments" TargetType="ListBox">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="ItemsPanel"><Setter.Value><ItemsPanelTemplate><UniformGrid Rows="1" /></ItemsPanelTemplate></Setter.Value></Setter>
+        <Setter Property="ItemContainerStyle">
+            <Setter.Value>
+                <Style TargetType="ListBoxItem">
+                    <Setter Property="FocusVisualStyle" Value="{StaticResource Md.Focus.Dedans}" />
+                    <Setter Property="Cursor" Value="Hand" />
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="ListBoxItem">
+                                <Border x:Name="Fond" Background="Transparent" CornerRadius="10" MinHeight="44" Padding="8,6">
+                                    <TextBlock x:Name="Mot" Style="{x:Null}" Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" Foreground="{DynamicResource Md.Texte2}"
+                                               FontSize="14" FontWeight="SemiBold" TextAlignment="Center" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsSelected" Value="True">
+                                        <Setter TargetName="Fond" Property="Background" Value="{DynamicResource Md.Accent}" />
+                                        <Setter TargetName="Mot" Property="Foreground" Value="{DynamicResource Md.AccentTexte}" />
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </Setter.Value>
+        </Setter>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ListBox">
+                    <Border Background="{DynamicResource Md.Surface2}" BorderBrush="{DynamicResource Md.BordChamp}" BorderThickness="1" CornerRadius="13" Padding="2">
+                        <ItemsPresenter />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ======================================================
+         Les onglets : icône au-dessus, mot en dessous
+         ====================================================== -->
+    <Style x:Key="Md.Onglet" TargetType="TabItem">
+        <Setter Property="FocusVisualStyle" Value="{StaticResource Md.Focus.Dedans}" />
+        <Setter Property="Cursor" Value="Hand" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TabItem">
+                    <Border x:Name="Fond" Background="Transparent" CornerRadius="12" Padding="0,7" MinHeight="56" Margin="1">
+                        <StackPanel VerticalAlignment="Center">
+                            <md:Icone x:Name="Image" Width="22" Height="22" HorizontalAlignment="Center" Forme="{TemplateBinding md:Habillage.Icone}" Couleur="{DynamicResource Md.Texte2}" />
+                            <TextBlock x:Name="Mot" Style="{x:Null}" Text="{Binding Header, RelativeSource={RelativeSource TemplatedParent}}" Foreground="{DynamicResource Md.Texte2}"
+                                       FontSize="12" TextAlignment="Center" TextWrapping="Wrap" Margin="0,4,0,0" />
+                        </StackPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Fond" Property="Background" Value="{DynamicResource Md.Surface2}" /></Trigger>
+                        <Trigger Property="IsSelected" Value="True">
+                            <Setter TargetName="Fond" Property="Background" Value="{DynamicResource Md.InfoDoux}" />
+                            <Setter TargetName="Image" Property="Couleur" Value="{DynamicResource Md.AccentVif}" />
+                            <Setter TargetName="Mot" Property="Foreground" Value="{DynamicResource Md.Texte}" />
+                            <Setter TargetName="Mot" Property="FontWeight" Value="SemiBold" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="Md.Onglets" TargetType="TabControl">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="Padding" Value="0" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="ItemContainerStyle" Value="{StaticResource Md.Onglet}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="TabControl">
+                    <StackPanel>
+                        <Border Background="{DynamicResource Md.Surface}" BorderBrush="{DynamicResource Md.Bord}" BorderThickness="1" CornerRadius="14" Padding="3" Margin="0,0,0,12">
+                            <UniformGrid Rows="1" IsItemsHost="True" />
+                        </Border>
+                        <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent" />
+                    </StackPanel>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ======================================================
+         Le défilement : une barre fine, qui ne vole pas de place
+         ====================================================== -->
+    <Style x:Key="Md.Barre.Pouce" TargetType="Thumb">
+        <Setter Property="OverridesDefaultStyle" Value="True" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="Thumb">
+                    <Border Background="Transparent" Padding="4,2">
+                        <Border x:Name="Trait" CornerRadius="3" Background="{DynamicResource Md.BordChamp}" />
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Trait" Property="Background" Value="{DynamicResource Md.Texte3}" /></Trigger>
+                        <Trigger Property="IsDragging" Value="True"><Setter TargetName="Trait" Property="Background" Value="{DynamicResource Md.AccentVif}" /></Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="Md.Barre.Page" TargetType="RepeatButton">
+        <Setter Property="OverridesDefaultStyle" Value="True" />
+        <Setter Property="IsTabStop" Value="False" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RepeatButton"><Border Background="Transparent" /></ControlTemplate></Setter.Value></Setter>
+    </Style>
+    <Style x:Key="Md.Barre" TargetType="ScrollBar">
+        <Setter Property="OverridesDefaultStyle" Value="True" />
+        <Setter Property="Width" Value="14" />
+        <Setter Property="MinWidth" Value="14" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ScrollBar">
+                    <Track x:Name="PART_Track" IsDirectionReversed="True">
+                        <Track.DecreaseRepeatButton><RepeatButton Style="{StaticResource Md.Barre.Page}" Command="ScrollBar.PageUpCommand" /></Track.DecreaseRepeatButton>
+                        <Track.Thumb><Thumb Style="{StaticResource Md.Barre.Pouce}" /></Track.Thumb>
+                        <Track.IncreaseRepeatButton><RepeatButton Style="{StaticResource Md.Barre.Page}" Command="ScrollBar.PageDownCommand" /></Track.IncreaseRepeatButton>
+                    </Track>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="Md.Defilement" TargetType="ScrollViewer">
+        <Setter Property="VerticalScrollBarVisibility" Value="Auto" />
+        <Setter Property="HorizontalScrollBarVisibility" Value="Disabled" />
+        <Setter Property="PanningMode" Value="VerticalOnly" />
+        <Setter Property="Focusable" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ScrollViewer">
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                        <ScrollContentPresenter x:Name="PART_ScrollContentPresenter" Margin="{TemplateBinding Padding}" CanContentScroll="{TemplateBinding CanContentScroll}" />
+                        <ScrollBar x:Name="PART_VerticalScrollBar" Grid.Column="1" Style="{StaticResource Md.Barre}" Orientation="Vertical"
+                                   Maximum="{TemplateBinding ScrollableHeight}" ViewportSize="{TemplateBinding ViewportHeight}"
+                                   Value="{Binding VerticalOffset, RelativeSource={RelativeSource TemplatedParent}, Mode=OneWay}"
+                                   Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
+    <!-- ======================================================
+         Une barre de progression, une info-bulle
+         ====================================================== -->
+    <Style x:Key="Md.Progression" TargetType="ProgressBar">
+        <Setter Property="Height" Value="10" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ProgressBar">
+                    <Grid>
+                        <Border x:Name="PART_Track" Background="{DynamicResource Md.Surface3}" CornerRadius="5" />
+                        <Border x:Name="PART_Indicator" Background="{DynamicResource Md.Accent}" CornerRadius="5" HorizontalAlignment="Left" />
+                    </Grid>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <Style x:Key="Md.Bulle" TargetType="ToolTip">
+        <Setter Property="HasDropShadow" Value="False" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="ToolTip">
+                    <Border Background="{DynamicResource Md.Surface3}" BorderBrush="{DynamicResource Md.BordChamp}" BorderThickness="1" CornerRadius="10" Padding="12,8" MaxWidth="340">
+                        <TextBlock Style="{x:Null}" Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" Foreground="{DynamicResource Md.Texte}" FontSize="14" TextWrapping="Wrap" />
+                    </Border>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+</ResourceDictionary>
