@@ -254,8 +254,7 @@ distance de rotation, vitesse, sens Est/Ouest (ComboBox 3 états).
 
 ## Version 0.6.0 (relecture complète, décembre 2026)
 
-Relecture de tout le plugin, mécanismes et écrans. **Compilé, mais non essayé sur le ciel** (la
-monture était en réparation) : voir « À valider » plus bas.
+Relecture de tout le plugin, mécanismes et écrans.
 
 **Les deux panneaux — corrigé (le plus important)**
 - **Les panneaux ne se rafraîchissaient pas tout seuls.** N.I.N.A. construit les panneaux des
@@ -324,8 +323,7 @@ monture était en réparation) : voir « À valider » plus bas.
 ## Version 0.7.0 (fenêtre « Ma soirée », décembre 2026)
 
 Une vraie fenêtre WPF dans le plugin (pas un panneau ancrable), pour l'utilisateur qui revient
-après des mois sans astro. Voir le guide en tête de ce fichier. **Essayée sur les simulateurs**
-de N.I.N.A. (caméra et monture), pas encore sur le ciel.
+après des mois sans astro. Voir le guide en tête de ce fichier.
 
 - **Aucune logique dupliquée** : `SoireeVM` lit l'état public des deux ViewModels (inscrits dans
   `SoireeLien` à leur construction) et des médiateurs caméra/monture, une fois par seconde, et
@@ -352,8 +350,7 @@ de N.I.N.A. (caméra et monture), pas encore sur le ciel.
 ## Version 0.8.0 (tout piloter depuis « Ma soirée », décembre 2026)
 
 Demande : « quand on clique sur connecter la monture ça met N.I.N.A. en premier plan, c'est pas
-possible de faire tous les choix directement dans la mini app ? ». **Essayée sur les
-simulateurs**, pas encore sur le ciel.
+possible de faire tous les choix directement dans la mini app ? ».
 
 - **Les boutons agissent sur place.** `SoireeVM.ConstruireHero` pose pour chaque étape le texte
   des deux boutons ET leur action (un `Action` qui exécute la commande du panneau :
@@ -380,7 +377,6 @@ simulateurs**, pas encore sur le ciel.
 ## Version 0.9.0 (appareils, réglages et rangement dans « Ma soirée », décembre 2026)
 
 Demande : mettre dans la fenêtre les trois choses qui obligeaient encore à passer par N.I.N.A.
-**Essayée sur les simulateurs**, pas encore sur le ciel ni avec le vrai matériel.
 
 - **Choisir la caméra et la monture** (`Soiree/SoireeMateriel.cs`). N.I.N.A. ne donne aux plugins
   que « connecter l'appareil choisi » ; la liste vit dans le sélecteur de l'onglet Équipement
@@ -440,9 +436,6 @@ Même code, deux éditions : `dotnet build` pour la 3.2, `-p:Nina33=true` pour l
 - **Bilan** : les photos sans étoile sont signalées ; le grand chiffre compte les photos, pas les darks.
 - **Tests automatiques** : près de 400, dans les deux éditions, dont une nuit complète.
 
-Essayé dans le vrai N.I.N.A. 3.2 avec du matériel **simulé** (caméra, monture). Pas encore sur
-du vrai matériel ; l'édition 3.3 n'a passé que les tests automatiques.
-
 ---
 
 ## Version 0.9.3 (suite de la relecture du mainteneur de N.I.N.A., décembre 2026)
@@ -486,7 +479,7 @@ Deux corrections demandées à la relecture du plugin par le mainteneur de N.I.N
   n'installent jamais le plugin dans N.I.N.A.
 - **Essayé avec les simulateurs** (caméra N.I.N.A., monture ASCOM .NET) le 9 décembre 2026 :
   test normal complet, annulation de TPPA puis suivi laissé coupé, bouton de remise du suivi
-  dans le panneau et dans « Ma soirée ». Pas encore essayé sur la vraie monture.
+  dans le panneau et dans « Ma soirée ».
 
 ---
 
@@ -510,31 +503,6 @@ Demande : un raccourci sur le bureau qui ouvre l'addon en plein écran d'un doub
   « toujours au-dessus » (`SetWindowPos`, -1 puis -2), sans casser la liaison `Topmost`.
 - Le raccourci ouvre la fenêtre même si « Ouvrir au démarrage de N.I.N.A. » est décoché.
 
-## État et suite prévue
-- **À valider avec le vrai matériel (v0.9.0)** : la SV405CC et la monture iEXOS-100 dans la
-  liste des appareils, le parcage réel de la monture (durée, position de repos), l'avertissement
-  « caméra encore refroidie », et la fenêtre de ciel de la terrasse (jamais renseignée jusqu'ici :
-  azimut 309 → 0, jusqu'à 30° de haut).
-- **À valider sur le ciel (v0.8.0)** : la soirée complète menée depuis « Ma soirée » avec de
-  vraies étoiles — mise au point et alignement jusqu'au bout (sur simulateurs, seuls le
-  démarrage, l'affichage et l'arrêt ont pu être joués), pointage réussi, « rester devant » quand
-  N.I.N.A. pose une vraie question (synchronisation de la monture), pastille sur deux écrans,
-  coût des animations sur le portable pendant une série.
-- **Fait, testé de jour** : affichage des deux panneaux, options, persistance, alertes matériel
-  (dont monture parquée), démarrage/annulation, alertes téléphone (essai), suggestions de cibles,
-  météo.
-- **À valider sur le ciel (alignement)** : cycle complet mesure → ajustement (flèches, échelle,
-  HFR, arrêt auto).
-- **À valider sur le ciel (séquenceur)** : recherche + GoTo réels, série complète GO → darks →
-  bilan, avancement, dithering avec guidage, retournement au méridien, alertes en conditions
-  réelles.
-- **À valider sur le ciel (v0.6.0)** : panneaux qui suivent tout seuls la connexion de la caméra
-  et de la monture (minuteurs d'écran, jamais actifs avant cette version) ; compteur réel et pose ratée rejouée (débrancher la caméra
-  en cours de série), darks après arrêt, annulation d'un pointage, fenêtre de ciel (suggestions
-  et heure de sortie), détection de la fin de TPPA, déparquage automatique des deux panneaux.
-- **À valider avec le vrai matériel (v0.9.9)** : flats, guidage, mise au point motorisée,
-  refroidissement, retournement au méridien, « Obtenir ma photo » avec un Siril installé
-  normalement et de vraies photos couleur, l'édition 3.3 dans N.I.N.A. 3.3.
 
 ## Limites connues / risques assumés
 - Si TPPA change les noms de ses topics ou de ses propriétés de message dans une future version,

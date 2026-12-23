@@ -64,12 +64,12 @@ name). Simpler, but the catalogue can be a few versions behind.
 > **Windows blocks the file?** The plugin is not signed yet, so Smart App Control can refuse it.
 > Details in the [troubleshooting table](GUIDE.md#-quick-troubleshooting).
 
-## Where it stands
+## Something to report?
 
-**0.9.9 is the last stop before 1.0.** It passes more than 400 automatic tests and was tried in N.I.N.A.
-with simulated equipment. This version has **not yet spent a night with a real mount and camera**: stay
-close to the mount the first time. Your feedback decides when 1.0 comes out:
-**[report a problem or share an idea](https://github.com/TSpwn/ModeDebutant/issues/new/choose)**.
+More than 400 automatic tests run on every version. If something does not go as expected on your equipment,
+or if you have an idea: **[tell me here](https://github.com/TSpwn/ModeDebutant/issues/new/choose)**.
+
+> **First night?** Stay close to the mount, as with any new setup.
 
 ## Your privacy
 

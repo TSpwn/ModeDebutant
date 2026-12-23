@@ -18,7 +18,7 @@
   "Version": {
     "Major": "0",
     "Minor": "9",
-    "Patch": "3",
+    "Patch": "9",
     "Build": "0"
   },
   "MinimumApplicationVersion": {
@@ -28,14 +28,14 @@
     "Build": "9001"
   },
   "Installer": {
-    "URL": "https://github.com/TSpwn/ModeDebutant/releases/download/v0.9.3/ModeDebutant.dll",
+    "URL": "https://github.com/TSpwn/ModeDebutant/releases/download/v0.9.9/ModeDebutant.dll",
     "Type": "DLL",
-    "Checksum": "800262431AC2534EF3A0EF30B734CCA72F5F3850AB6C44CEAB24E519C9D92651",
+    "Checksum": "36C3B295A53267B2E03FB23E4E03830096F76A78DE3C1039C7FABA9C24FCE9F4",
     "ChecksumType": "SHA256"
   },
   "Descriptions": {
-    "ShortDescription": "Astrophotography without the jargon (English / Français): guided polar alignment (TPPA), a 3-setting sequencer and a step-by-step evening window.",
-    "LongDescription": "Beginner panels for the Imaging tab, in English or French. (Formerly \"Mode Debutant\".)\n\n1. SIMPLIFIED POLAR ALIGNMENT (needs the Three Point Polar Alignment plugin): starts the measurement in one click, then turns the numbers into physical instructions - which bolt to turn and which way - and tells you what the remaining error means in pixels of trailing.\n\n2. SIMPLIFIED SEQUENCER: type a target name, set number of photos, exposure and gain, press GO. The plugin builds a real advanced-sequencer sequence and follows it: real photo count, time left, quality verdict, automatic darks, HTML night report, phone alerts (ntfy).\n\n3. MA SOIREE: a separate window that walks through the whole evening step by step and drives both panels.\n\nDeveloped with AI assistance (Claude); maintained by the author.",
+    "ShortDescription": "Astrophotography without the jargon (English / Français): one step-by-step window, from connecting the camera to your finished picture.",
+    "LongDescription": "Beginner Mode walks you through a whole night of astrophotography, one step and one big button at a time. In English or French. (Formerly \"Mode Debutant\".)\n\n1. CONNECT: camera and mount, in one button.\n2. SHARPNESS: turn the ring until the big number stops going down.\n3. ALIGNMENT (needs the Three Point Polar Alignment plugin): which bolt to turn and which way.\n4. TARGET: type a name, or ask what is good tonight from your patch of sky.\n5. PHOTOS: number of photos, exposure, start. The plugin builds a real advanced-sequencer sequence and follows it: photo count, time left, quality verdict, darks and flats, optional pause for clouds, phone alerts (ntfy).\n6. PACK UP: night report, park and disconnect. With Siril (free, optional), it also stacks the night into a finished picture (colour cameras).\n\nNight vision (whole screen in dark red) and four colour themes. Two simpler panels for the Imaging tab are included.\n\nDeveloped with AI assistance (Claude); maintained by the author.",
     "FeaturedImageURL": "https://raw.githubusercontent.com/TSpwn/ModeDebutant/master/Images/logo-512.png"
   }
 }

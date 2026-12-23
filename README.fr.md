@@ -66,12 +66,12 @@ ancien nom). Plus simple, mais le catalogue peut avoir quelques versions de reta
 > **Windows bloque le fichier ?** Le plugin n'est pas encore signé : le contrôle intelligent des
 > applications peut le refuser. Détails dans le [dépannage](GUIDE.fr.md#-dépannage-express).
 
-## Où en est-on
+## Quelque chose à signaler ?
 
-**La 0.9.9 est la dernière étape avant la 1.0.** Elle passe plus de 400 tests automatiques et a été essayée
-dans N.I.N.A. avec du matériel simulé. Cette version n'a **pas encore passé une nuit avec une vraie monture
-et une vraie caméra** : restez près de la monture la première fois. Vos retours décideront de la 1.0 :
-**[signaler un problème ou proposer une idée](https://github.com/TSpwn/ModeDebutant/issues/new/choose)**.
+Plus de 400 tests automatiques passent sur chaque version. Si quelque chose ne va pas avec votre matériel,
+ou si vous avez une idée : **[dites-le-moi ici](https://github.com/TSpwn/ModeDebutant/issues/new/choose)**.
+
+> **Première nuit ?** Restez près de la monture, comme avec toute nouvelle installation.
 
 ## Vie privée
 

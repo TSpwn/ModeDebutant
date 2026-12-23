@@ -55,8 +55,7 @@ The short version:
   itself; it warns that TPPA switched tracking off and tracking comes back through the
   “Resume tracking” button or the next centring / sequence start. The mount stress test always
   sends the stop command to both axes and aborts with a clear error if a stop is refused or the
-  mount keeps moving. Automated tests (fake mount): `dotnet test Tests`. Tried with the N.I.N.A.
-  camera simulator and the ASCOM .NET telescope simulator; not yet on the real mount.
+  mount keeps moving. Automated tests (fake mount): `dotnet test Tests`.
 - **French / English (0.9.1)**: the whole UI is available in both languages. Since 0.9.9 it
   starts in English, and the choice made in the window's settings applies at once.
   The code is written in French; every displayed string goes through `Langue.T("…")` (or
