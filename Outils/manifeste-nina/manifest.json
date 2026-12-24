@@ -18,7 +18,7 @@
   "Version": {
     "Major": "0",
     "Minor": "9",
-    "Patch": "9",
+    "Patch": "10",
     "Build": "0"
   },
   "MinimumApplicationVersion": {
@@ -28,9 +28,9 @@
     "Build": "9001"
   },
   "Installer": {
-    "URL": "https://github.com/TSpwn/ModeDebutant/releases/download/v0.9.9/ModeDebutant.dll",
+    "URL": "https://github.com/TSpwn/ModeDebutant/releases/download/v0.9.10/ModeDebutant.dll",
     "Type": "DLL",
-    "Checksum": "36C3B295A53267B2E03FB23E4E03830096F76A78DE3C1039C7FABA9C24FCE9F4",
+    "Checksum": "42FCAF7180BA19210A3E0A01B18E3CAE7FC3EA967466BD5F466C9487E3908CF6",
     "ChecksumType": "SHA256"
   },
   "Descriptions": {
