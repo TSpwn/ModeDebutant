@@ -299,7 +299,7 @@ namespace ModeDebutant.Sequenceur {
                 int? arret = ArretAvant(reste.TotalMinutes, out string raison);
                 if (arret != null) { reste = TimeSpan.FromMinutes(arret.Value); }
                 return Langue.T("Il reste environ ") + FormatDuree(reste < TimeSpan.Zero ? TimeSpan.Zero : reste)
-                    + Langue.T(" (fin vers ") + CalculsNuit.HeureDans(DateTime.Now, reste.TotalMinutes).ToString("HH\\hmm") + (arret != null ? ", " + raison : "") + ")";
+                    + Langue.T(" (fin vers ") + CalculsNuit.HeureDans(DateTime.Now, reste.TotalMinutes).ToString(Langue.FormatHeure) + (arret != null ? ", " + raison : "") + ")";
             }
         }
 
@@ -372,7 +372,7 @@ namespace ModeDebutant.Sequenceur {
                 double seuil = DoubleOuDefaut(DeriveMaxTexte, 15);
                 double alerte = DoubleOuDefaut(DeriveAlerteTexte, 60);
 
-                DeriveMesureeTexte = Langue.T("🎯 Dérive mesurée : ") + d.ToString("0.0", Langue.Culture) + Langue.T("′ à ") + DateTime.Now.ToString("HH\\hmm")
+                DeriveMesureeTexte = Langue.T("🎯 Dérive mesurée : ") + d.ToString("0.0", Langue.Culture) + Langue.T("′ à ") + DateTime.Now.ToString(Langue.FormatHeure)
                     + (d >= alerte ? Langue.T("  ❌ ANORMAL (suivi arrêté ? monture qui a bougé ?)")
                        : d >= seuil ? Langue.T("  → recentrage") : "  ✅");
                 RaisePropertyChanged(nameof(DeriveMesureeTexte));

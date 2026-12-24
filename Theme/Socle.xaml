@@ -28,7 +28,7 @@
         <Expander Style="{StaticResource Md.Accordeon}" Header="…" md:Habillage.Icone="{StaticResource Md.I.Reglages}"> … </Expander>
 
     4) Un message (rien ne s'affiche si le texte est vide), avec au besoin le bouton qui répare :
-        <ContentControl Style="{StaticResource Md.Bandeau}" Content="{Binding Alerte}" md:Ton.Cle="Attention"
+        <md:Bandeau Style="{StaticResource Md.Bandeau}" Content="{Binding Alerte}" md:Ton.Cle="Attention"
                         md:Habillage.ActionTexte="{md:Tr 'Remettre le suivi'}" md:Habillage.Action="{Binding RemettreSuiviCommand}" />
 
     LES RÈGLES

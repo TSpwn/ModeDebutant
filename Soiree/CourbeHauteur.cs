@@ -82,7 +82,7 @@ namespace ModeDebutant.Soiree {
             // Les heures rondes, toutes les 3 h
             for (int i = 0; i < hauteurs.Length; i += 18) {
                 if (i < premier || i > dernier) { continue; }
-                var mot = Ecrire(Debut.AddMinutes(10 * i).Hour + " h");
+                var mot = Ecrire(Debut.AddMinutes(10 * i).Hour + Langue.FinHeurePile);
                 dessin.DrawText(mot, new Point(Math.Max(Gauche, Math.Min(Gauche + l - mot.Width, X(i) - mot.Width / 2)), Haut + h + 4));
             }
 

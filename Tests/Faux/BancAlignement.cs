@@ -28,7 +28,7 @@ namespace ModeDebutant.Tests {
         public readonly FilEcran Ecran;
         private readonly bool ecranPrete;   // l'écran est à un autre : ce n'est pas à nous de l'éteindre
         public readonly IProfile Profil = new Profile("Test");
-        public readonly TelescopeInfo Monture = new TelescopeInfo();
+        public readonly TelescopeInfo Monture = new TelescopeInfo { CanMovePrimaryAxis = true, CanMoveSecondaryAxis = true };
         public readonly CameraInfo Camera = new CameraInfo { Connected = true };
         public readonly FauxInternet Internet = new FauxInternet();
         public readonly AlignementPolaireDockableVM VM;

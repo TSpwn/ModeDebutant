@@ -306,10 +306,17 @@
                             </TextBlock>
                         </StackPanel>
                     </StackPanel>
+                    <!-- Pas de lieu : le bouton prend la place de la frise, qui serait fausse -->
+                    <Button Grid.Column="1" Style="{StaticResource Md.Bouton}" MinHeight="48" Margin="24,0" HorizontalAlignment="Left" VerticalAlignment="Center" md:Habillage.Icone="{StaticResource Md.I.Lieu}"
+                            Command="{Binding MeLocaliserCommand}" Visibility="{Binding LieuNonRegle, Converter={StaticResource Md.MontrerSi}}" Content="{md:Tr 'Me localiser'}"
+                            md:Habillage.Bulle="{md:Tr 'Trouve votre ville par Internet et l’enregistre dans N.I.N.A.'}" />
                     <Border Grid.Column="1" MaxWidth="620" Margin="32,0">
                         <Border.Style>
                             <Style TargetType="Border">
-                                <Style.Triggers><DataTrigger Binding="{Binding Compacte, ElementName=Moi}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger></Style.Triggers>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Compacte, ElementName=Moi}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                                    <DataTrigger Binding="{Binding LieuNonRegle}" Value="True"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                                </Style.Triggers>
                             </Style>
                         </Border.Style>
                         <local:BarreNuit Altitudes="{Binding AltitudesSoleil}" Debut="{Binding DebutBarre}" Maintenant="{Binding Maintenant}" Nuages="{Binding Nuages}"
@@ -355,7 +362,7 @@
                 <DockPanel x:Name="Hero">
 
                     <!-- Le suivi coupé gâche toutes les photos : dit en haut, à n'importe quelle étape, avec le bouton qui répare -->
-                    <ContentControl DockPanel.Dock="Top" Style="{StaticResource Md.Bandeau}" md:Ton.Cle="Attention" Margin="0,0,0,16" Content="{Binding SuiviAlerte, Converter={StaticResource Md.TexteNet}}"
+                    <md:Bandeau DockPanel.Dock="Top" Style="{StaticResource Md.Bandeau}" md:Ton.Cle="Attention" Margin="0,0,0,16" Content="{Binding SuiviAlerte, Converter={StaticResource Md.TexteNet}}"
                                     md:Habillage.ActionTexte="{md:Tr 'Remettre le suivi'}" md:Habillage.Action="{Binding Alignement.RemettreSuiviCommand}" />
 
                     <!-- ───────── Le titre, l'état, une phrase ───────── -->
@@ -419,8 +426,8 @@
                                             <Button DockPanel.Dock="Right" Style="{StaticResource Md.Bouton}" Content="{md:Tr 'Fermer'}" md:Habillage.Icone="{StaticResource Md.I.Croix}" Command="{Binding FermerListeAppareilsCommand}" />
                                             <TextBlock Style="{StaticResource Md.T.SousTitre}" VerticalAlignment="Center" Text="{Binding ListeAppareilsTitre}" />
                                         </DockPanel>
-                                        <ListBox SelectionChanged="QuandOnChoisit" Style="{StaticResource Md.Liste}" ItemContainerStyle="{StaticResource LigneNommee}" MaxHeight="280" Margin="0,12,0,0"
-                                                 ItemsSource="{Binding Appareils}" SelectedItem="{Binding AppareilChoisi}" AutomationProperties.Name="{Binding ListeAppareilsTitre}">
+                                        <ListBox SelectionChanged="QuandOnChoisit" PreviewMouseLeftButtonUp="QuandOnCliqueUnAppareil" PreviewKeyDown="QuandOnValideUnAppareil" Style="{StaticResource Md.Liste}" ItemContainerStyle="{StaticResource LigneNommee}" MaxHeight="280" Margin="0,12,0,0"
+                                                 ItemsSource="{Binding Appareils}" SelectedItem="{Binding AppareilChoisi, Mode=OneWay}" AutomationProperties.Name="{Binding ListeAppareilsTitre}">
                                             <ListBox.ItemTemplate>
                                                 <DataTemplate>
                                                     <StackPanel>
@@ -430,7 +437,7 @@
                                                 </DataTemplate>
                                             </ListBox.ItemTemplate>
                                         </ListBox>
-                                        <ContentControl Style="{StaticResource Md.Bandeau.Etroit}" Content="{Binding ListeAppareilsInfo}" md:Ton.Cle="Info" Margin="0,10,0,0" />
+                                        <md:Bandeau Style="{StaticResource Md.Bandeau.Etroit}" Content="{Binding ListeAppareilsInfo}" md:Ton.Cle="Info" Margin="0,10,0,0" />
                                         <Button Style="{StaticResource Md.Bouton.Discret}" HorizontalAlignment="Left" Margin="-4,8,0,0" md:Habillage.Icone="{StaticResource Md.I.Refaire}"
                                                 Content="{md:Tr 'Votre appareil n’est pas dans la liste ? Chercher à nouveau'}" Command="{Binding ActualiserAppareilsCommand}" />
                                         <TextBlock Style="{StaticResource Md.T.Petit}" Margin="12,2,0,0" Text="{md:Tr 'Le choix est retenu dans le profil N.I.N.A. pour les prochaines soirées.'}" />
@@ -589,7 +596,7 @@
                                         </TextBox>
                                     </DockPanel>
                                     <StackPanel Grid.Row="1" Grid.ColumnSpan="2">
-                                        <ContentControl Style="{StaticResource Md.Bandeau.Etroit}" Content="{Binding MessageCibleTexte}" md:Ton.Source="{Binding CouleurMessageCible}" Margin="0,10,0,0" />
+                                        <md:Bandeau Style="{StaticResource Md.Bandeau.Etroit}" Content="{Binding MessageCibleTexte}" md:Ton.Source="{Binding CouleurMessageCible}" Margin="0,10,0,0" />
                                     </StackPanel>
                                     <ListBox x:Name="ListeCibles" SelectionChanged="QuandOnChoisit" Grid.Row="2" Style="{StaticResource Md.Liste}" ItemContainerStyle="{StaticResource LigneNommee}" Margin="0,12,0,0" Padding="6" ScrollViewer.ScrollChanged="QuandCaDefile"
                                              ItemsSource="{Binding Sequenceur.Resultats}" SelectedItem="{Binding Sequenceur.CibleChoisie}" AutomationProperties.Name="{md:Tr 'Les cibles proposées'}"
@@ -669,7 +676,7 @@
                                             <TextBlock Style="{StaticResource Md.T.Petit}" Text="{Binding ResteTexte}" />
                                         </StackPanel>
                                     </DockPanel>
-                                    <ContentControl Style="{StaticResource Md.Bandeau.Etroit}" Margin="0,12,0,0" HorizontalAlignment="Center" md:Ton.Cle="Attention" Content="{Binding FinRaisonPhrase}" />
+                                    <md:Bandeau Style="{StaticResource Md.Bandeau.Etroit}" Margin="0,12,0,0" HorizontalAlignment="Center" md:Ton.Cle="Attention" Content="{Binding FinRaisonPhrase}" />
                                     <TextBlock Style="{StaticResource Md.T.Corps}" TextAlignment="Center" Margin="0,16,0,0" Text="{Binding DureeSerieTexte}"
                                                Visibility="{Binding HeureFinTexte, Converter={StaticResource Md.MontrerSi}, ConverterParameter=non}" />
                                     <!-- Ce qui manque encore, avant de lancer (le bandeau du bas, quand il parle, dit déjà la même chose) -->
@@ -727,7 +734,7 @@
                                             </Grid>
                                             <TextBlock Style="{StaticResource Md.T.Corps}" Margin="0,12,0,0" Text="{Binding FinRaisonPhrase}" Visibility="{Binding FinRaisonPhrase, Converter={StaticResource Md.MontrerSi}}" />
                                             <!-- Ce que fait le matériel : mise au point, guidage, flats -->
-                                            <ContentControl Style="{StaticResource Md.Bandeau.Etroit}" Content="{Binding MaterielTexte}" md:Ton.Cle="Info" Margin="0,14,0,0" Visibility="{Binding MaterielVisible, Converter={StaticResource Md.MontrerSi}}" />
+                                            <md:Bandeau Style="{StaticResource Md.Bandeau.Etroit}" Content="{Binding MaterielTexte}" md:Ton.Cle="Info" Margin="0,14,0,0" Visibility="{Binding MaterielVisible, Converter={StaticResource Md.MontrerSi}}" />
                                             <Expander Header="{md:Tr 'Ajuster la série'}" md:Habillage.Icone="{StaticResource Md.I.Reglages}" Margin="0,14,0,0">
                                                 <Expander.Style>
                                                     <Style TargetType="Expander" BasedOn="{StaticResource Md.Accordeon}">
@@ -865,7 +872,7 @@
                 </DockPanel>
 
                 <!-- ───────── Le message, collé aux boutons qu'il explique ───────── -->
-                <ContentControl Grid.Row="1" Style="{StaticResource Md.Bandeau}" Content="{Binding HeroAlerte}" md:Ton.Cle="{Binding HeroAlerteTon}" Margin="0,14,0,0" FontSize="16.5" />
+                <md:Bandeau Grid.Row="1" Style="{StaticResource Md.Bandeau}" Content="{Binding HeroAlerte}" md:Ton.Cle="{Binding HeroAlerteTon}" Margin="0,14,0,0" FontSize="16.5" />
 
                 <!-- ───────── Les boutons : toujours là, toujours au même endroit ───────── -->
                 <DockPanel Grid.Row="2" LastChildFill="False">
@@ -987,7 +994,7 @@
                                             </StackPanel>
                                         </Border>
                                     </StackPanel>
-                                    <ContentControl Style="{StaticResource Md.Bandeau.Etroit}" Margin="0,14,0,0" md:Ton.Cle="Info" Content="{Binding FenetreResume}" />
+                                    <md:Bandeau Style="{StaticResource Md.Bandeau.Etroit}" Margin="0,14,0,0" md:Ton.Cle="Info" Content="{Binding FenetreResume}" />
                                     <!-- ICI : ajouter un réglage du ciel visible -->
                                 </StackPanel>
 
@@ -1064,9 +1071,46 @@
                                     </ItemsControl>
                                     <TextBlock Style="{StaticResource Md.T.Corps}" Margin="0,8,0,0" Text="{Binding MontureResume}" md:Ton.Texte="{Binding Alignement.CouleurMonture}" Visibility="{Binding MontureResume, Converter={StaticResource Md.MontrerSi}}" />
 
+                                    <!-- Votre lieu : toutes les heures de la nuit en dépendent -->
+                                    <TextBlock Style="{StaticResource TitreGroupe}" Text="{md:Tr 'Votre lieu'}" />
+                                    <Border Style="{StaticResource Md.Carte}">
+                                        <StackPanel>
+                                            <TextBlock Style="{StaticResource Md.T.Corps}" Text="{md:Tr 'N.I.N.A. ne sait pas encore où vous êtes : sans votre lieu, les heures de la nuit seraient fausses.'}" Visibility="{Binding LieuNonRegle, Converter={StaticResource Md.MontrerSi}}" />
+                                            <StackPanel Visibility="{Binding LieuNonRegle, Converter={StaticResource Md.MontrerSi}, ConverterParameter=non}">
+                                                <TextBlock Style="{StaticResource Md.T.Fort}" Text="{Binding Alignement.VilleTexte, Converter={StaticResource Md.TexteNet}}" Visibility="{Binding Alignement.VilleTexte, Converter={StaticResource Md.MontrerSi}}" />
+                                                <TextBlock Style="{StaticResource Md.T.Petit}" Text="{Binding Alignement.PositionTexte}" />
+                                            </StackPanel>
+                                            <WrapPanel Margin="0,12,0,0">
+                                                <Button Margin="0,0,10,8" md:Habillage.Icone="{StaticResource Md.I.Lieu}" Command="{Binding Alignement.LocaliserParInternetCommand}" Content="{md:Tr 'Me localiser'}"
+                                                        md:Habillage.Bulle="{md:Tr 'Trouve votre ville par Internet et l’enregistre dans N.I.N.A.'}">
+                                                    <Button.Style>
+                                                        <Style TargetType="Button" BasedOn="{StaticResource Md.Bouton}">
+                                                            <Style.Triggers><DataTrigger Binding="{Binding Alignement.LocalisationEnCours}" Value="True"><Setter Property="IsEnabled" Value="False" /></DataTrigger></Style.Triggers>
+                                                        </Style>
+                                                    </Button.Style>
+                                                </Button>
+                                                <Button Style="{StaticResource Md.Bouton.Discret}" Margin="0,0,0,8" Command="{Binding Alignement.OuvrirModificationPositionCommand}" Content="{md:Tr '✏ Modifier à la main', Net=True}" />
+                                            </WrapPanel>
+                                            <TextBlock Style="{StaticResource Md.T.Petit}" Text="{Binding Alignement.MessagePosition, Converter={StaticResource Md.TexteNet}}" Visibility="{Binding Alignement.MessagePosition, Converter={StaticResource Md.MontrerSi}}" />
+                                            <StackPanel Margin="0,10,0,0" Visibility="{Binding Alignement.ModificationPositionOuverte, Converter={StaticResource Md.MontrerSi}}">
+                                                <HeaderedContentControl Style="{StaticResource Md.LigneChamp}" Header="{md:Tr 'Latitude (degrés)'}">
+                                                    <TextBox Style="{StaticResource Md.Champ}" Width="168" Text="{Binding Alignement.LatitudeSaisie, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{md:Tr 'Latitude (degrés)'}" />
+                                                </HeaderedContentControl>
+                                                <HeaderedContentControl Style="{StaticResource Md.LigneChamp}" Header="{md:Tr 'Longitude (degrés)'}">
+                                                    <TextBox Style="{StaticResource Md.Champ}" Width="168" Text="{Binding Alignement.LongitudeSaisie, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{md:Tr 'Longitude (degrés)'}" />
+                                                </HeaderedContentControl>
+                                                <HeaderedContentControl Style="{StaticResource Md.LigneChamp}" Header="{md:Tr 'Altitude (mètres)'}">
+                                                    <TextBox Style="{StaticResource Md.Champ}" Width="168" Text="{Binding Alignement.AltitudeSaisie, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="{md:Tr 'Altitude (mètres)'}" />
+                                                </HeaderedContentControl>
+                                                <Button Style="{StaticResource Md.Bouton}" Margin="0,10,0,0" HorizontalAlignment="Left" md:Habillage.Icone="{StaticResource Md.I.Coche}" Command="{Binding Alignement.EnregistrerPositionCommand}" Content="{md:Tr '💾 Enregistrer cette position', Net=True}" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Border>
+
                                     <TextBlock Style="{StaticResource TitreGroupe}" Text="{md:Tr 'Le ciel cette nuit'}" />
                                     <Border Style="{StaticResource Md.Carte}">
                                         <StackPanel>
+                                            <StackPanel Visibility="{Binding LieuNonRegle, Converter={StaticResource Md.MontrerSi}, ConverterParameter=non}">
                                             <local:BarreNuit Altitudes="{Binding AltitudesSoleil}" Debut="{Binding DebutBarre}" Maintenant="{Binding Maintenant}" Nuages="{Binding Nuages}"
                                                              Jour="{DynamicResource Md.CielJour}" Civil="{DynamicResource Md.CielCivil}" Nautique="{DynamicResource Md.CielNautique}" Nuit="{DynamicResource Md.CielNuit}"
                                                              Nuage="{DynamicResource Md.CielNuage}" Curseur="{DynamicResource Md.CielCurseur}" Texte="{DynamicResource Md.Texte3}" Contour="{DynamicResource Md.Bord}"
@@ -1078,6 +1122,7 @@
                                                 <Border Style="{StaticResource PuceCiel}" Background="{DynamicResource Md.CielNuage}" /><TextBlock Style="{StaticResource Md.T.Petit}" Margin="6,0,0,0" Text="{md:Tr 'nuages'}" />
                                             </WrapPanel>
                                             <TextBlock Style="{StaticResource Md.T.Corps}" Margin="0,14,0,0" Text="{Binding NuitTexte}" />
+                                            </StackPanel>
                                             <DockPanel Margin="0,14,0,0">
                                                 <local:DessinLune DockPanel.Dock="Left" Width="48" Height="48" Margin="0,0,16,0" Illumination="{Binding LuneIllumination}" Croissante="{Binding LuneCroissante}"
                                                                   Claire="{DynamicResource Md.LuneClaire}" Sombre="{DynamicResource Md.LuneSombre}" />

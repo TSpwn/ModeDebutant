@@ -182,7 +182,7 @@ namespace ModeDebutant.Sequenceur {
                 dire(attente <= AttenteCourte
                     ? Langue.T("Ciel non reconnu : nouvel essai dans ") + attente.TotalSeconds.ToString("0") + " s"
                     // Une heure plutôt qu'une durée : elle reste juste pendant toute l'attente
-                    : Langue.T("Ciel non reconnu (nuages ?) : nouvel essai à ") + DateTime.Now.Add(attente).ToString("H\\hmm", CultureInfo.InvariantCulture));
+                    : Langue.T("Ciel non reconnu (nuages ?) : nouvel essai à ") + DateTime.Now.Add(attente).ToString(Langue.FormatHeureCourte));
                 await attendre(attente, token);
             }
         }

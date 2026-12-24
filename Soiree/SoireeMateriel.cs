@@ -225,7 +225,7 @@ namespace ModeDebutant.Soiree {
         public string ListeAppareilsInfo { get; private set; } = "";
         public ObservableCollection<AppareilPropose> Appareils { get; } = new ObservableCollection<AppareilPropose>();
 
-        /// <summary>La ligne surlignée ; cliquer sur une autre = choisir cet appareil.</summary>
+        /// <summary>L'appareil retenu. L'écrire = le choisir : la fenêtre ne le fait qu'au clic, à Entrée ou à Espace.</summary>
         public AppareilPropose AppareilChoisi {
             get => appareilChoisi;
             set {
@@ -249,8 +249,8 @@ namespace ModeDebutant.Soiree {
             ChangerMontureCommand = new CommandeSimple(() => OuvrirListe("monture"));
             ActualiserAppareilsCommand = new CommandeSimple(() => { _ = ChercherAppareils(true); });
             FermerListeAppareilsCommand = new CommandeSimple(() => { choixOuvert = ""; Rafraichir(); });
-            RangerCommand = new CommandeSimple(() => { _ = Ranger(false); });
-            ReparquerCommand = new CommandeSimple(() => { _ = Ranger(true); });
+            RangerCommand = new CommandeSimple(() => { if (Clics.Voulu("ranger")) { _ = Ranger(false); } });
+            ReparquerCommand = new CommandeSimple(() => { if (Clics.Voulu("reparquer")) { _ = Ranger(true); } });
         }
 
         private void OuvrirListe(string lequel) {
@@ -333,6 +333,7 @@ namespace ModeDebutant.Soiree {
                         ListeAppareilsInfo = Langue.T("Déconnexion de l'appareil précédent…");
                         RaisePropertyChanged(nameof(ListeAppareilsInfo));
                         if (cestLaCamera) { await DeconnecterCamera(); } else { await DeconnecterMonture("autre recherche"); }
+                        if (!cestLaCamera && suiviPasCoupe) { info = Langue.T("⚠ La monture n'a pas confirmé la fin du suivi : elle tourne peut-être encore, très lentement. Coupez son alimentation avant de la laisser seule."); }
                     }
                     ListeAppareilsInfo = Langue.T("Recherche des appareils branchés… (quelques secondes)");
                     RaisePropertyChanged(nameof(ListeAppareilsInfo));
@@ -340,7 +341,7 @@ namespace ModeDebutant.Soiree {
                 }
             } catch (Exception ex) {
                 Logger.Error(ex);
-                info = Langue.T("⚠ La recherche a échoué. Vérifiez le câble, puis réessayez.");
+                info = (info == "" ? "" : info + "\n") + Langue.T("⚠ La recherche a échoué. Vérifiez le câble, puis réessayez.");
             } finally {
                 rechercheEnCours = false;
             }
@@ -370,12 +371,14 @@ namespace ModeDebutant.Soiree {
             if (Occupe || CameraEncoreFroide()) { RemplirListe(); return; }
 
             changementEnCours = true;
+            string alerteSuivi = "";
             try {
                 bool connecte = cestLaCamera ? camera.GetInfo().Connected : monture.GetInfo().Connected;
                 if (connecte) {
                     ListeAppareilsInfo = Langue.T("Déconnexion de l'appareil précédent…");
                     RaisePropertyChanged(nameof(ListeAppareilsInfo));
                     if (cestLaCamera) { await DeconnecterCamera(); } else { await DeconnecterMonture("autre monture"); }
+                    if (!cestLaCamera && suiviPasCoupe) { alerteSuivi = Langue.T("⚠ La monture n'a pas confirmé la fin du suivi : elle tourne peut-être encore, très lentement. Coupez son alimentation avant de la laisser seule."); }
                 }
                 ListeAppareilsInfo = Langue.T("Sélection de l'appareil…");
                 RaisePropertyChanged(nameof(ListeAppareilsInfo));
@@ -389,13 +392,13 @@ namespace ModeDebutant.Soiree {
                     idsMontures = await monture.Rescan();
                 }
                 Logger.Info("Mode Debutant : " + (cestLaCamera ? "camera" : "monture") + " choisie depuis Ma soiree : " + choix.Id);
-                echecConnexion = "";
+                echecConnexion = alerteSuivi; // la liste se ferme : l'avertissement passe au-dessus des boutons
                 choixOuvert = "";
                 ListeAppareilsInfo = "";
                 RaisePropertyChanged(nameof(ListeAppareilsInfo));
             } catch (Exception ex) {
                 Logger.Error(ex);
-                ListeAppareilsInfo = Langue.T("⚠ Le changement n'a pas abouti : ") + ex.Message;
+                ListeAppareilsInfo = (alerteSuivi == "" ? "" : alerteSuivi + "\n") + Langue.T("⚠ Le changement n'a pas abouti : ") + ex.Message;
                 RaisePropertyChanged(nameof(ListeAppareilsInfo));
             } finally {
                 changementEnCours = false;
@@ -659,7 +662,7 @@ namespace ModeDebutant.Soiree {
                 affichee == 6 && (rangementEnCours || rangementFait || (libre && branche)), v => MontrerRangement = v);
             Poser(nameof(RangementTexte), RangementTexte, texte, v => RangementTexte = v);
             Poser(nameof(CouleurRangement), CouleurRangement, couleur, v => CouleurRangement = v);
-            if (RangementBouton != bouton) { RangementBouton = bouton; RaisePropertyChanged(nameof(RangementBouton)); RaisePropertyChanged(nameof(RangementBoutonVisible)); }
+            if (RangementBouton != bouton) { RangementBouton = bouton; Clics.Change("ranger"); RaisePropertyChanged(nameof(RangementBouton)); RaisePropertyChanged(nameof(RangementBoutonVisible)); }
             Poser(nameof(ReparquerVisible), ReparquerVisible, reparquer, v => ReparquerVisible = v);
         }
     }

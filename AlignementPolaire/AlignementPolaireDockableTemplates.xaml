@@ -56,10 +56,10 @@
                 <StackPanel Visibility="{Binding EnAttente, Converter={StaticResource BoolVersVisibilite}}">
 
                     <!-- Avertissement : TPPA a coupé le suivi (on prévient, on ne le remet pas d’office) -->
-                    <ContentControl Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Cle="Attention" Margin="0,0,0,8" Content="{Binding SuiviCoupeTexte}" />
+                    <md:Bandeau Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Cle="Attention" Margin="0,0,0,8" Content="{Binding SuiviCoupeTexte}" />
 
                     <!-- Avertissement si TPPA n'est pas installé -->
-                    <ContentControl Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Cle="Danger" Margin="0,0,0,10" Content="{md:Tr 'Le plugin « Three Point Polar Alignment » (TPPA) ne semble pas installé. Installez-le via l’onglet Plugins de N.I.N.A., puis redémarrez.'}" Visibility="{Binding TppaAbsent, Converter={StaticResource BoolVersVisibilite}}" />
+                    <md:Bandeau Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Cle="Danger" Margin="0,0,0,10" Content="{md:Tr 'Le plugin « Three Point Polar Alignment » (TPPA) ne semble pas installé. Installez-le via l’onglet Plugins de N.I.N.A., puis redémarrez.'}" Visibility="{Binding TppaAbsent, Converter={StaticResource BoolVersVisibilite}}" />
 
                     <!-- Les réglages sont répartis en onglets : on ne voit que
                          ce qui concerne l'étape en cours. Chaque onglet porte son
@@ -86,7 +86,7 @@
                             <TextBlock Style="{StaticResource P.Titre}" Text="{md:Tr '📍 Votre position d’observation', Net=True}" />
 
                             <!-- Alerte si la position est restée à (0,0) -->
-                            <ContentControl Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Cle="Danger" Margin="0,8,0,0" Content="{md:Tr '⚠ Position non réglée (0°, 0° = en plein océan) ! Les consignes de vis seraient fausses. Réglez-la avec l’un des deux boutons ci-dessous.', Net=True}" Visibility="{Binding PositionNonReglee, Converter={StaticResource BoolVersVisibilite}}" />
+                            <md:Bandeau Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Cle="Danger" Margin="0,8,0,0" Content="{md:Tr '⚠ Position non réglée (0°, 0° = en plein océan) ! Les consignes de vis seraient fausses. Réglez-la avec l’un des deux boutons ci-dessous.', Net=True}" Visibility="{Binding PositionNonReglee, Converter={StaticResource BoolVersVisibilite}}" />
 
                             <TextBlock Style="{StaticResource P.Titre}" Text="{Binding PositionTexte}" Margin="0,8,0,0" />
                             <TextBlock Style="{StaticResource P.Note.SiTexte}" Text="{Binding VilleTexte}" Margin="0,2,0,0" />
@@ -130,7 +130,7 @@
                             <TextBlock Style="{StaticResource P.Titre}" Text="{md:Tr '🔭 Votre matériel', Net=True}" />
 
                             <!-- Alerte si la focale n'a jamais été renseignée -->
-                            <ContentControl Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Cle="Attention" Margin="0,8,0,0" Content="{md:Tr '⚠ Focale non renseignée : le cadrage et les suggestions de cibles du séquenceur ne peuvent pas tenir compte de votre champ. Cliquez sur « Modifier ».', Net=True}" Visibility="{Binding MaterielNonRegle, Converter={StaticResource BoolVersVisibilite}}" />
+                            <md:Bandeau Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Cle="Attention" Margin="0,8,0,0" Content="{md:Tr '⚠ Focale non renseignée : le cadrage et les suggestions de cibles du séquenceur ne peuvent pas tenir compte de votre champ. Cliquez sur « Modifier ».', Net=True}" Visibility="{Binding MaterielNonRegle, Converter={StaticResource BoolVersVisibilite}}" />
 
                             <TextBlock Style="{StaticResource P.Titre}" Text="{Binding MaterielTexte}" Margin="0,8,0,0" />
                             <TextBlock Style="{StaticResource P.Note.SiTexte}" Text="{Binding CadrageTexte}" Margin="0,2,0,0" />
@@ -181,7 +181,7 @@
                             <!-- Alerte (caméra non connectée…) : avant, elle n'existait
                                  que dans l'onglet « Aligner » — ce bouton, sans
                                  caméra, ne montrait rien du tout. -->
-                            <ContentControl Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Cle="Attention" Margin="0,10,0,0" Content="{Binding Avertissement}" />
+                            <md:Bandeau Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Cle="Attention" Margin="0,10,0,0" Content="{Binding Avertissement}" />
                             <Button Style="{StaticResource P.Bouton}" md:Habillage.Icone="{StaticResource Md.I.Loupe}" Command="{Binding CommencerReglageCommand}" Margin="0,10,0,0"
                                     Content="{md:Tr '🔍 Commencer le réglage de la mise au point', Net=True}" />
                         </StackPanel>
@@ -281,7 +281,7 @@
                         </StackPanel>
                     </Border>
                                     <!-- Alerte (caméra/monture non connectée, test en cours…) -->
-                                    <ContentControl Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Cle="Attention" Margin="0,12,0,0" Content="{Binding Avertissement}" />
+                                    <md:Bandeau Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Cle="Attention" Margin="0,12,0,0" Content="{Binding Avertissement}" />
 
                                     <Button Style="{StaticResource P.Bouton.Principal}" md:Habillage.Icone="{StaticResource Md.I.Lancer}" Command="{Binding DemarrerCommand}" Margin="0,16,0,0"
                                             Content="{md:Tr 'Démarrer l’alignement'}" />
@@ -305,6 +305,8 @@
                                 <TextBlock Style="{StaticResource P.Note}" Margin="0,4,0,10"
                                            Text="{md:Tr 'À faire avant chaque séance. Si le suivi n’est pas actif, vos étoiles seront des traits et rien d’autre ne marchera : ni le plate solve, ni le centrage, ni l’alignement.'}" />
 
+                                <TextBlock Style="{StaticResource P.Note}" Margin="0,0,0,8"
+                                           Text="{md:Tr 'Les deux tests ci-dessous font tourner la monture. Partez d’une position dégagée, avec au moins 20° libres dans tous les sens, et restez à côté : câbles, trépied, objectif.'}" />
                                 <Button Style="{StaticResource P.Bouton}" md:Habillage.Icone="{StaticResource Md.I.Prise}" Command="{Binding TestChargeCommand}"
                                         Content="{md:Tr '🔋 Test normal (environ 3 min)', Net=True}" />
                                 <Button Style="{StaticResource P.Bouton}" md:Habillage.Icone="{StaticResource Md.I.Prise}" Command="{Binding TestChargeDurCommand}"
@@ -320,7 +322,7 @@
                                         Content="{md:Tr '✖  Arrêter le test', Net=True}" />
                             </StackPanel>
 
-                            <ContentControl Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Source="{Binding CouleurTestCharge}" Margin="0,10,0,0" Content="{Binding TestChargeVerdict}" Visibility="{Binding TestChargeVerdictVisible, Converter={StaticResource BoolVersVisibilite}}" />
+                            <md:Bandeau Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Source="{Binding CouleurTestCharge}" Margin="0,10,0,0" Content="{Binding TestChargeVerdict}" Visibility="{Binding TestChargeVerdictVisible, Converter={StaticResource BoolVersVisibilite}}" />
                         </StackPanel>
                     </Border>
                                 </StackPanel>
@@ -355,7 +357,7 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
 
-                            <ContentControl Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Source="{Binding CouleurVerification}" Margin="0,10,0,0" Content="{Binding VerificationBilan}" Visibility="{Binding VerificationBilanVisible, Converter={StaticResource BoolVersVisibilite}}" />
+                            <md:Bandeau Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Source="{Binding CouleurVerification}" Margin="0,10,0,0" Content="{Binding VerificationBilan}" Visibility="{Binding VerificationBilanVisible, Converter={StaticResource BoolVersVisibilite}}" />
 
                             <!-- Le verrou : gris et inactif tant qu'un contrôle bloque -->
                             <Button Style="{StaticResource P.Bouton}" Command="{Binding AllerSequenceurCommand}"
@@ -414,7 +416,7 @@
                     <TextBlock Style="{StaticResource P.Note.SiTexte}" Text="{Binding DetailTechnique}" Margin="0,6,0,0" />
 
                     <!-- Alerte du chien de garde si TPPA ne répond pas -->
-                    <ContentControl Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Cle="Attention" Margin="0,8,0,0" Content="{Binding Avertissement}" />
+                    <md:Bandeau Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Cle="Attention" Margin="0,8,0,0" Content="{Binding Avertissement}" />
 
                     <!-- La dernière photo prise par la caméra -->
                     <Border Style="{StaticResource P.Photo}" Margin="0,12,0,0">
@@ -452,7 +454,7 @@
                          point déréglée en tournant les vis…). Avant, elle n'était
                          affichée que pendant la mesure : ici les chiffres se
                          figeaient sans explication. -->
-                    <ContentControl Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Cle="Attention" Margin="0,0,0,10" Content="{Binding Avertissement}" />
+                    <md:Bandeau Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Cle="Attention" Margin="0,0,0,10" Content="{Binding Avertissement}" />
 
                     <!-- LE chiffre qui dit quand s'arrêter : le filé réel en pixels -->
                     <Border Style="{StaticResource P.Carte}" Padding="10" Margin="0,0,0,12"

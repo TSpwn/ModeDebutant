@@ -130,7 +130,7 @@ namespace ModeDebutant.Sequenceur {
             boucle = poseIntelligente.GetLoopCondition();
             boucle.Iterations = nbDarks;
             boucle.PropertyChanged += QuandProgression;
-            priseEnCours = priseDark;
+            SuivrePrise(priseDark);
             poseIntelligente.GetDitherAfterExposures().AfterExposures = 0;
 
             conteneurCible.Add(poseIntelligente);
@@ -154,7 +154,7 @@ namespace ModeDebutant.Sequenceur {
             var duree = TimeSpan.FromSeconds(nbDarks * (poseSecondesEnCours + MargeParPhotoSecondes));
             EnvoyerAlerte(Langue.T("Darks lances"),
                 "🌡 " + nbDarks + Langue.T(" darks de ") + poseSecondesEnCours.ToString("0.#", Langue.Culture) + Langue.T(" s — fin vers ")
-                + CalculsNuit.HeureDans(DateTime.Now, duree.TotalMinutes).ToString("HH\\hmm") + Langue.T(". Vous pouvez retourner au chaud."));
+                + CalculsNuit.HeureDans(DateTime.Now, duree.TotalMinutes).ToString(Langue.FormatHeure) + Langue.T(". Vous pouvez retourner au chaud."));
 
             try {
                 sequenceMediator.SetAdvancedSequence(racine);

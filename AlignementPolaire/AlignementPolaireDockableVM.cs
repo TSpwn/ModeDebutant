@@ -336,7 +336,7 @@ namespace ModeDebutant.AlignementPolaire {
         private bool demarrageEnCours;
 
         private async Task Demarrer() {
-            if (phase != Phase.Attente || modeReglage || demarrageEnCours) { return; }
+            if (AlignementOccupe || modeReglage) { return; }
 
             // Un test de la monture la fait déjà bouger : pas deux pilotes à la fois
             if (TestChargeEnCours || VerificationEnCours) {
@@ -414,6 +414,7 @@ namespace ModeDebutant.AlignementPolaire {
                 Annulation.Arreter(surveillanceSuivi);
                 demarreLe = DateTime.UtcNow;
                 dernierSigneTppa = demarreLe;
+                lanceParNous = true;
                 phase = Phase.Mesure;
                 NotifierToutChange();
 
@@ -458,7 +459,29 @@ namespace ModeDebutant.AlignementPolaire {
         private DateTime arretDemandeLe;
         private bool VientDEtreArrete => phase == Phase.Attente && (DateTime.UtcNow - arretDemandeLe).TotalSeconds < 15;
 
+        // L'ordre d'arrêt est parti, on regarde si la monture l'a suivi : d'ici
+        // là, rien d'autre ne doit la faire bouger (voir AlignementOccupe).
+        private bool arretMontureEnCours;
+
+        /// <summary>
+        /// Pendant la mesure, TPPA déplace la monture. L'arrêter lui ne suffit
+        /// pas : un pointage déjà parti va jusqu'au bout. Pendant le réglage
+        /// des vis, au contraire, la monture ne fait que suivre le ciel : on
+        /// n'y touche pas.
+        /// </summary>
+        private bool TppaFaitBougerLaMonture() {
+            if (!MontureGoto || (phase != Phase.Mesure && !demarrageEnCours)) { return false; }
+            var monture = telescopeMediator.GetInfo();
+            return monture.Connected && !monture.AtPark;
+        }
+
         private async Task Arreter() {
+            if (arretMontureEnCours) { return; }
+            bool enMouvement;
+            try { enMouvement = TppaFaitBougerLaMonture(); } catch (Exception ex) {
+                Logger.Error(ex);
+                enMouvement = true;     // dans le doute, on demande l'arrêt
+            }
             // On note où on en était (pour « Ma soirée ») : un alignement n'est
             // « terminé » que s'il a été mesuré au moins une fois
             if (phase == Phase.Ajustement && !double.IsNaN(derniereErreurArcmin)) {
@@ -467,7 +490,8 @@ namespace ModeDebutant.AlignementPolaire {
             }
             phase = Phase.Attente;
             arretDemandeLe = DateTime.UtcNow;
-            Avertissement = "";
+            arretMontureEnCours = enMouvement;
+            Avertissement = enMouvement ? Langue.T("⏳ Arrêt de la monture, puis vérification qu'elle ne bouge plus…") : "";
             DetailTechnique = "";
             NotifierToutChange();
             try {
@@ -481,6 +505,14 @@ namespace ModeDebutant.AlignementPolaire {
             // l'utilisateur. TOUJOURS, même si « objectif atteint » a déjà lancé
             // une veille : le message d'arrêt peut faire couper le suivi plus tard.
             SurveillerSuivi(Langue.T("fin de l'alignement"));
+
+            if (!enMouvement) { return; }
+            try {
+                Avertissement = ArretMonture.Avertissement(await ArretMonture.ArreterEtVerifier(telescopeMediator, "alignement annule"));
+            } finally {
+                arretMontureEnCours = false;
+                NotifierToutChange();
+            }
         }
 
         // ------------------------------------------------------------------

@@ -54,6 +54,7 @@ namespace ModeDebutant.AlignementPolaire {
                 if (LireDouble(message.Content, "AzimuthError", out var azimutDeg)
                     && LireDouble(message.Content, "AltitudeError", out var altitudeDeg)
                     && LireDouble(message.Content, "TotalError", out var totalDeg)) {
+                    if (phase == Phase.Attente) { lanceParNous = false; }
                     phase = Phase.Ajustement;
                     derniereMesureLe = DateTime.UtcNow;
                     MettreAJourConsignes(azimutDeg, altitudeDeg, totalDeg);
@@ -81,6 +82,12 @@ namespace ModeDebutant.AlignementPolaire {
                 //
                 // Pour un débutant, ça ressemble à « ça travaille » pendant
                 // vingt minutes. On compte donc les échecs et on le dit.
+                // Demander le point suivant veut dire que le précédent a été
+                // résolu : les échecs d'avant ne comptent plus.
+                if (texteEtat != null && (texteEtat.StartsWith("Retrieving second", StringComparison.OrdinalIgnoreCase)
+                    || texteEtat.StartsWith("Retrieving final", StringComparison.OrdinalIgnoreCase))) {
+                    echecsConsecutifs = 0;
+                }
                 bool estUnEchec = texteEtat != null
                     && (texteEtat.StartsWith("Plate solve failed", StringComparison.OrdinalIgnoreCase)
                      || texteEtat.StartsWith("Image capture failed", StringComparison.OrdinalIgnoreCase));
@@ -102,12 +109,16 @@ namespace ModeDebutant.AlignementPolaire {
                 if (phase == Phase.Attente) {
                     // Une routine TPPA tourne (peut-être lancée depuis
                     // l'interface TPPA elle-même) : on suit le mouvement
+                    lanceParNous = false;
                     phase = Phase.Mesure;
                 }
                 NotifierToutChange();
             }
             return Task.CompletedTask;
         }
+
+        // Faux = la routine a été lancée depuis la fenêtre de TPPA
+        private bool lanceParNous;
 
         /// <summary>
         /// Le chien de garde de la phase de mesure. Deux cas :
@@ -124,6 +135,18 @@ namespace ModeDebutant.AlignementPolaire {
             try {
                 if (phase != Phase.Mesure) { return; }
                 var maintenant = DateTime.UtcNow;
+
+                // Lancé et arrêté depuis la fenêtre de TPPA : personne n'a rien
+                // demandé ici, et personne ne nous dira que c'est fini. On libère
+                // l'écran ; si TPPA reparle, il repasse tout seul en mesure.
+                if (!lanceParNous && maintenant - dernierSigneTppa > SilenceMesure) {
+                    Logger.Info("ModeDebutant : alignement lance dans TPPA, plus de nouvelles, retour a l'attente");
+                    phase = Phase.Attente;
+                    Avertissement = "";
+                    DetailTechnique = "";
+                    NotifierToutChange();
+                    return;
+                }
 
                 if (!tppaADonneSigneDeVie) {
                     if (maintenant - demarreLe > TimeSpan.FromSeconds(20)) {

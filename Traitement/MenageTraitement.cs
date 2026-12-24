@@ -41,11 +41,15 @@ namespace ModeDebutant.Traitement {
         /// Efface les fichiers provisoires. Les « photos » qui s'y trouvent sont
         /// des liens : effacer le lien laisse la photo d'origine intacte. (Et
         /// Directory.Delete ne traverse pas les raccourcis de dossier.)
+        /// Renvoie vrai s'il ne reste rien à effacer.
         /// </summary>
-        public static void Nettoyer(string nuit, string travail) {
-            if (string.IsNullOrEmpty(travail)) { return; }   // arrêté avant d'avoir rien créé
+        public static bool Nettoyer(string nuit, string travail) {
+            if (string.IsNullOrEmpty(travail)) { return true; }   // arrêté avant d'avoir rien créé
             try {
-                if (!EstNotreDossier(nuit, travail)) { return; }
+                // Disque débranché : le dossier n'est pas parti, il est seulement
+                // hors de vue. On réessaiera la prochaine fois.
+                if (!Directory.Exists(travail)) { return Directory.Exists(nuit); }
+                if (!EstNotreDossier(nuit, travail)) { return true; }   // pas à nous : on n'y touchera jamais
                 foreach (var nom in Provisoires) {
                     var dossier = Path.Combine(travail, nom);
                     // Windows met parfois un instant à rendre les fichiers d'un programme arrêté
@@ -57,8 +61,10 @@ namespace ModeDebutant.Traitement {
                         }
                     }
                 }
+                return true;
             } catch (Exception ex) {
                 Logger.Warning("Mode Debutant : fichiers provisoires non effaces dans " + travail + " : " + ex.Message);
+                return false;
             }
         }
     }

@@ -232,7 +232,7 @@ folder and a "📂 Open the image folder" button.
 |---|---|
 | Panels don't show up | DLL in the right folder? N.I.N.A. restarted? N.I.N.A. 3.2 (not 3.3)? |
 | Red "TPPA missing" banner | Install Three Point Polar Alignment from the Plugins tab |
-| "Location not set (0°, 0°)" | 📍 card → "Locate me via internet" or "Edit manually" |
+| "Location not set" (no night hours shown) | "Locate me" at the bottom of "My evening": your town is found via the Internet. No Internet: "Edit by hand" |
 | No test notification | Same channel name on both sides? Internet? Notifications allowed for the ntfy app? |
 | No weather / no city | No internet — everything else keeps working |
 | "⚠ TPPA not responding" / "no news from TPPA" | Check the error toasts at the bottom of N.I.N.A. (hardware disconnected?), click Cancel or Finish, then start again |

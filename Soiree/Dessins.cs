@@ -1,3 +1,4 @@
+using ModeDebutant.Sequenceur;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -145,7 +146,7 @@ namespace ModeDebutant.Soiree {
             if (Nuages != null && Debut != default) {
                 double parHeure = largeur / 24.0;
                 foreach (var n in Nuages) {
-                    double heures = (n.Item1 - Debut).TotalHours;
+                    double heures = CalculsNuit.MinutesEntre(Debut, n.Item1) / 60;
                     if (heures < 0 || heures >= 24) { continue; }
                     dessin.PushOpacity(0.10 + Math.Max(0, Math.Min(100, n.Item2)) * 0.0085);
                     dessin.DrawRoundedRectangle(Nuage, null, new Rect(heures * parHeure + 0.5, yNuages, Math.Max(1, parHeure - 1), HauteurNuages), 2, 2);
@@ -157,13 +158,13 @@ namespace ModeDebutant.Soiree {
             double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
             double yTexte = yNuages + (Nuages != null ? HauteurNuages + 2 : 0);
             for (int h = 3; h < 24; h += 3) {
-                var texte = new FormattedText(Debut.AddHours(h).Hour + " h", CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Police, 12.5, Texte, dpi);
+                var texte = new FormattedText(CalculsNuit.HeureDans(Debut, 60 * h).Hour + Langue.FinHeurePile, CultureInfo.InvariantCulture, FlowDirection.LeftToRight, Police, 12.5, Texte, dpi);
                 dessin.DrawText(texte, new Point(largeur * h / 24.0 - texte.Width / 2, yTexte));
             }
 
             // Le curseur « maintenant »
             if (Debut != default && Maintenant != default) {
-                double heures = (Maintenant - Debut).TotalHours;
+                double heures = CalculsNuit.MinutesEntre(Debut, Maintenant) / 60;
                 if (heures >= 0 && heures <= 24) {
                     double x = Math.Max(5, Math.Min(largeur - 5, largeur * heures / 24.0));
                     dessin.DrawLine(new Pen(Curseur, 2.5), new Point(x, Marge), new Point(x, Marge + HauteurCiel + 2));
@@ -172,7 +173,23 @@ namespace ModeDebutant.Soiree {
             }
         }
 
-        private Brush Teinte(double hauteurSoleil) => hauteurSoleil > 0 ? Jour : hauteurSoleil > -6 ? Civil : hauteurSoleil > -12 ? Nautique : Nuit;
+        private Brush Teinte(double hauteurSoleil) => hauteurSoleil > 0 ? Jour : hauteurSoleil > -6 ? Civil : hauteurSoleil > -12 ? Nautique : hauteurSoleil > -18 ? Sombre : Nuit;
+
+        // Entre 12 et 18° sous l'horizon : à mi-chemin des deux couleurs voisines
+        private Brush Sombre {
+            get {
+                if (sombre == null || !ReferenceEquals(sombreDe.a, Nautique) || !ReferenceEquals(sombreDe.b, Nuit)) {
+                    sombreDe = (Nautique, Nuit);
+                    sombre = Nautique is SolidColorBrush a && Nuit is SolidColorBrush b
+                        ? new SolidColorBrush(Color.FromRgb((byte)((a.Color.R + b.Color.R) / 2), (byte)((a.Color.G + b.Color.G) / 2), (byte)((a.Color.B + b.Color.B) / 2)))
+                        : Nautique;
+                    if (sombre.CanFreeze) { sombre.Freeze(); }
+                }
+                return sombre;
+            }
+        }
+        private Brush sombre;
+        private (Brush a, Brush b) sombreDe;
 
         protected override Size MeasureOverride(Size disponible) => new Size(double.IsInfinity(disponible.Width) ? 200 : disponible.Width, 54);
     }

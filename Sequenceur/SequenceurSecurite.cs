@@ -102,7 +102,7 @@ namespace ModeDebutant.Sequenceur {
         /// <summary>Appelé par le tic de 2 secondes ; ne calcule que toutes
         /// les 20 secondes.</summary>
         private void SurveillerFenetre() {
-            if (CalibrationEnCours || !ArretFenetreActif || fenetreIgnoree || raisonSecurite != "" || CibleChoisie == null) { return; }
+            if (CalibrationEnCours || !ArretFenetreActif || fenetreIgnoree || raisonSecurite != "" || CibleChoisie?.Coordonnees == null) { return; }
             if ((DateTime.UtcNow - fenetreVerifieeLe).TotalSeconds < 20) { return; }
             fenetreVerifieeLe = DateTime.UtcNow;
 
@@ -238,6 +238,7 @@ namespace ModeDebutant.Sequenceur {
         private async Task AttendreLeCiel(IProgress<ApplicationStatus> avancement, CancellationToken jeton) {
             var veille = veilleEtoiles;
             var fin = FinDAttente.Interrompue;
+            var debutAttente = DateTime.UtcNow;
             AnnoncerPause();
             try {
                 await SuspendreGuidagePendantLaPause(jeton); // (rien à faire sans guidage)
@@ -252,6 +253,7 @@ namespace ModeDebutant.Sequenceur {
                 veille.Repartir(fin == FinDAttente.CielRevenu);
                 pauseCielDemandee = false;
                 derniereActivite = DateTime.UtcNow;
+                pauseDepuisDernierTour += (DateTime.UtcNow - debutAttente).TotalSeconds;
             }
 
             if (fin == FinDAttente.CielRevenu) {

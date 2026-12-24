@@ -37,8 +37,7 @@ namespace ModeDebutant.Sequenceur {
         private bool echecsPhotos;       // la série a été écourtée pour ça
 
         // Rythme réel de la série, pour un « il reste environ… » honnête
-        private DateTime cadenceRepereLe;
-        private int cadenceReperePhotos;
+        // (calcul dans SequenceurPoses.cs)
         private double cadenceSecondes;  // 0 = pas encore mesuré
 
         // Chien de garde
@@ -57,9 +56,11 @@ namespace ModeDebutant.Sequenceur {
             toursRates = 0;
             echecsConsecutifs = 0;
             echecsPhotos = false;
-            cadenceRepereLe = default;
-            cadenceReperePhotos = 0;
-            cadenceSecondes = 0;
+            OublierLeRythme();
+            coteDejaBon = coteFauxSignale = false;
+            coteFauxDepuis = default;
+            AlerteEnDirect = "";
+            RaisePropertyChanged(nameof(AlerteEnDirect));
             derniereActivite = DateTime.UtcNow;
             blocageSignale = false;
             AlerteBlocage = "";
@@ -88,17 +89,10 @@ namespace ModeDebutant.Sequenceur {
                 bool tourReussi = reelles > photosAuDernierTour;
                 photosAuDernierTour = reelles;
                 derniereActivite = DateTime.UtcNow;
+                NoterLeTour(tourReussi);
 
                 if (tourReussi) {
                     echecsConsecutifs = 0;
-                    // Le rythme se mesure à partir de la 1re photo terminée
-                    // (le centrage de départ ne doit pas le fausser)
-                    if (cadenceRepereLe == default) {
-                        cadenceRepereLe = DateTime.UtcNow;
-                        cadenceReperePhotos = reelles;
-                    } else if (reelles > cadenceReperePhotos) {
-                        cadenceSecondes = (DateTime.UtcNow - cadenceRepereLe).TotalSeconds / (reelles - cadenceReperePhotos);
-                    }
                 } else {
                     toursRates++;
                     echecsConsecutifs++;

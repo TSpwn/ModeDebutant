@@ -60,7 +60,7 @@ namespace ModeDebutant.AlignementPolaire {
         private void AllerSequenceur() {
             if (!PretPourSequenceur) { return; }
             MessageSequenceur = Langue.T("C'est parti. Ouvrez le panneau « Séquenceur » (Mode Débutant) ")
-                + Langue.T("dans l'onglet Imagerie, choisissez votre cible et lancez la série.");
+                + Langue.T("dans l'onglet Acquisition, choisissez votre cible et lancez la série.");
             NotifierToutChange();
         }
 
@@ -280,7 +280,13 @@ namespace ModeDebutant.AlignementPolaire {
                 }
 
                 // ---- 10. L'alignement polaire de la séance -----------------
-                if (!string.IsNullOrWhiteSpace(ErreurTotaleTexte) && ErreurTotaleTexte != "—") {
+                if (!string.IsNullOrWhiteSpace(ErreurTotaleTexte) && ErreurTotaleTexte != "—"
+                    && !(derniereErreurArcmin <= ToleranceArcmin)) { // écrit ainsi, un « NaN » compte comme un échec
+                    Ajouter(Langue.T("Alignement polaire"), NiveauControle.Attention,
+                        Langue.T("Dernière mesure de la séance : ") + ErreurTotaleTexte
+                        + Langue.T(", alors que l'objectif est de ") + ToleranceArcmin.ToString("0.#", Langue.Culture)
+                        + Langue.T("′. Reprenez l'alignement avant de lancer."));
+                } else if (!string.IsNullOrWhiteSpace(ErreurTotaleTexte) && ErreurTotaleTexte != "—") {
                     Ajouter(Langue.T("Alignement polaire"), NiveauControle.Ok,
                         Langue.T("Dernière mesure de la séance : ") + ErreurTotaleTexte);
                 } else {

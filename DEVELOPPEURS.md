@@ -333,7 +333,7 @@ après des mois sans astro. Voir le guide en tête de ce fichier.
 - **Navigation** : `IApplicationMediator.ChangeTab`, `DockableVM.IsVisible = true`, puis
   activation du panneau dans AvalonDock par réflexion (`DockingManager.Layout` → élément dont
   le `ContentId` est le nom de la classe du VM → `IsSelected` / `IsActive`). Si N.I.N.A. change,
-  cela ne fait simplement rien : l'onglet Imagerie est déjà affiché.
+  cela ne fait simplement rien : l'onglet Acquisition est déjà affiché.
 - **Vie de la fenêtre** : créée sur le fil d'interface au premier besoin ; la croix la cache
   (`Cancel` + `Hide`) ; elle se ferme pour de bon avec la fenêtre principale. Ouverture au
   démarrage seulement quand la fenêtre de N.I.N.A. ne bouge plus (elle s'agrandit en démarrant).
@@ -437,6 +437,28 @@ Même code, deux éditions : `dotnet build` pour la 3.2, `-p:Nina33=true` pour l
 - **Tests automatiques** : près de 400, dans les deux éditions, dont une nuit complète.
 
 ---
+
+## Version 0.9.11 (correctif de bugs et votre lieu, décembre 2026)
+
+- **Lieu non réglé** (0°, 0° dans un N.I.N.A. tout neuf) : « Ma soirée » n'affiche plus d'heures de nuit fausses. À la
+  place, « Lieu non réglé » et le bouton « Me localiser » (`Soiree/SoireeLieu.cs`), qui emploie la recherche du panneau
+  d'alignement (`LocaliserParInternetCommand`) et ouvre le volet du ciel. On y trouve aussi la saisie à la main.
+- **Changement de lieu** : « Ma soirée » écoute `LocationChanged` et refait la nuit tout de suite (avant : 10 minutes au plus).
+  Un calcul parti avec l'ancien lieu est jeté.
+- **Noms des onglets** : N.I.N.A. en français dit « Acquisition », pas « Imagerie ».
+- **Caméra muette** : l'écran prévient dès que la photo a trop de retard (`AlerteEnDirect`, `PoseEnRetard`), sans attendre
+  que N.I.N.A. abandonne. Le temps restant suit le rythme réel de la série (`RythmeDe`).
+- **Retournement au méridien non fait** : le plugin avertit et laisse la série continuer (`SurveillerRetournement`).
+- **Monture** : « Annuler » pendant que TPPA la déplace l'arrête et vérifie l'arrêt ; même chose à la fermeture de N.I.N.A.
+  (`ArretMonture.cs`). Le test de la monture lit la position directement sur la monture (`GetCurrentPosition`), pas la
+  copie de `GetInfo()`, qui peut avoir deux secondes de retard.
+- **Boutons** : un double ou triple clic ne lance l'action qu'une fois (`Soiree/GardeClic.cs`).
+- **Recommencer une nouvelle soirée** : après une série finie, le bouton referme la série, oublie la cible et ramène à la
+  première étape (`SoireeVM.NouvelleSoiree`).
+- **Avertissements** : un seul modèle de bandeau, lu par les lecteurs d'écran (`Theme/Bandeau.cs`).
+- **Changement d'heure** : fins de série et durées restent justes la nuit du passage à l'heure d'été ou d'hiver (`HeureDans`,
+  `MinutesEntre`). En anglais, les heures s'écrivent 21:46 (`Langue.FormatHeure`).
+- **Météo** : une nuit presque finie et à moitié couverte n'est plus annoncée « dégagée toute la nuit ».
 
 ## Version 0.9.10 (deuxième relecture du mainteneur de N.I.N.A., décembre 2026)
 

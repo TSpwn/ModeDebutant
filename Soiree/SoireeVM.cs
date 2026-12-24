@@ -99,18 +99,19 @@ namespace ModeDebutant.Soiree {
             this.monture = monture;
             this.profil = profil;
 
-            Action1Command = new CommandeSimple(() => Appuyer(action1));
-            Action2Command = new CommandeSimple(() => Appuyer(action2));
+            Action1Command = new CommandeSimple(() => { if (Clics.Voulu("1")) { Appuyer(action1); } });
+            Action2Command = new CommandeSimple(() => { if (Bouton2Arret ? Clics.ArretVoulu() : Clics.Voulu("2")) { Appuyer(action2); } });
             LienNinaCommand = new CommandeSimple(() => actionLien?.Invoke());
-            PasserCommand = new CommandeSimple(Passer);
+            PasserCommand = new CommandeSimple(() => { if (Clics.Voulu("passer")) { Passer(); } });
             ChoisirEtapeCommand = new CommandeParametre(ChoisirEtape);
             SuivreCommand = new CommandeSimple(() => { etapeChoisie = 0; Rafraichir(); });
-            NouvelleSoireeCommand = new CommandeSimple(() => { passees.Clear(); etapeChoisie = 0; FermerVolets(); Rafraichir(); PrevenirVolet(); });
+            NouvelleSoireeCommand = new CommandeSimple(NouvelleSoiree);
             BasculerReglagesCommand = new CommandeSimple(() => ReglagesOuverts = !ReglagesOuverts);
             ToleranceMoinsCommand = new CommandeSimple(() => ChangerTolerance(-1));
             TolerancePlusCommand = new CommandeSimple(() => ChangerTolerance(+1));
             InitialiserMateriel();
             InitialiserEcran();
+            InitialiserLieu();                              // voir SoireeLieu.cs
 
             animations = SoireeLien.Animations;
             toujoursAuDessus = SoireeLien.ToujoursAuDessus;
@@ -270,6 +271,7 @@ namespace ModeDebutant.Soiree {
         private void Rafraichir() {
             try {
                 RafraichirEtapes();
+                RafraichirLieu();
                 RafraichirHorloge();
                 RafraichirCielSiBesoin();
             } catch (Exception ex) {
@@ -388,7 +390,7 @@ namespace ModeDebutant.Soiree {
             Poser(nameof(MontrerOptionsAlignement), MontrerOptionsAlignement, reglagesOuverts && affichee == 3, v => MontrerOptionsAlignement = v);
             Poser(nameof(MontrerFenetreCiel), MontrerFenetreCiel, reglagesOuverts && affichee == 4, v => MontrerFenetreCiel = v);
             Poser(nameof(MontrerPlusReglages), MontrerPlusReglages, reglagesOuverts && affichee == 5, v => MontrerPlusReglages = v);
-            Poser(nameof(ToleranceTexte), ToleranceTexte, al.ToleranceArcmin.ToString("0.#", Francais) + "′", v => ToleranceTexte = v);
+            Poser(nameof(ToleranceTexte), ToleranceTexte, al.ToleranceArcmin.ToString("0.#", Langue.Culture) + "′", v => ToleranceTexte = v);
             Poser(nameof(ToleranceEffet), ToleranceEffet, Nettoyer(al.ToleranceEffetTexte), v => ToleranceEffet = v);
             Poser(nameof(FenetreResume), FenetreResume, Nettoyer(seq.FenetreCielResume), v => FenetreResume = v);
 
@@ -467,6 +469,7 @@ namespace ModeDebutant.Soiree {
                 resume = seq.ProgressionTexte;
                 resumeDetail = seq.TempsRestantTexte;
                 if (!string.IsNullOrEmpty(seq.AlerteBlocage)) { resumeDetail = seq.MontureAVerifier ? SansPicto(seq.AlerteBlocage) : Langue.T("aucune photo récente — à vérifier"); couleur = Orange; }
+                else if (!string.IsNullOrEmpty(seq.AlerteEnDirect)) { resumeDetail = SansPicto(seq.AlerteEnDirect); couleur = Orange; }
                 else if (SecuriteInquiete) { resumeDetail = SansPicto(seq.MessageSecurite); couleur = Orange; }
                 else if (PhotoDouteuse) { resumeDetail = Langue.T("dernière photo à vérifier"); couleur = Orange; }
             } else {
@@ -733,8 +736,8 @@ namespace ModeDebutant.Soiree {
             Poser(nameof(HeroTexte), HeroTexte, texte, v => HeroTexte = v);
             Poser(nameof(HeroEtat), HeroEtat, etat ?? "", v => HeroEtat = v);
             Poser(nameof(CouleurHeroEtat), CouleurHeroEtat, couleur, v => CouleurHeroEtat = v);
-            if (Bouton1Texte != b1) { Bouton1Texte = b1; RaisePropertyChanged(nameof(Bouton1Texte)); RaisePropertyChanged(nameof(Bouton1Visible)); }
-            if (Bouton2Texte != b2) { Bouton2Texte = b2; RaisePropertyChanged(nameof(Bouton2Texte)); RaisePropertyChanged(nameof(Bouton2Visible)); }
+            if (Bouton1Texte != b1) { Bouton1Texte = b1; Clics.Change("1"); RaisePropertyChanged(nameof(Bouton1Texte)); RaisePropertyChanged(nameof(Bouton1Visible)); }
+            if (Bouton2Texte != b2) { Bouton2Texte = b2; Clics.Change("2"); RaisePropertyChanged(nameof(Bouton2Texte)); RaisePropertyChanged(nameof(Bouton2Visible)); }
             Poser(nameof(Bouton1Icone), Bouton1Icone, icone, v => Bouton1Icone = v);
             Poser(nameof(Bouton2Arret), Bouton2Arret, arret, v => Bouton2Arret = v);
             Poser(nameof(PasserBulle), PasserBulle, passerLong, v => PasserBulle = v);
@@ -742,7 +745,7 @@ namespace ModeDebutant.Soiree {
             // Un mot sur le bouton, la phrase entière dans son info-bulle
             Poser(nameof(LienNinaBulle), LienNinaBulle, lien, v => LienNinaBulle = v);
             if (lien != "") { lien = Langue.T("Voir dans N.I.N.A."); }
-            if (PasserTexte != passer) { PasserTexte = passer; RaisePropertyChanged(nameof(PasserTexte)); RaisePropertyChanged(nameof(PasserVisible)); }
+            if (PasserTexte != passer) { PasserTexte = passer; Clics.Change("passer"); RaisePropertyChanged(nameof(PasserTexte)); RaisePropertyChanged(nameof(PasserVisible)); }
             if (LienNinaTexte != lien) { LienNinaTexte = lien; RaisePropertyChanged(nameof(LienNinaTexte)); RaisePropertyChanged(nameof(LienNinaVisible)); }
             alerte = alerte ?? "";
             if (HeroAlerte != alerte) { HeroAlerte = alerte; RaisePropertyChanged(nameof(HeroAlerte)); RaisePropertyChanged(nameof(HeroAlerteVisible)); }
@@ -806,7 +809,7 @@ namespace ModeDebutant.Soiree {
         }
 
         private static string Nombre(double valeur, string format) {
-            return double.IsNaN(valeur) ? "—" : valeur.ToString(format, Francais);
+            return double.IsNaN(valeur) ? "—" : valeur.ToString(format, Langue.Culture);
         }
 
         // ------------------------------------------------------------------
@@ -825,6 +828,9 @@ namespace ModeDebutant.Soiree {
 
         private bool connexionEnCours;
         private string echecConnexion = "";
+
+        /// <summary>Écarte le second clic d'un double clic (voir GardeClic.cs).</summary>
+        public GardeClic Clics { get; } = new GardeClic();
 
         /// <summary>Un clic sur un bouton : l'action, puis l'écran tout de suite à jour.</summary>
         private void Appuyer(Action action) {
@@ -860,6 +866,18 @@ namespace ModeDebutant.Soiree {
             }
         }
 
+        /// <summary>« Recommencer une nouvelle soirée » : on repart de la première
+        /// étape à faire. Une série finie retenait l'écran sur « Soirée
+        /// terminée » : on la referme aussi (photos et bilan restent sur le disque).</summary>
+        private void NouvelleSoiree() {
+            if (Sequenceur.EstTerminee) { Sequenceur.NouvelleSerieCommand.Execute(null); cibleValidee = null; }
+            passees.Clear();
+            etapeChoisie = 0;
+            FermerVolets();
+            Rafraichir();
+            PrevenirVolet();
+        }
+
         private void Passer() {
             int n = EtapeAffichee;
             if (n >= 2 && n <= 4) {
@@ -891,8 +909,6 @@ namespace ModeDebutant.Soiree {
         // L'horloge et le ciel
         // ------------------------------------------------------------------
 
-        private static readonly CultureInfo Francais = CultureInfo.GetCultureInfo("fr-CA");
-
         private void RafraichirHorloge() {
             var maintenant = DateTime.Now;
             Poser(nameof(HeureTexte), HeureTexte, maintenant.ToString("HH:mm"), v => HeureTexte = v);
@@ -906,6 +922,25 @@ namespace ModeDebutant.Soiree {
         private DateTime cielCalculeLe;
         private bool cielEnCalcul;
         private DateTime? debutNuit, finNuit;
+        private bool nuitVraimentNoire = true;
+
+        /// <summary>
+        /// La nuit annoncée à l'écran, en numéros de points (un toutes les 10
+        /// minutes). Nuit noire = Soleil à plus de 18° sous l'horizon, la
+        /// définition des astronomes. L'été, sous nos latitudes, il ne descend
+        /// parfois pas si bas : on donne alors les heures où le ciel est assez
+        /// sombre pour photographier (12°, comme le séquenceur), sans parler
+        /// de nuit noire.
+        /// </summary>
+        public static (bool noire, (int debut, int? fin)? heures) NuitDe(double[] altitudes) {
+            foreach (double seuil in new[] { -18.0, CalculsNuit.SoleilNuitNoire }) {
+                int debut = Array.FindIndex(altitudes, a => a < seuil);
+                if (debut < 0) { continue; }
+                int fin = Array.FindIndex(altitudes, debut, a => a >= seuil);
+                return (seuil == -18.0, (debut, fin < 0 ? (int?)null : fin));
+            }
+            return (false, null);
+        }
 
         /// <summary>
         /// La course du Soleil sur 24 h (de midi à midi) et la Lune : calculés
@@ -916,8 +951,8 @@ namespace ModeDebutant.Soiree {
             cielEnCalcul = true;
             cielCalculeLe = DateTime.UtcNow;
 
-            var astro = profil.ActiveProfile.AstrometrySettings;
-            double lat = astro.Latitude, lon = astro.Longitude, elevation = astro.Elevation;
+            var lieu = LieuDuProfil();
+            var (lat, lon, elevation) = lieu;
 
             Task.Run(() => {
                 try {
@@ -927,13 +962,14 @@ namespace ModeDebutant.Soiree {
 
                     const int points = 144; // un toutes les 10 minutes
                     var altitudes = new double[points];
-                    DateTime? debut = null, fin = null;
+                    // Des minutes vraies, pas des minutes de pendule : la nuit
+                    // du changement d'heure, la pendule saute d'une heure
                     for (int i = 0; i < points; i++) {
-                        var t = midi.AddMinutes(10 * i);
-                        altitudes[i] = SequenceurDockableVM.AltitudeSoleil(t, lat, lon, elevation);
-                        if (debut == null && altitudes[i] < -12) { debut = t; }
-                        else if (debut != null && fin == null && altitudes[i] >= -12) { fin = t; }
+                        altitudes[i] = SequenceurDockableVM.AltitudeSoleil(CalculsNuit.HeureDans(midi, 10 * i), lat, lon, elevation);
                     }
+                    var (noir, sousLeSeuil) = NuitDe(altitudes);
+                    DateTime? debut = sousLeSeuil == null ? null : CalculsNuit.HeureDans(midi, 10 * sousLeSeuil.Value.debut);
+                    DateTime? fin = sousLeSeuil?.fin == null ? null : CalculsNuit.HeureDans(midi, 10 * sousLeSeuil.Value.fin.Value);
 
                     var observateur = new ObserverInfo { Latitude = lat, Longitude = lon, Elevation = elevation };
                     double lune = AstroUtil.GetMoonIllumination(maintenant, observateur);
@@ -941,22 +977,29 @@ namespace ModeDebutant.Soiree {
 
                     // Retour sur le fil d'interface pour toucher l'écran
                     System.Windows.Application.Current?.Dispatcher.BeginInvoke(new Action(() => {
-                        AltitudesSoleil = altitudes;
+                        // Le lieu a changé pendant le calcul : ces heures-là ne valent plus rien
+                        if (lieu != LieuDuProfil()) { cielCalculeLe = DateTime.MinValue; return; }
                         DebutBarre = midi;
-                        debutNuit = debut;
-                        finNuit = fin;
                         LuneIllumination = lune;
                         LuneCroissante = luneDemain >= lune;
                         LuneTexte = Langue.T("Lune éclairée à ") + (lune * 100).ToString("0") + " % ("
                             + (LuneCroissante ? Langue.T("croissante") : Langue.T("décroissante")) + ")"
                             + (lune > 0.6 ? Langue.T(" — elle éclaircit le ciel, visez loin d'elle") : lune < 0.25 ? Langue.T(" — ciel bien noir") : "");
-                        NuitTexte = debut == null ? Langue.T("Pas de nuit noire cette nuit : le Soleil reste trop près de l'horizon")
-                            : Langue.T("Nuit noire de ") + Heure(debut.Value) + Langue.T(" à ") + (fin.HasValue ? Heure(fin.Value) : Langue.T("midi"));
-                        RaisePropertyChanged(nameof(AltitudesSoleil));
                         RaisePropertyChanged(nameof(DebutBarre));
                         RaisePropertyChanged(nameof(LuneIllumination));
                         RaisePropertyChanged(nameof(LuneCroissante));
                         RaisePropertyChanged(nameof(LuneTexte));
+                        // La Lune est la même pour tous ; la nuit, elle, dépend du lieu
+                        if (Calculs.SansLieu(lat, lon)) { return; }
+
+                        AltitudesSoleil = altitudes;
+                        debutNuit = debut;
+                        finNuit = fin;
+                        nuitVraimentNoire = noir;
+                        NuitTexte = debut == null ? Langue.T("Pas de nuit noire cette nuit : le Soleil reste trop près de l'horizon")
+                            : (noir ? Langue.T("Nuit noire de ") : Langue.T("Ciel sombre de ")) + Heure(debut.Value) + Langue.T(" à ") + (fin.HasValue ? Heure(fin.Value) : Langue.T("midi"))
+                                + (noir ? "" : Langue.T(", sans devenir tout à fait noir en cette saison"));
+                        RaisePropertyChanged(nameof(AltitudesSoleil));
                         RaisePropertyChanged(nameof(NuitTexte));
                     }));
                 } catch (Exception ex) {
@@ -968,12 +1011,16 @@ namespace ModeDebutant.Soiree {
         }
 
         private void RafraichirTexteNuit(DateTime maintenant) {
-            string texte = "";
+            string texte = LieuNonRegle ? Langue.T("Lieu non réglé") : "";
             if (debutNuit.HasValue) {
-                if (maintenant < debutNuit.Value) {
-                    texte = Langue.T("Nuit noire dans ") + Duree(debutNuit.Value - maintenant);
-                } else if (!finNuit.HasValue || maintenant < finNuit.Value) {
-                    texte = finNuit.HasValue ? Langue.T("Il fait nuit noire — encore ") + Duree(finNuit.Value - maintenant) : Langue.T("Il fait nuit noire");
+                double avant = CalculsNuit.MinutesEntre(maintenant, debutNuit.Value);
+                double reste = finNuit.HasValue ? CalculsNuit.MinutesEntre(maintenant, finNuit.Value) : double.PositiveInfinity;
+                if (avant > 0) {
+                    texte = (nuitVraimentNoire ? Langue.T("Nuit noire dans ") : Langue.T("Ciel sombre dans ")) + Duree(TimeSpan.FromMinutes(avant));
+                } else if (reste > 0) {
+                    texte = double.IsInfinity(reste)
+                        ? (nuitVraimentNoire ? Langue.T("Il fait nuit noire") : Langue.T("Le ciel est sombre"))
+                        : (nuitVraimentNoire ? Langue.T("Il fait nuit noire — encore ") : Langue.T("Le ciel est sombre — encore ")) + Duree(TimeSpan.FromMinutes(reste));
                 } else {
                     texte = Langue.T("Le jour se lève");
                 }
@@ -981,12 +1028,12 @@ namespace ModeDebutant.Soiree {
             Poser(nameof(NuitEtatTexte), NuitEtatTexte, texte, v => NuitEtatTexte = v);
         }
 
-        private static string Heure(DateTime instant) => instant.Hour + " h " + instant.Minute.ToString("00");
+        private static string Heure(DateTime instant) => Langue.EnAnglais ? instant.ToString(Langue.FormatHeure) : instant.Hour + " h " + instant.Minute.ToString("00");
 
         private static string Duree(TimeSpan duree) {
             if (duree.TotalMinutes < 1) { return Langue.T("moins d'une minute"); }
             if (duree.TotalHours < 1) { return duree.Minutes + Langue.T(" min"); }
-            return (int)duree.TotalHours + " h " + duree.Minutes.ToString("00");
+            return (int)duree.TotalHours + " h " + duree.Minutes.ToString("00") + (Langue.EnAnglais ? " min" : "");
         }
 
         // ---- Couleurs (gelées : utilisables depuis n'importe quel fil) ----

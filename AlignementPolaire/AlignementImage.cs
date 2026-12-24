@@ -144,10 +144,11 @@ namespace ModeDebutant.AlignementPolaire {
                     // C'est l'opération coûteuse : on l'espace.
                     if (DateTime.UtcNow - dernierComptageComplet < IntervalleComptageComplet) { return; }
                     dernierComptageComplet = DateTime.UtcNow;
-
-                    // (sensibilité normale, sans réduction de bruit)
-                    analyse = await AideImage.CompterEtoiles(rendu);
                 }
+                // Toujours par ici, même quand N.I.N.A. a déjà compté : c'est ce
+                // passage qui retire les fausses étoiles du grain. Sans lui,
+                // objectif bouché, on annonçait « ⭐ 38 étoiles ».
+                analyse = await AideImage.CompterEtoiles(rendu);
 
                 if (analyse != null) {
                     int n = analyse.DetectedStars;

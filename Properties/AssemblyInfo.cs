@@ -13,13 +13,13 @@ using System.Runtime.InteropServices;
 // [OBLIGATOIRE] Version du plugin (à incrémenter à chaque nouvelle version)
 // Deux numéros, car N.I.N.A. propose à chacun la PLUS HAUTE version compatible :
 // l'édition pour N.I.N.A. 3.3 doit toujours rester au-dessus de celle pour 3.2.
-// Même troisième chiffre = même contenu : 0.9.10 (pour 3.2) et 0.10.10 (pour 3.3).
+// Même troisième chiffre = même contenu : 0.9.11 (pour 3.2) et 0.10.11 (pour 3.3).
 #if NINA33
-[assembly: AssemblyVersion("0.10.10.0")]
-[assembly: AssemblyFileVersion("0.10.10.0")]
+[assembly: AssemblyVersion("0.10.11.0")]
+[assembly: AssemblyFileVersion("0.10.11.0")]
 #else
-[assembly: AssemblyVersion("0.9.10.0")]
-[assembly: AssemblyFileVersion("0.9.10.0")]
+[assembly: AssemblyVersion("0.9.11.0")]
+[assembly: AssemblyFileVersion("0.9.11.0")]
 #endif
 
 // [OBLIGATOIRE] Nom affiché dans la liste des plugins de N.I.N.A.

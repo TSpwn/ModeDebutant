@@ -174,7 +174,7 @@ namespace ModeDebutant.Sequenceur {
             double elevation = profileService.ActiveProfile.AstrometrySettings.Elevation;
 
             if (Math.Abs(lat) < 0.001 && Math.Abs(lon) < 0.001) {
-                MessageCible = Langue.T("⚠ Réglez d'abord votre position (carte « 📍 Votre position » du panneau Alignement polaire simplifié) : les suggestions dépendent de l'endroit où vous êtes.");
+                MessageCible = Langue.T("⚠ Réglez d'abord votre lieu (bouton « Me localiser » de « Ma soirée », ou carte 📍 du panneau Alignement) : les suggestions dépendent de l'endroit où vous êtes.");
                 RaisePropertyChanged(nameof(MessageCible));
                 return;
             }
@@ -284,7 +284,7 @@ namespace ModeDebutant.Sequenceur {
                     if (maxAlt < 35 || instantsBienHaut * nuit.PasMinutes < 90) { continue; }
 
                     note = maxAlt; // haut = bien
-                    complement = Langue.T("🌟 au mieux ") + maxAlt.ToString("0") + Langue.T("° vers ") + heureMax.ToString("HH\\h");
+                    complement = Langue.T("🌟 au mieux ") + maxAlt.ToString("0") + Langue.T("° vers ") + heureMax.ToString(Langue.EnAnglais ? "HH\\:00" : "HH\\h");
                 }
 
                 // La Lune gêne-t-elle ?

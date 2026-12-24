@@ -239,6 +239,23 @@ namespace ModeDebutant.Soiree {
             Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() => { if (liste.SelectedItem != null) { liste.ScrollIntoView(liste.SelectedItem); } }));
         }
 
+        // Changer d'appareil déconnecte l'ancien : on attend un clic, Entrée ou
+        // Espace. Les flèches du clavier ne font que se promener dans la liste.
+        private void QuandOnCliqueUnAppareil(object sender, MouseButtonEventArgs e) =>
+            ValiderAppareil(ItemsControl.ContainerFromElement((ListBox)sender, (DependencyObject)e.OriginalSource) as ListBoxItem);
+
+        private void QuandOnValideUnAppareil(object sender, KeyEventArgs e) {
+            if (e.Key != Key.Enter && e.Key != Key.Space) { return; }
+            e.Handled = true;
+            var liste = (ListBox)sender;
+            ValiderAppareil(ItemsControl.ContainerFromElement(liste, (DependencyObject)e.OriginalSource) as ListBoxItem
+                ?? liste.ItemContainerGenerator.ContainerFromItem(liste.SelectedItem) as ListBoxItem);
+        }
+
+        private void ValiderAppareil(ListBoxItem ligne) {
+            if (ligne?.DataContext is AppareilPropose appareil) { cerveau.AppareilChoisi = appareil; }
+        }
+
         private void QuandCerveauChange(object sender, PropertyChangedEventArgs e) {
             if (e.PropertyName == nameof(SoireeVM.EtapeAffichee)) {
                 ZoneCentre.ScrollToTop();

@@ -27,7 +27,7 @@
                 <TextBlock Style="{StaticResource P.GrandTitre}" Margin="0"
                            Text="{md:Tr 'Mode Débutant — installé ✔'}" />
                 <TextBlock Style="{StaticResource P.Note}" Margin="0,6,0,4"
-                           Text="{md:Tr 'Il n’y a presque rien à régler ici. Le plugin ajoute deux panneaux dans l’onglet Imagerie de N.I.N.A. : c’est là que tout se passe.'}" />
+                           Text="{md:Tr 'Il n’y a presque rien à régler ici. Le plugin ajoute deux panneaux dans l’onglet Acquisition de N.I.N.A. : c’est là que tout se passe.'}" />
                 <!-- « Français / English » est écrit dans les deux langues exprès : chacun doit retrouver la sienne -->
                 <Button Style="{StaticResource P.Bouton}" HorizontalAlignment="Left" Margin="0,8,0,0" Content="{Binding LangueBoutonTexte}"
                         md:Habillage.Icone="{StaticResource Md.I.Langue}" Command="{Binding ChangerLangueCommand}" md:Habillage.Bulle="Français / English" />
@@ -36,7 +36,7 @@
                 <TextBlock Style="{StaticResource P.Titre}" Margin="0,0,0,4"
                            Text="{md:Tr 'Où les trouver'}" />
                 <TextBlock Style="{StaticResource P.Note}" Margin="0,4,0,0"
-                           Text="{md:Tr 'Onglet Imagerie, barre d’icônes en haut à droite : activez « Alignement polaire simplifié » (côté outils) et « Séquenceur simplifié ». Un panneau activé reste en place d’une session à l’autre ; vous pouvez le déplacer et l’agrandir à la souris.'}" />
+                           Text="{md:Tr 'Onglet Acquisition, barre d’icônes en haut à droite : activez « Alignement polaire simplifié » (côté outils) et « Séquenceur simplifié ». Un panneau activé reste en place d’une session à l’autre ; vous pouvez le déplacer et l’agrandir à la souris.'}" />
               </StackPanel>
             </Border>
             <Border Style="{StaticResource P.Carte}" Margin="0,12,0,0">

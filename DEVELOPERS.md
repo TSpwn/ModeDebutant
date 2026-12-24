@@ -45,6 +45,16 @@ The short version:
   comes forward with it; the window re-activates itself 150 ms after losing activation unless
   a mouse button or Alt/Win is down, the cursor is over another process (taskbar), a modal
   dialog is waiting (`IsWindowEnabled` false), or the user clicked one of its "in N.I.N.A." links.
+- **Your location (0.9.11)**: a fresh N.I.N.A. sits at 0°, 0°, which gave wrong night hours in "Ma soirée". The window now
+  hides them, says "Location not set" and offers "Locate me" (`Soiree/SoireeLieu.cs`, reusing the alignment panel's
+  `LocaliserParInternetCommand`) plus manual entry. It listens to `LocationChanged` and drops a computation started for the old location.
+- **First-night hardening (0.9.11)**: a silent camera is reported as soon as the frame is late (`AlerteEnDirect`,
+  `PoseEnRetard`) and the time left follows the real pace of the run (`RythmeDe`). A missed meridian flip warns without
+  stopping the run (`SurveillerRetournement`). Cancelling, or closing N.I.N.A., while TPPA moves the mount stops it and checks
+  that it stopped (`ArretMonture.cs`). Double clicks run an action once (`GardeClic.cs`). Warnings share one banner that screen
+  readers announce (`Theme/Bandeau.cs`). End times stay right across daylight-saving changes (`HeureDans`, `MinutesEntre`),
+  and English times read 21:46 (`Langue.FormatHeure`). "Start a new evening" after a finished run goes back to the first step
+  (`SoireeVM.NouvelleSoiree`).
 - **Second N.I.N.A. review (0.9.10)**:
   - *End of night*: the generated sequence parks (`ParkScope`, or `SetTracking` off when the mount cannot park) **before**
     `WarmCamera`. N.I.N.A. reports success even when the driver refuses to park, so the plugin reads the mount itself

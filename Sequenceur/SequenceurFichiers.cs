@@ -66,7 +66,7 @@ namespace ModeDebutant.Sequenceur {
         }
 
         private static string CauseFichiers =>
-            Langue.T("Vérifiez la place libre sur le disque, puis le dossier des images dans N.I.N.A. (Options > Imagerie) : clé débranchée, dossier réseau coupé ?");
+            Langue.T("Vérifiez la place libre sur le disque, puis le dossier des images dans N.I.N.A. (Options > Acquisition) : clé débranchée, dossier réseau coupé ?");
 
         /// <summary>Laisse aux derniers fichiers le temps d'arriver, puis note ce qui manque.</summary>
         private async Task AttendreLesFichiers() {

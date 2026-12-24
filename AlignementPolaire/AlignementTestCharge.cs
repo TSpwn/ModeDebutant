@@ -16,6 +16,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel.Composition;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Net.Http;
 using System.Reflection;
 using System.Text.Json;
@@ -55,7 +56,7 @@ namespace ModeDebutant.AlignementPolaire {
 
         /// <summary>TPPA se sert de la monture et de la caméra : tout autre
         /// mouvement ou toute autre photo fausserait l'alignement en cours.</summary>
-        private bool AlignementOccupe => phase != Phase.Attente || demarrageEnCours;
+        private bool AlignementOccupe => phase != Phase.Attente || demarrageEnCours || arretMontureEnCours;
 
         private static string AttendreLAlignement =>
             Langue.T("⚠ Un alignement est en cours : il se sert de la monture et de la caméra. Arrêtez-le ou terminez-le d'abord.");
@@ -88,6 +89,20 @@ namespace ModeDebutant.AlignementPolaire {
             var monture = telescopeMediator.GetInfo();
             if (!monture.Connected) {
                 TestChargeVerdict = Langue.T("⚠ La monture n'est pas connectée. Onglet Équipement > Monture, puis revenez.");
+                CouleurTestCharge = BrosseOrange;
+                TestChargeVerdictVisible = true;
+                NotifierToutChange();
+                return;
+            }
+
+            // N.I.N.A. ignore les ordres donnés à une monture parquée, ou dont
+            // les axes ne se commandent pas : le test dirait « elle n'obéit pas ».
+            string impossible = options.SuiviSeulement ? ""
+                : monture.AtPark ? Langue.T("⚠ La monture est parquée (position repos) : elle ne bougera pas. Déparquez-la (Équipement > Monture, bouton « Unpark »), puis relancez le test.")
+                : !monture.CanMovePrimaryAxis || !monture.CanMoveSecondaryAxis ? Langue.T("⚠ Cette monture ne permet pas de faire tourner ses axes un par un depuis l'ordinateur : ce test n'est pas possible avec elle.")
+                : "";
+            if (impossible != "") {
+                TestChargeVerdict = impossible;
                 CouleurTestCharge = BrosseOrange;
                 TestChargeVerdictVisible = true;
                 NotifierToutChange();
@@ -183,7 +198,8 @@ namespace ModeDebutant.AlignementPolaire {
                     CouleurTestCharge = BrosseRouge;
                 } else if (r.PasBouge > 0) {
                     v = Langue.T("⛔ La monture n'a pas obéi") + Environment.NewLine
-                      + r.PasBouge + Langue.T(" fois sur ") + r.Mesures + Langue.T(", rien n'a bougé alors qu'un déplacement était commandé.")
+                      + r.PasBouge + Langue.T(" fois sur ") + r.Mesures + Langue.T(", un déplacement était commandé et ceci n'a pas bougé : ")
+                      + string.Join(", ", r.AxesImmobiles.Select(TestCharge.NomAxe)) + "."
                       + Environment.NewLine + Environment.NewLine
                       + Langue.T("Regardez d'abord la mécanique : freins (clutches) desserrés, courroie détendue, vis de poulie. ")
                       + Langue.T("Puis l'alimentation.");

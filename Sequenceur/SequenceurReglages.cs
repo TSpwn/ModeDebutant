@@ -227,7 +227,7 @@ namespace ModeDebutant.Sequenceur {
                 if (nb <= 0 || pose <= 0) { return ""; }
                 var duree = TimeSpan.FromSeconds(nb * (pose + MargeParPhotoSecondes));
                 return Langue.T("Durée totale : environ ") + FormatDuree(duree)
-                    + Langue.T(" (fin vers ") + CalculsNuit.HeureDans(DateTime.Now, duree.TotalMinutes).ToString("HH\\hmm") + ")";
+                    + Langue.T(" (fin vers ") + CalculsNuit.HeureDans(DateTime.Now, duree.TotalMinutes).ToString(Langue.FormatHeure) + ")";
             }
         }
 

@@ -39,7 +39,20 @@ namespace BancEcrans {
         // Les situations
         // ------------------------------------------------------------------
 
+        private void Lieu(double latitude, double longitude) {
+            decor.Profil.AstrometrySettings.Latitude = latitude; decor.Profil.AstrometrySettings.Longitude = longitude;
+        }
+
+        // Un N.I.N.A. tout neuf : pas de lieu, donc pas d'heures de nuit
+        private void SansLieu() { Etape1(); Lieu(0, 0); }
+        private void SansLieuVolet() { SansLieu(); Decor.Forcer(Soir, "MaterielOuvert", true); }
+        private void SansLieuEchec() {
+            SansLieuVolet();
+            Decor.Forcer(Al, "MessagePosition", T("⚠ Localisation impossible (pas d'Internet ? service indisponible ?). Utilisez « Modifier à la main ».")); Decor.Forcer(Al, "ModificationPositionOuverte", true);
+        }
+
         private void Base() {
+            Lieu(45, -72); Decor.Forcer(Al, "MessagePosition", ""); Decor.Forcer(Al, "ModificationPositionOuverte", false);
             decor.Camera.Connected = true; decor.Camera.Name = "Caméra de démonstration"; decor.Camera.XSize = 4144; decor.Camera.YSize = 2822; decor.Camera.PixelSize = 3.76;
             if (Langue.EnAnglais) { decor.Camera.Name = "Demo camera"; }
             decor.Monture.Connected = true; decor.Monture.Name = Selon("Monture de démonstration", "Demo mount");
@@ -283,14 +296,14 @@ namespace BancEcrans {
                 ("4-cible", Etape4), ("4-cible-liste", Etape4Liste), ("4-cible-ciel", Etape4Ciel), ("4-cible-pointage", Etape4Pointage),
                 ("5-serie-reglages", Etape5), ("5-serie-alerte", Etape5Alerte), ("5-serie-plus", Etape5Reglages), ("5-serie-en-cours", SerieEnCours), ("5-serie-blocage", SerieAlerte), ("5-serie-pause", SeriePause), ("5-serie-noires", SerieNoires),
                 ("6-attente-darks", AttenteDarks), ("6-darks", Darks), ("5-apres", FinApres), ("5-apres-photo-prete", FinApresPrete), ("6-fin", Fin), ("6-fin-travail", FinTravail), ("6-fin-photo-prete", FinPrete), ("6-fin-rangee", FinRangee),
-                ("reglages", ReglagesFenetre), ("reglages-alertes", ReglagesAlertes), ("materiel", Materiel)
+                ("lieu-absent", SansLieu), ("lieu-absent-volet", SansLieuVolet), ("lieu-absent-echec", SansLieuEchec), ("reglages", ReglagesFenetre), ("reglages-alertes", ReglagesAlertes), ("materiel", Materiel)
             };
             bool nuitPossible = typeof(SoireeVM).GetProperty("VisionNuit") != null;
             foreach (var (nom, etat) in fenetre) {
                 foreach (bool nuit in nuitPossible ? new[] { false, true } : new[] { false }) {
                     foreach (var (l, h) in new[] { (1186, 773), (1000, 640), (900, 560), (1600, 900) }) {
                         // Toutes les tailles pour les écrans clés, la taille normale pour les autres
-                        bool cle = nom is "1-connexion" or "3-alignement-vis" or "4-cible-liste" or "5-serie-plus" or "5-serie-en-cours" or "6-fin";
+                        bool cle = nom is "1-connexion" or "3-alignement-vis" or "4-cible-liste" or "5-serie-plus" or "5-serie-en-cours" or "6-fin" or "lieu-absent" or "lieu-absent-volet";
                         if (l != 1186 && (!cle || nuit)) { continue; }
                         string fichier = "soiree-" + nom + (l == 1186 ? "" : "-" + l) + (nuit ? "-nuit" : "");
                         if (!Voulu(fichier)) { continue; }
@@ -370,6 +383,7 @@ namespace BancEcrans {
             Decor.Forcer(Soir, "HeureTexte", "22:41"); Decor.Forcer(Soir, "DateTexte", Selon("mercredi 14 octobre", "Wednesday 14 October"));
             var midi = DateTime.Today.AddHours(12);
             Decor.Forcer(Soir, "DebutBarre", midi); Decor.Forcer(Soir, "Maintenant", midi.AddHours(10.68));
+            if (Soir.LieuNonRegle) { return; }
             // Le Soleil du 14 octobre à 45° nord : au plus haut vers 12 h 34, déclinaison -8,4°
             double lat = 45 * Math.PI / 180, dec = -8.4 * Math.PI / 180;
             Decor.Forcer(Soir, "AltitudesSoleil", Enumerable.Range(0, 144).Select(i => {
@@ -378,8 +392,8 @@ namespace BancEcrans {
             }).ToArray());
             // M31 passe au plus haut vers 0 h 05 cette nuit-là (ascension droite 10,7°, déclinaison 41,3°)
             Decor.Forcer(Soir, "HauteursCible", Seq.CibleChoisie == null ? null : SoireeVM.CourseDansLaNuit(10.7, 41.3, 10.7 / 15 - 12.08, 45));
-            Decor.Forcer(Soir, "NuitTexte", T("Nuit noire de ") + "19 h 43" + T(" à ") + "5 h 27");
-            Decor.Forcer(Soir, "NuitEtatTexte", T("Il fait nuit noire — encore ") + "6 h 46");
+            Decor.Forcer(Soir, "NuitTexte", T("Nuit noire de ") + (Langue.EnAnglais ? "19:43" : "19 h 43") + T(" à ") + (Langue.EnAnglais ? "05:27" : "5 h 27"));
+            Decor.Forcer(Soir, "NuitEtatTexte", T("Il fait nuit noire — encore ") + "6 h 46" + (Langue.EnAnglais ? " min" : ""));
             if (crepuscule) {
                 Decor.Forcer(Soir, "HeureTexte", "18:52"); Decor.Forcer(Soir, "Maintenant", midi.AddHours(6.87));
                 Decor.Forcer(Soir, "NuitEtatTexte", T("Nuit noire dans ") + "51 min");

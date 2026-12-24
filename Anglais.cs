@@ -36,7 +36,7 @@ namespace ModeDebutant {
             [" (précision : la ville — suffisant pour l'alignement)."] =
                 " (accuracy: city level — good enough for alignment).",
             ["⚠ Localisation impossible (pas d'Internet ? service indisponible ?). Utilisez « Modifier à la main »."] =
-                "⚠ Could not locate you (no Internet? service unavailable?). Use “Edit manually”.",
+                "⚠ Could not locate you (no Internet? service unavailable?). Use “Edit by hand”.",
             ["Focale "] =
                 "Focal length ",
             [" mm"] =
@@ -263,8 +263,6 @@ namespace ModeDebutant {
                 "then the mount's firmware, then the serial link.",
             ["⛔ La monture n'a pas obéi"] =
                 "⛔ The mount did not obey",
-            [", rien n'a bougé alors qu'un déplacement était commandé."] =
-                ", nothing moved although a move was commanded.",
             ["Regardez d'abord la mécanique : freins (clutches) desserrés, courroie détendue, vis de poulie. "] =
                 "Look at the mechanics first: loose clutches, slack belt, pulley screws. ",
             ["Puis l'alimentation."] =
@@ -305,7 +303,7 @@ namespace ModeDebutant {
                 "▶  GO TO THE SEQUENCER",
             ["C'est parti. Ouvrez le panneau « Séquenceur » (Mode Débutant) "] =
                 "Off you go. Open the “Sequencer” panel (Beginner Mode) ",
-            ["dans l'onglet Imagerie, choisissez votre cible et lancez la série."] =
+            ["dans l'onglet Acquisition, choisissez votre cible et lancez la série."] =
                 "in the Imaging tab, choose your target and start the run.",
             ["Monture…"] =
                 "Mount…",
@@ -529,8 +527,8 @@ namespace ModeDebutant {
                 "⚠ No guider: dithering will be skipped — tip: connect “Direct Guider” (Equipment > Guider)",
             ["· Guidage non connecté (dithering désactivé, rien à faire)"] =
                 "· Guiding not connected (dithering disabled, nothing to do)",
-            ["❌ Position non réglée (0°, 0°) — carte 📍 du panneau Alignement"] =
-                "❌ Location not set (0°, 0°) — 📍 card in the Alignment panel",
+            ["❌ Lieu non réglé — bouton « Me localiser » de « Ma soirée », ou carte 📍 du panneau Alignement"] =
+                "❌ Location not set — “Locate me” button in “My evening”, or the 📍 card in the Alignment panel",
             ["✅ Position réglée ("] =
                 "✅ Location set (",
             ["✅ Matériel renseigné — champ "] =
@@ -566,7 +564,7 @@ namespace ModeDebutant {
             ["Ciel dégagé de "] =
                 "Clear sky from ",
             [" h, nuageux le reste de la nuit."] =
-                " h, cloudy the rest of the night.",
+                ":00, cloudy the rest of the night.",
             ["Envoi de la notification d'essai…"] =
                 "Sending the test notification…",
             ["Essai reussi"] =
@@ -597,8 +595,8 @@ namespace ModeDebutant {
                 "  💡 Connect the camera (and set focal length + pixel size in the N.I.N.A. options) to check the framing.",
             ["⚠ La recherche a échoué : "] =
                 "⚠ The search failed: ",
-            ["⚠ Réglez d'abord votre position (carte « 📍 Votre position » du panneau Alignement polaire simplifié) : les suggestions dépendent de l'endroit où vous êtes."] =
-                "⚠ Set your location first (“📍 Your location” card in the Simplified polar alignment panel): suggestions depend on where you are.",
+            ["⚠ Réglez d'abord votre lieu (bouton « Me localiser » de « Ma soirée », ou carte 📍 du panneau Alignement) : les suggestions dépendent de l'endroit où vous êtes."] =
+                "⚠ Set your location first (“Locate me” button in “My evening”, or the 📍 card in the Alignment panel): suggestions depend on where you are.",
             ["🌌 Calcul des meilleures cibles pour ce soir, chez vous… (quelques secondes)"] =
                 "🌌 Working out the best targets for tonight, from your place… (a few seconds)",
             [" (Lune éclairée à "] =
@@ -698,7 +696,7 @@ namespace ModeDebutant {
             [" % de nuages prévus vers "] =
                 "% clouds forecast around ",
             [" h (fin de série "] =
-                " h (end of run ",
+                ":00 (end of run ",
             ["Aube : à la fin prévue ("] =
                 "Dawn: at the planned end (",
             ["), le ciel sera déjà clair — raccourcissez la série pour finir de nuit."] =
@@ -1721,11 +1719,11 @@ namespace ModeDebutant {
                 "Measurements come from the Three Point Polar Alignment (TPPA) plugin.",
             ["Mode Débutant — installé ✔"] =
                 "Beginner Mode — installed ✔",
-            ["Il n’y a presque rien à régler ici. Le plugin ajoute deux panneaux dans l’onglet Imagerie de N.I.N.A. : c’est là que tout se passe."] =
+            ["Il n’y a presque rien à régler ici. Le plugin ajoute deux panneaux dans l’onglet Acquisition de N.I.N.A. : c’est là que tout se passe."] =
                 "There is almost nothing to set up here. The plugin adds two panels to N.I.N.A.'s Imaging tab: that's where everything happens.",
             ["Où les trouver"] =
                 "Where to find them",
-            ["Onglet Imagerie, barre d’icônes en haut à droite : activez « Alignement polaire simplifié » (côté outils) et « Séquenceur simplifié ». Un panneau activé reste en place d’une session à l’autre ; vous pouvez le déplacer et l’agrandir à la souris."] =
+            ["Onglet Acquisition, barre d’icônes en haut à droite : activez « Alignement polaire simplifié » (côté outils) et « Séquenceur simplifié ». Un panneau activé reste en place d’une session à l’autre ; vous pouvez le déplacer et l’agrandir à la souris."] =
                 "Imaging tab, icon bar at the top right: enable “Simplified Polar Alignment” (tools side) and “Simplified Sequencer”. An enabled panel stays in place from one session to the next; you can move and resize it with the mouse.",
             ["L’ordre d’une soirée"] =
                 "The order of an evening",
@@ -2028,7 +2026,7 @@ namespace ModeDebutant {
             ["midi"] =
                 "noon",
             [" h à "] =
-                " h to ",
+                ":00 to ",
             ["\n(Les "] =
                 "\n(The ",
             ["′ à "] =
@@ -2070,8 +2068,6 @@ namespace ModeDebutant {
                 "TEST ABORTED: ",
             [" : encore "] =
                 ": still ",
-            ["″/s plusieurs secondes après l'arrêt, pour un seuil de "] =
-                "″/s several seconds after the stop, for a threshold of ",
             ["TEST INTERROMPU : la monture bouge encore apres l'ordre d'arret — "] =
                 "TEST ABORTED: the mount is still moving after the stop command — ",
             ["Ordre d'arrêt refusé à la fin du test — "] =

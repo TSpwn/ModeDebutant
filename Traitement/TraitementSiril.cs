@@ -154,7 +154,7 @@ namespace ModeDebutant.Traitement {
                 case "aucune_photo":
                     return new ResultatTraitement {
                         Message = Langue.T("Aucune photo du ciel trouvée dans ") + demande.DossierNuit + Langue.T(". Elles doivent être rangées dans un dossier nommé « LIGHT »."),
-                        Detail = Langue.T("Dans N.I.N.A. : Options → Imagerie, le modèle de nom de fichier doit contenir $$IMAGETYPE$$\\ (N.I.N.A. crée alors les dossiers LIGHT et DARK tout seul).")
+                        Detail = Langue.T("Dans N.I.N.A. : Options → Acquisition, le modèle de nom de fichier doit contenir $$IMAGETYPE$$\\ (N.I.N.A. crée alors les dossiers LIGHT et DARK tout seul).")
                     };
                 case "siril":
                     return new ResultatTraitement { Message = Langue.T("Siril ne répond plus. Réessayez ; si cela continue, redémarrez l'ordinateur."), Detail = etat.Erreur };
@@ -171,6 +171,8 @@ namespace ModeDebutant.Traitement {
             }
         }
 
+        private static readonly TimeSpan DelaiMenage = TimeSpan.FromDays(30);
+
         /// <summary>
         /// N.I.N.A. fermé en plein traitement : Windows a arrêté Siril, mais les
         /// fichiers provisoires sont restés. On les efface ici, avant le
@@ -184,7 +186,11 @@ namespace ModeDebutant.Traitement {
                     // Verrou tenu = un autre N.I.N.A. s'en sert : cette ligne échoue, on passe au suivant
                     using (new FileStream(echange.FichierVerrou, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None)) { }
                     var etat = echange.LireEtat();
-                    if (etat != null && !etat.Fini) { MenageTraitement.Nettoyer(NuitDemandee(echange), etat.Travail); }
+                    // Pas pu effacer (disque débranché, fichier ouvert) : on garde la
+                    // demande, seule trace de ces fichiers, et on réessaie plus tard.
+                    // Un mois après, on n'insiste plus.
+                    if (etat != null && !etat.Fini && !MenageTraitement.Nettoyer(NuitDemandee(echange), etat.Travail)
+                        && DateTime.UtcNow - Directory.GetCreationTimeUtc(dossier) < DelaiMenage) { continue; }
                     Directory.Delete(dossier, recursive: true);
                 } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is JsonException) {
                     Logger.Warning("Mode Debutant : ancienne demande gardee (" + dossier + ") : " + ex.Message);

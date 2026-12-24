@@ -64,10 +64,14 @@ namespace ModeDebutant {
                 await Attendre(AvantMesureMs);
                 // Deux essais : un moteur lancé met parfois quelques secondes à ralentir
                 for (int essai = 0; essai < 2; essai++) {
-                    var avant = monture.GetInfo();
+                    // N.I.N.A. rend toujours le MÊME objet, qu'elle met à jour
+                    // sur place : on note les valeurs tout de suite. Garder
+                    // l'objet reviendrait à le comparer à lui-même.
+                    var info = monture.GetInfo();
+                    bool reliee = info.Connected;
+                    double ascension = info.RightAscension, declinaison = info.Declination;
                     await Attendre(EntreMesuresMs);
-                    var apres = monture.GetInfo();
-                    resultat = Comparer(avant, apres);
+                    resultat = Comparer(reliee, ascension, declinaison, monture.GetInfo());
                     if (resultat != ApresArret.BougeEncore) { break; }
                 }
             } catch (Exception ex) {
@@ -82,15 +86,15 @@ namespace ModeDebutant {
             return resultat;
         }
 
-        private static ApresArret Comparer(NINA.Equipment.Equipment.MyTelescope.TelescopeInfo avant, NINA.Equipment.Equipment.MyTelescope.TelescopeInfo apres) {
-            if (!avant.Connected || !apres.Connected) { return ApresArret.Inconnu; }
+        private static ApresArret Comparer(bool etaitReliee, double ascensionAvant, double declinaisonAvant, NINA.Equipment.Equipment.MyTelescope.TelescopeInfo apres) {
+            if (!etaitReliee || !apres.Connected) { return ApresArret.Inconnu; }
             if (apres.AtPark && !apres.Slewing) { return ApresArret.Arretee; }
             if (apres.Slewing) { return ApresArret.BougeEncore; }
             // On compare les deux axes séparément : près du pôle, l'axe horaire
             // peut tourner très vite sans que la visée bouge presque.
-            double heures = Math.Abs(apres.RightAscension - avant.RightAscension);
+            double heures = Math.Abs(apres.RightAscension - ascensionAvant);
             if (heures > 12) { heures = 24 - heures; } // de 23 h 59 à 0 h 01
-            double ecart = Math.Max(heures * 15.0, Math.Abs(apres.Declination - avant.Declination));
+            double ecart = Math.Max(heures * 15.0, Math.Abs(apres.Declination - declinaisonAvant));
             if (double.IsNaN(ecart)) { return ApresArret.Inconnu; } // NaN répond « faux » à toute comparaison
             return ecart > SeuilDegres ? ApresArret.BougeEncore : ApresArret.Arretee;
         }

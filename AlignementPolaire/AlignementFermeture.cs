@@ -31,9 +31,20 @@ namespace ModeDebutant.AlignementPolaire {
         /// <summary>
         /// N.I.N.A. va se fermer et débrancher la monture. Si le test est en
         /// train de la faire tourner, on arrête les deux axes tout de suite :
-        /// après, plus personne ne pourra lui parler.
+        /// après, plus personne ne pourra lui parler. Même chose quand TPPA la
+        /// déplace pour mesurer l'alignement.
         /// </summary>
         public void ArreterAvantFermeture() {
+            bool tppaBouge = false;
+            FilInterface.Essayer("savoir si TPPA fait bouger la monture", () => tppaBouge = TppaFaitBougerLaMonture());
+            if (tppaBouge) {
+                Logger.Info("ModeDebutant : N.I.N.A. se ferme pendant la mesure de l'alignement, arret de la monture");
+                FilInterface.Essayer("arrêt de TPPA", () => { _ = messageBroker.Publish(new MessageArreterAlignement()); });
+                ArretMonture.Ordonner(telescopeMediator, "fermeture pendant l'alignement");
+                // TPPA tourne aussi l'axe 1 directement, sans passer par un pointage
+                FilInterface.Essayer("arrêt de l'axe 1", () => telescopeMediator.MoveAxis(TelescopeAxes.Primary, 0));
+                return;
+            }
             if (!TestChargeEnCours || !testQuiBouge) { return; }
             Annulation.Arreter(arretTestCharge);
             Logger.Info("ModeDebutant : N.I.N.A. se ferme pendant le test de la monture, arret des deux axes");

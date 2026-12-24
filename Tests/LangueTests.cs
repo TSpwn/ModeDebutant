@@ -56,6 +56,20 @@ namespace ModeDebutant.Tests {
         }
 
         [Fact]
+        public void Les_heures_s_ecrivent_comme_dans_la_langue_choisie() {
+            var soir = new DateTime(2026, 12, 23, 21, 46, 0);
+            var minuit = new DateTime(2026, 12, 24, 0, 5, 0);
+            Assert.Equal("21h46", soir.ToString(Langue.FormatHeure));
+            Assert.Equal("0h05", ModeDebutant.Sequenceur.CalculsNuit.TexteHeure(minuit));
+            Assert.Equal("2 h 15", ModeDebutant.Sequenceur.CalculsNuit.TexteDuree(TimeSpan.FromMinutes(135)));
+            EnAnglais(() => {
+                Assert.Equal("21:46", soir.ToString(Langue.FormatHeure));
+                Assert.Equal("00:05", ModeDebutant.Sequenceur.CalculsNuit.TexteHeure(minuit));
+                Assert.Equal("2 h 15 min", ModeDebutant.Sequenceur.CalculsNuit.TexteDuree(TimeSpan.FromMinutes(135)));
+            });
+        }
+
+        [Fact]
         public void Chaque_texte_du_plugin_se_retraduit_dans_les_deux_sens() {
             var francais = Anglais.Mots.Keys.ToList();
             var rates = new List<string>();

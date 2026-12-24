@@ -37,7 +37,7 @@
                     <!-- Préparation : avertissements éventuels + GO -->
                     <StackPanel Visibility="{Binding EnPreparation, Converter={StaticResource BoolVersVisibiliteSeq}}">
                         <ScrollViewer Style="{StaticResource Md.Defilement}" MaxHeight="170">
-                            <ContentControl Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Cle="Attention" Margin="0,0,0,8" Content="{Binding Avertissement}" />
+                            <md:Bandeau Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Cle="Attention" Margin="0,0,0,8" Content="{Binding Avertissement}" />
                         </ScrollViewer>
                         <Button Style="{StaticResource P.Bouton.Principal}" md:Habillage.Icone="{StaticResource Md.I.Lancer}" Command="{Binding DemarrerCommand}"
                                 Content="{Binding TexteBoutonGo, Converter={StaticResource Md.TexteNet}}" />
@@ -68,7 +68,7 @@
                          rafraîchi toutes les 2 secondes) ── -->
                     <Border Style="{StaticResource P.Carte}" Margin="0,12,0,0">
                         <StackPanel>
-                            <ContentControl Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Source="{Binding CouleurTableauBord}" Margin="0" Content="{Binding TableauBordTitre}" />
+                            <md:Bandeau Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Source="{Binding CouleurTableauBord}" Margin="0" Content="{Binding TableauBordTitre}" />
                             <ItemsControl ItemsSource="{Binding EtatsMateriel}" Margin="0,8,0,0">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
@@ -412,13 +412,16 @@
 
                     <!-- Le chien de garde : plus de nouvelles depuis trop longtemps
                          (bandeau caché tant que tout va bien) -->
-                    <ContentControl Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Cle="Attention" Margin="0,8,0,0" Content="{Binding AlerteBlocage}" />
+                    <md:Bandeau Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Cle="Attention" Margin="0,8,0,0" Content="{Binding AlerteBlocage}" />
+
+                    <!-- Ce qui cloche en ce moment : photo en retard, pose ratée… -->
+                    <md:Bandeau Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Cle="Attention" Margin="0,8,0,0" Content="{Binding AlerteEnDirect}" />
 
                     <!-- Ce que la surveillance a décidé : pause, dernière photo… -->
-                    <ContentControl Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Cle="Attention" Margin="0,8,0,0" Content="{Binding MessageSecurite}" />
+                    <md:Bandeau Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Cle="Attention" Margin="0,8,0,0" Content="{Binding MessageSecurite}" />
 
                     <!-- ▼ MATÉRIEL : ce que font la mise au point et le guidage (caché s'il n'y a rien à dire) -->
-                    <ContentControl Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Cle="Neutre" Margin="0,8,0,0" Content="{Binding MessageMateriel}" />
+                    <md:Bandeau Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Cle="Neutre" Margin="0,8,0,0" Content="{Binding MessageMateriel}" />
 
                     <!-- Ajuster le nombre de photos en cours de route -->
                     <UniformGrid Columns="4" Margin="0,10,0,0">
@@ -447,7 +450,7 @@
 
                     <!-- Le verdict : photo validée / à surveiller (bandeau coloré,
                          caché tant qu'aucune photo n'a été jugée) -->
-                    <ContentControl Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Source="{Binding CouleurVerdict}" Margin="0,8,0,0" Content="{Binding VerdictPhoto}" />
+                    <md:Bandeau Style="{StaticResource Md.Bandeau.Etroit}" md:Ton.Source="{Binding CouleurVerdict}" Margin="0,8,0,0" Content="{Binding VerdictPhoto}" />
 
                     <TextBlock Style="{StaticResource P.Note}" Margin="0,10,0,0"
                                Text="{md:Tr 'Vous pouvez laisser tourner : tout est automatique. Le verdict compare chaque photo aux meilleures de la série : au moindre doute (netteté en baisse, étoiles qui disparaissent), il passe à l’orange.'}" />

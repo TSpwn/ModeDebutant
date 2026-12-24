@@ -67,6 +67,19 @@ namespace ModeDebutant.Tests {
         private static SoireeVM OuvrirSoiree(BancSequenceur seq, BancAlignement al) =>
             seq.Ecran.Faire(() => new SoireeVM(al.VM, seq.VM, seq.FausseCamera, seq.FausseMonture, seq.FauxProfils));
 
+        [Fact]
+        public void Recommencer_une_soiree_apres_une_serie_finie_ramene_a_la_premiere_etape() {
+            using var seq = new BancSequenceur();
+            using var al = new BancAlignement(seq.Ecran, seq.Occupation);
+            seq.Mettre("phase", Enum.Parse(seq.VM.GetType().GetField("phase", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).FieldType, "Terminee"));
+            var soiree = OuvrirSoiree(seq, al);
+            Assert.Equal(6, seq.Ecran.Faire(() => soiree.EtapeAffichee));
+            seq.Ecran.Faire(() => { soiree.NouvelleSoireeCommand.Execute(null); return 0; });
+            Assert.Equal(1, seq.Ecran.Faire(() => soiree.EtapeAffichee));
+            Assert.False(seq.VM.EstTerminee);
+            seq.Ecran.Faire(() => { soiree.Fermer(); return 0; });
+        }
+
         /// <summary>Le matériel de fin de nuit : caméra froide, monture qui suit. « rechauffe » dit quand le réchauffement est fini.</summary>
         private static void FinDeNuit(BancSequenceur seq, Task rechauffe) {
             seq.Monture.Connected = seq.Monture.CanPark = seq.Monture.TrackingEnabled = true;
@@ -483,7 +496,7 @@ namespace ModeDebutant.Tests {
             Assert.All(minuteurs, m => Assert.True(m.IsEnabled));
             Assert.Equal(
                 "ModeDebutant.Sequenceur.SequenceurDockableVM.QuandProfilChange, ModeDebutant.Soiree.SoireeVM.QuandProfilChange"
-                + "|ModeDebutant.Sequenceur.SequenceurDockableVM.QuandLieuChange"
+                + "|ModeDebutant.Sequenceur.SequenceurDockableVM.QuandLieuChange, ModeDebutant.Soiree.SoireeVM.QuandLieuChange"
                 + "|ModeDebutant.AlignementPolaire.AlignementPolaireDockableVM.QuandProfilChange"
                 + "|ModeDebutant.AlignementPolaire.AlignementPolaireDockableVM.QuandLieuChange",
                 profils.Abonnes("ProfileChanged") + "|" + profils.Abonnes("LocationChanged") + "|" + al.Profils.Abonnes("ProfileChanged") + "|" + al.Profils.Abonnes("LocationChanged"));

@@ -56,6 +56,9 @@ namespace ModeDebutant.AlignementPolaire {
         /// <summary>true = latitude ET longitude à zéro : réglage oublié.</summary>
         public bool PositionNonReglee { get; private set; }
 
+        /// <summary>true = la recherche par Internet est partie, sa réponse n'est pas encore là.</summary>
+        public bool LocalisationEnCours { get; private set; }
+
         /// <summary>true = le petit formulaire de saisie manuelle est ouvert.</summary>
         public bool ModificationPositionOuverte { get; private set; }
 
@@ -75,7 +78,7 @@ namespace ModeDebutant.AlignementPolaire {
             double lon = profileService.ActiveProfile.AstrometrySettings.Longitude;
             double altitude = profileService.ActiveProfile.AstrometrySettings.Elevation;
 
-            PositionNonReglee = Math.Abs(lat) < 0.001 && Math.Abs(lon) < 0.001;
+            PositionNonReglee = Calculs.SansLieu(lat, lon);
 
             PositionTexte = Math.Abs(lat).ToString("0.###", Langue.Culture) + "° " + (lat >= 0 ? "N" : "S")
                 + "  ·  " + Math.Abs(lon).ToString("0.###", Langue.Culture) + "° " + (lon >= 0 ? "E" : Langue.EnAnglais ? "W" : "O")
@@ -186,7 +189,7 @@ namespace ModeDebutant.AlignementPolaire {
 
             if (!double.TryParse(latTexte, NumberStyles.Float, CultureInfo.InvariantCulture, out var lat)
                 || !double.TryParse(lonTexte, NumberStyles.Float, CultureInfo.InvariantCulture, out var lon)
-                || Math.Abs(lat) > 90 || Math.Abs(lon) > 180) {
+                || !(Math.Abs(lat) <= 90) || !(Math.Abs(lon) <= 180)) { // écrit ainsi, « NaN » est refusé aussi
                 MessagePosition = Langue.T("⚠ Valeurs illisibles. Attendu : des degrés décimaux, ex. 48,8566 et 2,3522 (latitude entre -90 et 90, longitude entre -180 et 180).");
                 RaisePropertyChanged(nameof(MessagePosition));
                 return;
@@ -207,14 +210,26 @@ namespace ModeDebutant.AlignementPolaire {
             // L'affichage et la ville se rafraîchissent via LocationChanged
         }
 
+        private class LieuChange : Exception { }
+
+        /// <summary>Le profil et sa position, pour voir s'ils changent pendant une recherche.</summary>
+        private (object profil, double latitude, double longitude) LieuActuel() {
+            var profil = profileService.ActiveProfile;
+            return (profil, profil.AstrometrySettings.Latitude, profil.AstrometrySettings.Longitude);
+        }
+
         /// <summary>
         /// Localisation par Internet (adresse IP, service gratuit ipapi.co) :
         /// précision « à la ville près », largement suffisante pour
         /// l'alignement polaire. Rien n'est enregistré si la requête échoue.
         /// </summary>
         private async void LocaliserParInternet() {
+            if (LocalisationEnCours) { return; } // deux clics de suite : une seule recherche
+            LocalisationEnCours = true;
+            RaisePropertyChanged(nameof(LocalisationEnCours));
             MessagePosition = Langue.T("🌍 Recherche de votre position par Internet…");
             RaisePropertyChanged(nameof(MessagePosition));
+            var depart = LieuActuel();
             try {
                 var json = await clientWeb.GetStringAsync("https://ipapi.co/json/");
                 using var doc = JsonDocument.Parse(json);
@@ -228,13 +243,18 @@ namespace ModeDebutant.AlignementPolaire {
 
                 double lat = latElement.GetDouble();
                 double lon = lonElement.GetDouble();
+                // Autre profil, ou position saisie à la main entre-temps : votre
+                // choix passe avant cette réponse, qui arrive trop tard.
+                if (LieuActuel() != depart) { throw new LieuChange(); }
                 profileService.ChangeLatitude(lat);
                 profileService.ChangeLongitude(lon);
+                var trouve = LieuActuel();
 
                 // L'adresse IP ne donne pas l'altitude : on la déduit du
                 // relief à cet endroit (service gratuit open-meteo).
                 // Bonus silencieux : sans réponse, l'altitude reste inchangée.
                 double? altitude = await ChercherAltitude(lat, lon);
+                if (LieuActuel() != trouve) { throw new LieuChange(); }
                 if (altitude.HasValue) { profileService.ChangeElevation(altitude.Value); }
 
                 string ville = LireChampJson(doc, "city");
@@ -243,10 +263,14 @@ namespace ModeDebutant.AlignementPolaire {
                     + Langue.T(" (précision : la ville — suffisant pour l'alignement).");
                 ModificationPositionOuverte = false;
                 RaisePropertyChanged(nameof(ModificationPositionOuverte));
+            } catch (LieuChange) {
+                MessagePosition = Langue.T("La position a changé pendant la recherche : c'est la vôtre qui est gardée.");
             } catch (Exception ex) {
                 ErreurIgnoree.Noter("localiser l'ordinateur par Internet", ex);
                 MessagePosition = Langue.T("⚠ Localisation impossible (pas d'Internet ? service indisponible ?). Utilisez « Modifier à la main ».");
             }
+            LocalisationEnCours = false;
+            RaisePropertyChanged(nameof(LocalisationEnCours));
             RaisePropertyChanged(nameof(MessagePosition));
         }
     }

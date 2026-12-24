@@ -202,13 +202,13 @@ namespace ModeDebutant.Sequenceur {
         }
 
         public static string TexteHeure(DateTime instant) {
-            return instant.ToString("H\\hmm", CultureInfo.InvariantCulture);
+            return instant.ToString(Langue.FormatHeureCourte);
         }
 
         public static string TexteDuree(TimeSpan duree) {
             if (duree.TotalMinutes < 1) { return duree.Seconds + " s"; }
             if (duree.TotalHours < 1) { return duree.Minutes + Langue.T(" min"); }
-            return (int)duree.TotalHours + " h " + duree.Minutes.ToString("00");
+            return (int)duree.TotalHours + " h " + duree.Minutes.ToString("00") + (Langue.EnAnglais ? " min" : "");
         }
 
         public static string NomDirection(double azimut) {

@@ -74,14 +74,15 @@ namespace ModeDebutant.Soiree {
         /// <summary>Hauteur de la cible choisie, un point toutes les 10 minutes depuis DebutBarre (null : pas de cible, ou lieu inconnu).</summary>
         public double[] HauteursCible { get; private set; }
 
-        private (CibleTrouvee cible, DateTime debut) courseCalculee;
+        private (CibleTrouvee cible, DateTime debut, double? latitude, double? longitude) courseCalculee;
 
-        /// <summary>Appelé à chaque rafraîchissement ; ne calcule que si la cible ou la nuit a changé.</summary>
+        /// <summary>Appelé à chaque rafraîchissement ; ne calcule que si la cible, la nuit ou le lieu a changé.</summary>
         private void SuivreCourseCible(CibleTrouvee cible) {
-            if (courseCalculee == (cible, DebutBarre)) { return; }
-            courseCalculee = (cible, DebutBarre);
-            double[] course = null;
             var lieu = profil?.ActiveProfile?.AstrometrySettings;
+            var demande = (cible, DebutBarre, lieu?.Latitude, lieu?.Longitude);
+            if (courseCalculee == demande) { return; }
+            courseCalculee = demande;
+            double[] course = null;
             bool lieuConnu = lieu != null && (Math.Abs(lieu.Latitude) > 0.001 || Math.Abs(lieu.Longitude) > 0.001);
             if (cible?.Coordonnees != null && DebutBarre != default && lieuConnu) {
                 try {

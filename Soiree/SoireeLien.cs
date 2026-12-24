@@ -200,13 +200,13 @@ namespace ModeDebutant.Soiree {
         // « M'y emmener » : montrer le bon endroit de N.I.N.A.
         // ------------------------------------------------------------------
 
-        /// <summary>Affiche un des grands onglets de N.I.N.A. (Équipement, Imagerie…).</summary>
+        /// <summary>Affiche un des grands onglets de N.I.N.A. (Équipement, Acquisition…).</summary>
         public static void VersOnglet(ApplicationTab onglet) {
             try { Application_?.ChangeTab(onglet); } catch (Exception ex) { Logger.Error(ex); }
             MettreNinaDevant();
         }
 
-        /// <summary>Affiche un de nos deux panneaux, dans l'onglet Imagerie.</summary>
+        /// <summary>Affiche un de nos deux panneaux, dans l'onglet Acquisition.</summary>
         public static void VersPanneau(DockableVM panneau) {
             try {
                 Application_?.ChangeTab(ApplicationTab.IMAGING);
@@ -238,7 +238,7 @@ namespace ModeDebutant.Soiree {
         /// Notre plugin ne la référence pas : on la manipule « à tâtons »
         /// (par réflexion), en cherchant le panneau par son identifiant. Si
         /// quoi que ce soit change dans N.I.N.A., ça ne fait simplement rien :
-        /// l'onglet Imagerie est déjà affiché, le panneau y est.
+        /// l'onglet Acquisition est déjà affiché, le panneau y est.
         /// </summary>
         private static void ActiverDansLaZoneAncrage(string identifiant) {
             try {

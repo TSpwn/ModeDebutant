@@ -1,6 +1,7 @@
 using ModeDebutant.Sequenceur;
 using NINA.Core.Utility;
 using System;
+using System.Linq;
 using System.Windows.Input;
 using System.Windows.Media;
 
@@ -157,8 +158,8 @@ namespace ModeDebutant.Soiree {
         /// <summary>Ce que la surveillance a à dire, posé juste au-dessus des boutons (vide = rien).</summary>
         private (string texte, string ton) MessageSerie() {
             var seq = Sequenceur;
-            string blocage = Nettoyer(seq.AlerteBlocage), securite = Nettoyer(seq.MessageSecurite);
-            if (blocage != "") { return (securite != "" ? blocage + "\n" + securite : blocage, "Attention"); }
+            string blocage = Nettoyer(seq.AlerteBlocage), direct = Nettoyer(seq.AlerteEnDirect), securite = Nettoyer(seq.MessageSecurite);
+            if (blocage != "" || direct != "") { return (string.Join("\n", new[] { blocage, direct, securite }.Where(t => t != "")), "Attention"); }
             return (securite, SecuriteInquiete ? "Attention" : "Info");
         }
 
@@ -174,6 +175,7 @@ namespace ModeDebutant.Soiree {
             if (!string.IsNullOrEmpty(seq.AlerteBlocage)) { return (Langue.T("Aucune photo récente : à vérifier"), Orange); }
             if (securite.StartsWith("\u23f8")) { return (Langue.T("En pause : la série repartira toute seule"), Orange); }
             if (SecuriteInquiete) { return (Langue.T("À vérifier : le message est ci-dessous"), Orange); }
+            if (!string.IsNullOrEmpty(seq.AlerteEnDirect)) { return (Langue.T("À vérifier : le message est ci-dessous"), Orange); }
             if (seq.DarksEnCours) { return (Langue.T("Automatique : ne touchez à rien"), Turquoise); }
             if (seq.PhotosFaites == 0) { return (securite != "" ? Langue.T("Le télescope vise d'abord la cible") : Langue.T("C'est parti : la première photo arrive"), Turquoise); }
             if (PhotoDouteuse) { return (Langue.T("Jetez un œil à la dernière photo"), Orange); }

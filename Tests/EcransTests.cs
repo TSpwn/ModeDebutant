@@ -160,7 +160,7 @@ namespace ModeDebutant.Tests {
             ["ButtonBackgroundBrush"] = Colors.DimGray, ["ButtonForegroundBrush"] = Colors.White
         };
 
-        private static void OuvrirApplication() {
+        internal static void OuvrirApplication() {
             var application = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
             foreach (var (nom, couleur) in CouleursDeNina) {
                 application.Resources[nom] = new SolidColorBrush(couleur);
@@ -169,7 +169,7 @@ namespace ModeDebutant.Tests {
 
         /// <summary>WPF n'admet qu'une application par programme, pour toujours : on lui
         /// fait oublier celle-ci, sinon un test joué ensuite croirait N.I.N.A. ouvert.</summary>
-        private static void FermerApplication() {
+        internal static void FermerApplication() {
             const BindingFlags statique = BindingFlags.Static | BindingFlags.NonPublic;
             typeof(Application).GetField("_appInstance", statique).SetValue(null, null);
             typeof(Application).GetField("_appCreatedInThisAppDomain", statique).SetValue(null, false);

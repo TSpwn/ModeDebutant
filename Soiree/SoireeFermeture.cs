@@ -23,12 +23,14 @@ namespace ModeDebutant.Soiree {
                 echecConnexion = "";
                 Rafraichir();
                 RaisePropertyChanged(string.Empty); // « tout a changé » : l'écran relit tout
+                RaisePropertyChanged(nameof(Palette)); // la fenêtre attend ce nom-là pour changer ses couleurs
             });
 
         /// <summary>N.I.N.A. se ferme : plus de minuteur, plus d'abonnement, plus d'attente.</summary>
         public void Fermer() {
             minuteur.Stop();
             profil.ProfileChanged -= QuandProfilChange;
+            profil.LocationChanged -= QuandLieuChange;
             Annulation.Fermer(ref rangementArret);
         }
     }

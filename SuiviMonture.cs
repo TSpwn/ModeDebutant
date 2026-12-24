@@ -37,7 +37,9 @@ namespace ModeDebutant {
                     Logger.Info("ModeDebutant : suivi sideral remis (" + raison + ")"
                         + (vitesse ? "" : ", vitesse siderale non confirmee par la monture"));
                 } else {
-                    Logger.Warning("ModeDebutant : la monture n'a pas remis le suivi (" + raison + ")");
+                    // N.I.N.A. relit parfois la monture trop tôt : l'ordre est
+                    // parti, l'écran se corrigera de lui-même à la lecture suivante.
+                    Logger.Warning("ModeDebutant : suivi demande, pas encore confirme par la monture (" + raison + ")");
                 }
                 return marche;
             } catch (Exception ex) {

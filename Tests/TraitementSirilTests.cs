@@ -189,6 +189,26 @@ namespace ModeDebutant.Tests {
         }
 
         [Fact]
+        public async Task DesRestesImpossiblesAEffacerSontGardesPourLaProchaineFois() {
+            var ancienne = Path.Combine(Demandes, "20261221-230000-abcdef");
+            var travail = Path.Combine(Nuit, "_OSC_Studio", "M31");
+            Directory.CreateDirectory(ancienne);
+            Directory.CreateDirectory(Path.Combine(travail, "process"));
+            var gros = Path.Combine(travail, "process", "gros.fit");
+            File.WriteAllText(gros, "x");
+            File.WriteAllText(Path.Combine(ancienne, "demande.json"), EchangeOscStudio.Demande(new DemandeTraitement { DossierNuit = Nuit }, "20261221-230000-abcdef"));
+            File.WriteAllText(Path.Combine(ancienne, "etat.json"), "{\"id\":\"20261221-230000-abcdef\",\"statut\":\"en_cours\",\"travail\":" + System.Text.Json.JsonSerializer.Serialize(travail) + "}");
+
+            using (new FileStream(gros, FileMode.Open, FileAccess.Read, FileShare.None)) {
+                Assert.True((await Jouer("reussite")).Reussi);
+                Assert.True(Directory.Exists(ancienne));    // la seule trace de ces fichiers
+            }
+            Assert.True((await Jouer("reussite")).Reussi);
+            Assert.False(Directory.Exists(ancienne));
+            Assert.False(File.Exists(gros));
+        }
+
+        [Fact]
         public void LeMenageRefuseToutAutreDossier() {
             // « process » ailleurs que dans <nuit>\_OSC_Studio\<cible> : on n'y touche pas
             foreach (var ailleurs in new[] { Nuit, Path.Combine(Nuit, "LIGHT"), Path.Combine(Nuit, "_OSC_Studio"), Path.Combine(Nuit, "_OSC_Studio", "..", "LIGHT") }) {

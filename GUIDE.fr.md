@@ -272,7 +272,7 @@ l'image finale. L'écran de fin affiche le dossier **réel** des photos et un bo
 |---|---|
 | Les panneaux n'apparaissent pas | DLL au bon endroit ? N.I.N.A. redémarré ? N.I.N.A. 3.2 (et pas la 3.3) ? |
 | Bandeau rouge « TPPA absent » | Installez Three Point Polar Alignment via l'onglet Plugins |
-| « Position non réglée (0°, 0°) » | Carte 📍 → « Me localiser par Internet » ou « Modifier à la main » |
+| « Lieu non réglé » (les heures de la nuit ne s’affichent pas) | « Me localiser », en bas de « Ma soirée » : votre ville est trouvée par Internet. Sans Internet : « Modifier à la main » |
 | Pas de notification d'essai | Même nom de canal des deux côtés ? Internet ? Notifications autorisées pour l'app ntfy ? |
 | Pas de météo / pas de ville | Pas d'Internet — tout le reste fonctionne normalement |
 | « ⚠ TPPA ne répond pas » / « ne donne plus de nouvelles » | Regardez les bulles d'erreur en bas de N.I.N.A. (matériel déconnecté ?), cliquez sur Annuler ou Terminer, puis relancez |

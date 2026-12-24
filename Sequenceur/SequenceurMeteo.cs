@@ -160,7 +160,7 @@ namespace ModeDebutant.Sequenceur {
             var frise = "";
             foreach (var p in nuit) {
                 string symbole = p.Item2 < 25 ? "★" : p.Item2 < 50 ? "☆" : p.Item2 < 75 ? "☁" : "☁☁";
-                frise += p.Item1.Hour + "h" + symbole + "  ";
+                frise += p.Item1.Hour + (Langue.EnAnglais ? " " : "h") + symbole + "  ";
             }
             MeteoFrise = frise.TrimEnd() + Langue.T("\n★ dégagé · ☆ voilé · ☁ nuageux · ☁☁ couvert");
 
@@ -178,7 +178,8 @@ namespace ModeDebutant.Sequenceur {
 
             if (longueurMeilleure == 0) {
                 MeteoTexte = Langue.T("☁ Très nuageux toute la nuit — pas la bonne nuit pour une longue série.");
-            } else if (longueurMeilleure >= nuit.Count - 1) {
+            } else if (longueurMeilleure == nuit.Count || (nuit.Count >= 6 && longueurMeilleure == nuit.Count - 1)) {
+                // Une seule heure voilée sur une longue nuit ne change rien ; sur deux ou trois heures, si
                 MeteoTexte = Langue.T("✨ Ciel dégagé toute la nuit — foncez !");
             } else {
                 var de = nuit[debutMeilleur].Item1;

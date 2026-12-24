@@ -155,7 +155,7 @@ namespace ModeDebutant {
                     "Siril could not combine these photos. Most of the time, too few stars are visible in them: clouds, dew or focus.",
                 ["Aucune photo du ciel trouvée dans "] = "No photo of the sky found in ",
                 [". Elles doivent être rangées dans un dossier nommé « LIGHT »."] = ". They must be stored in a folder named “LIGHT”.",
-                ["Dans N.I.N.A. : Options → Imagerie, le modèle de nom de fichier doit contenir $$IMAGETYPE$$\\ (N.I.N.A. crée alors les dossiers LIGHT et DARK tout seul)."] =
+                ["Dans N.I.N.A. : Options → Acquisition, le modèle de nom de fichier doit contenir $$IMAGETYPE$$\\ (N.I.N.A. crée alors les dossiers LIGHT et DARK tout seul)."] =
                     "In N.I.N.A.: Options → Imaging, the file name pattern must contain $$IMAGETYPE$$\\ (N.I.N.A. then creates the LIGHT and DARK folders on its own).",
             });
         }

@@ -106,7 +106,7 @@ namespace ModeDebutant.Sequenceur {
                     p => p.Item1 >= DateTime.Now.AddMinutes(-30) && p.Item1 <= finPrevue && p.Item2 >= 70);
                 if (mauvaiseHeure != null) {
                     Ajouter("meteo", Langue.T("Météo : ") + mauvaiseHeure.Item2 + Langue.T(" % de nuages prévus vers ")
-                        + mauvaiseHeure.Item1.Hour + Langue.T(" h (fin de série ") + finPrevue.ToString("HH\\hmm") + ").");
+                        + mauvaiseHeure.Item1.Hour + Langue.T(" h (fin de série ") + finPrevue.ToString(Langue.FormatHeure) + ").");
                 }
             }
 
@@ -116,7 +116,7 @@ namespace ModeDebutant.Sequenceur {
             if (positionConnue) {
                 try {
                     if (AltitudeSoleil(finPrevue, latGarde, lonGarde, altitudeLieu) > -10) {
-                        Ajouter("aube", Langue.T("Aube : à la fin prévue (") + finPrevue.ToString("HH\\hmm")
+                        Ajouter("aube", Langue.T("Aube : à la fin prévue (") + finPrevue.ToString(Langue.FormatHeure)
                             + Langue.T("), le ciel sera déjà clair — raccourcissez la série pour finir de nuit."));
                     }
                 } catch (Exception ex) { /* calcul astro raté = pas d'avertissement */ ErreurIgnoree.Noter("calculer l'heure de l'aube avant la série", ex); }
@@ -136,7 +136,7 @@ namespace ModeDebutant.Sequenceur {
                     if (hauteurMaintenant <= 0) {
                         Ajouter("cible-couchee", Langue.T("Cible : « ") + cible.Nom + Langue.T(" » est SOUS L'HORIZON en ce moment — le télescope ne peut pas la viser."));
                     } else if (altitudeFin < 0) {
-                        Ajouter("cible-fin", Langue.T("Cible : elle sera COUCHÉE avant la fin de la série (sous l'horizon à ") + finPrevue.ToString("HH\\hmm") + Langue.T(") ! Raccourcissez, ou choisissez une cible plus à l'est."));
+                        Ajouter("cible-fin", Langue.T("Cible : elle sera COUCHÉE avant la fin de la série (sous l'horizon à ") + finPrevue.ToString(Langue.FormatHeure) + Langue.T(") ! Raccourcissez, ou choisissez une cible plus à l'est."));
                     } else if (altitudeFin < 20 && !fenetreActive) {
                         // (Avec une fenêtre de ciel, c'est elle qui juge : qui
                         // observe d'un balcon sait qu'il vise bas.)
@@ -407,7 +407,7 @@ namespace ModeDebutant.Sequenceur {
             boucle = poseIntelligente.GetLoopCondition();
             boucle.Iterations = nbPhotos;
             boucle.PropertyChanged += QuandProgression;
-            priseEnCours = prisePhoto; // son compteur ne compte que les VRAIES poses
+            SuivrePrise(prisePhoto); // son compteur ne compte que les VRAIES poses
 
             // Dithering : seulement si demandé ET que le guidage tourne
             var dithering = poseIntelligente.GetDitherAfterExposures();
@@ -571,7 +571,7 @@ namespace ModeDebutant.Sequenceur {
                 // se coucher l'esprit tranquille
                 _ = ConfirmerAlerteLancement(
                     "▶ " + conteneurCible.Target.TargetName + " : " + nbPhotos + Langue.T(" photos de ") + poseSecondes.ToString("0.#", Langue.Culture)
-                    + Langue.T(" s. Fin prévue vers ") + CalculsNuit.HeureDans(DateTime.Now, dureePrevu.TotalMinutes).ToString("HH\\hmm") + ".");
+                    + Langue.T(" s. Fin prévue vers ") + CalculsNuit.HeureDans(DateTime.Now, dureePrevu.TotalMinutes).ToString(Langue.FormatHeure) + ".");
             }
 
             try {

@@ -12,6 +12,13 @@ namespace ModeDebutant {
     /// </summary>
     public static class Calculs {
 
+        /// <summary>
+        /// Latitude ET longitude à zéro : personne n'observe de là (c'est en
+        /// plein océan), le lieu n'a donc jamais été réglé dans N.I.N.A.
+        /// </summary>
+        public static bool SansLieu(double latitude, double longitude) =>
+            Math.Abs(latitude) < 0.001 && Math.Abs(longitude) < 0.001;
+
         // ------------------------------------------------------------------
         // Lecture tolérante des nombres tapés par l'utilisateur
         // ------------------------------------------------------------------

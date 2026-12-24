@@ -264,7 +264,7 @@ namespace ModeDebutant.Sequenceur {
             // dès la fin du repos.
             if (miseAuPointTemps != null) { miseAuPointTemps.Amount = Math.Min(miseAuPointMinutes, ReposMiseAuPointMinutes); }
             bool premiere = messageMiseAuPoint == "";
-            messageMiseAuPoint = Langue.T("⚠ Mise au point automatique ratée à ") + DateTime.Now.ToString("HH\\hmm")
+            messageMiseAuPoint = Langue.T("⚠ Mise au point automatique ratée à ") + DateTime.Now.ToString(Langue.FormatHeure)
                 + Langue.T(" (nuages ? trop peu d'étoiles ?). Le moteur est revenu où il était, la série continue ; nouvel essai dans ")
                 + ReposMiseAuPointMinutes + Langue.T(" min.");
             Logger.Warning("Mode Débutant : mise au point automatique ratée, nouvel essai dans " + ReposMiseAuPointMinutes + " min.");

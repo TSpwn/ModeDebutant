@@ -298,7 +298,7 @@ namespace ModeDebutant.Sequenceur {
 
             EcouterFlat(flat);
             boucle = flat.GetIterations();
-            priseEnCours = prise;
+            SuivrePrise(prise);
             flatsEnCours = true;
             nbFlatsBrules = 0;
             nbPhotosTotal = nbFlats;

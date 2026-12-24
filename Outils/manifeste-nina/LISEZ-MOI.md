@@ -13,7 +13,7 @@
   remise automatique du suivi après TPPA ; test de la monture qui arrête les deux axes séparément et
   s'interrompt au premier arrêt refusé ou mouvement qui continue), avec des tests automatiques.
 - https://github.com/isbeorn/nina.plugin.manifests/pull/861 (renommé « Beginner Mode ») :
-  0.9.3, puis 0.9.9, puis 0.9.10 le 2026-12-23 (fin de nuit plus sûre, demandée par le mainteneur), ouverte, pas encore fusionnée.
+  0.9.3, puis 0.9.9, puis 0.9.10 le 2026-12-23 (fin de nuit plus sûre, demandée par le mainteneur), fusionnée le jour même.
 
 ## Pour une version suivante
 

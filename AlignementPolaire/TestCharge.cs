@@ -55,6 +55,11 @@ namespace ModeDebutant.AlignementPolaire {
             set => mediateur.SetTrackingEnabled(value);
         }
         public (double ad, double dec) Position() {
+            // Lue à l'instant sur la monture. GetInfo() donne une copie qui a
+            // jusqu'à deux secondes de retard : après une poussée de deux
+            // secondes, on y lisait encore la position de départ.
+            var directe = mediateur.GetCurrentPosition();
+            if (directe != null) { return (directe.RADegrees, directe.Dec); }
             var info = mediateur.GetInfo();
             return (info.RightAscension * 15.0, info.Declination);
         }
@@ -157,7 +162,9 @@ namespace ModeDebutant.AlignementPolaire {
 
         public class Resultat {
             public int Mesures;                 // nombre d'allers ou retours evalues
-            public int PasBouge;                // commande, mais rien n'a bouge
+            public int PasBouge;                // commande, mais au moins un axe n'a pas bouge
+            /// <summary>Les axes (0 et 1) restés immobiles au moins une fois alors qu'ils devaient tourner.</summary>
+            public readonly SortedSet<int> AxesImmobiles = new SortedSet<int>();
             public int PasArrete;               // continue apres l'ordre d'arret
             public int ArretsRefuses;           // ordres d'arret refuses par la monture (exception)
             /// <summary>Pourquoi le test s'est arrêté avant la fin, en clair (vide = il est allé au bout).</summary>
@@ -194,6 +201,9 @@ namespace ModeDebutant.AlignementPolaire {
         /// </summary>
         private const int AttenteApresStopMs = 5000;
 
+        /// <summary>Premier coup d'œil après l'ordre d'arrêt : le temps de freiner, puis deux mesures rapprochées.</summary>
+        private const int FreinageMs = 1000, ControleRapideMs = 750;
+
         /// <summary>Durée de la fenêtre d'observation après l'arrêt, en secondes.</summary>
         private const int FenetreControleSec = 6;
 
@@ -211,11 +221,33 @@ namespace ModeDebutant.AlignementPolaire {
 
         private (double ad, double dec) Position() => monture.Position();
 
-        private static double Ecart((double ad, double dec) a, (double ad, double dec) b) {
+        /// <summary>Le déplacement de chaque axe, en degrés.</summary>
+        private static double[] EcartParAxe((double ad, double dec) a, (double ad, double dec) b) {
             // L'ascension droite boucle a 360 deg : on prend le plus court chemin
             double dad = Math.Abs(a.ad - b.ad);
             if (dad > 180) { dad = 360 - dad; }
-            return dad + Math.Abs(a.dec - b.dec);
+            return new[] { dad, Math.Abs(a.dec - b.dec) };
+        }
+
+        private static double Ecart((double ad, double dec) a, (double ad, double dec) b) {
+            var axes = EcartParAxe(a, b);
+            return axes[0] + axes[1];
+        }
+
+        /// <summary>
+        /// Quels axes n'ont pas suivi la poussée ? Chacun est jugé seul : si on
+        /// additionnait, un axe qui tourne cacherait l'autre, resté immobile.
+        /// </summary>
+        private static List<int> AxesRestesImmobiles(double[] parcouru, double attendu) {
+            var immobiles = new List<int>();
+            for (int axe = 0; axe <= 1; axe++) {
+                if (parcouru[axe] < attendu * FractionMouvementAttendu) { immobiles.Add(axe); }
+            }
+            // En passant par-dessus le pôle, la déclinaison redescend de l'autre
+            // côté (elle peut sembler inchangée) et l'ascension droite saute de
+            // 180° : ce saut prouve que l'axe 2 a tourné.
+            if (parcouru[0] > 90) { immobiles.Remove(1); }
+            return immobiles;
         }
 
         private bool Connectee() {
@@ -232,7 +264,7 @@ namespace ModeDebutant.AlignementPolaire {
             }
         }
 
-        private static string NomAxe(int axe) => axe == 0 ? Langue.T("axe 1 (ascension droite)") : Langue.T("axe 2 (déclinaison)");
+        public static string NomAxe(int axe) => axe == 0 ? Langue.T("axe 1 (ascension droite)") : Langue.T("axe 2 (déclinaison)");
 
         /// <summary>
         /// L'ordre d'arrêt, donné aux DEUX axes quoi qu'il arrive : un refus
@@ -270,6 +302,42 @@ namespace ModeDebutant.AlignementPolaire {
             // toujours un peu plus, surtout quand l'ordinateur est occupé)
             double duree = (o.Maintenant() - t0).TotalSeconds;
             return duree > 0 ? Ecart(debut, Position()) / duree : 0;
+        }
+
+        /// <summary>
+        /// Juste après l'ordre d'arrêt : un axe tourne-t-il encore presque aussi
+        /// vite ? N.I.N.A. garde pour elle les refus de la monture (elle écrit
+        /// l'erreur dans son journal et rend la main) : seule la position le
+        /// dit. Et on ne peut pas attendre la mesure complète, dix secondes plus
+        /// loin : à 3° par seconde, le tube aurait le temps de toucher le trépied.
+        /// Deux mesures de suite, pour ne pas confondre avec un simple freinage.
+        /// Renvoie la vitesse constatée (0 = l'arrêt est en bonne voie).
+        /// </summary>
+        private async Task<double> VitesseSiEncoreLancee(double[] vitessePoussee, Options o, CancellationToken jeton) {
+            await o.Attendre(FreinageMs, jeton);
+            double constatee = 0;
+            var avant = Position();
+            var t = o.Maintenant();
+            for (int i = 0; i < 2; i++) {
+                await o.Attendre(ControleRapideMs, jeton);
+                var apres = Position();
+                var maintenant = o.Maintenant();
+                double duree = (maintenant - t).TotalSeconds;
+                if (duree <= 0) { return 0; }
+                var ecart = EcartParAxe(avant, apres);
+                bool lancee = false;
+                for (int axe = 0; axe <= 1; axe++) {
+                    double v = ecart[axe] / duree;
+                    if (vitessePoussee[axe] >= o.Vitesse * FractionMouvementAttendu && v >= vitessePoussee[axe] * 0.5) {
+                        lancee = true;
+                        constatee = Math.Max(constatee, v);
+                    }
+                }
+                if (!lancee) { return 0; }
+                avant = apres;
+                t = maintenant;
+            }
+            return constatee;
         }
 
         // ------------------------------------------------------------------
@@ -343,10 +411,13 @@ namespace ModeDebutant.AlignementPolaire {
                             r.Erreurs++;
                             r.Noter(etiquette + Langue.T(" | ordre de mouvement refuse : ") + refusDepart);
                         }
+                        var debutPoussee = o.Maintenant();
                         await o.Attendre(o.DureeMouvementMs, jeton);
 
-                        double parcouru = Ecart(depart, Position());
-                        bool aBouge = parcouru >= attendu * FractionMouvementAttendu;
+                        var parcouruParAxe = EcartParAxe(depart, Position());
+                        double dureePoussee = Math.Max(0.001, (o.Maintenant() - debutPoussee).TotalSeconds);
+                        var immobiles = AxesRestesImmobiles(parcouruParAxe, attendu);
+                        bool aBouge = immobiles.Count == 0;
 
                         // L'ORDRE D'ARRÊT — le moment de vérité
                         var refus = ArreterLesAxes(r);
@@ -356,32 +427,36 @@ namespace ModeDebutant.AlignementPolaire {
                             break;
                         }
 
-                        // On laisse largement le temps à la monture de freiner
-                        // ET à N.I.N.A. de rafraîchir sa copie de la position
                         dire(Langue.T("Phase 2/3 — ") + etiquette + Langue.T(" : contrôle de l'arrêt…"));
-                        await o.Attendre(AttenteApresStopMs, jeton);
-
-                        double deriveApres = await MesurerDerive(FenetreControleSec, o, r, jeton);
+                        double deriveApres = await VitesseSiEncoreLancee(
+                            new[] { parcouruParAxe[0] / dureePoussee, parcouruParAxe[1] / dureePoussee }, o, jeton);
+                        if (deriveApres == 0) {
+                            // On laisse largement le temps à la monture de freiner
+                            // ET à N.I.N.A. de rafraîchir sa copie de la position
+                            await o.Attendre(AttenteApresStopMs - FreinageMs - 2 * ControleRapideMs, jeton);
+                            deriveApres = await MesurerDerive(FenetreControleSec, o, r, jeton);
+                        }
                         bool sestArrete = deriveApres <= seuil;
                         arretMesure = true;
 
-                        if (!aBouge) { r.PasBouge++; }
+                        if (!aBouge) { r.PasBouge++; r.AxesImmobiles.UnionWith(immobiles); }
                         if (!sestArrete) { r.PasArrete++; }
                         if (!Connectee()) { r.Deconnexions++; }
                         r.Mesures++;
 
                         r.Noter(etiquette
-                            + Langue.T(" | parcouru ") + parcouru.ToString("0.00", CultureInfo.InvariantCulture)
+                            + Langue.T(" | parcouru ") + parcouruParAxe[0].ToString("0.00", CultureInfo.InvariantCulture)
+                            + " + " + parcouruParAxe[1].ToString("0.00", CultureInfo.InvariantCulture)
                             + Langue.T(" deg (attendu ~") + attendu.ToString("0.0", CultureInfo.InvariantCulture) + ")"
                             + Langue.T(" | apres arret ") + (deriveApres * 3600).ToString("0.0", CultureInfo.InvariantCulture)
                             + Langue.T(" arcsec/s (seuil ") + (seuil * 3600).ToString("0.0", CultureInfo.InvariantCulture) + ")"
-                            + (aBouge ? "" : Langue.T("  >> N'A PAS BOUGE"))
+                            + (aBouge ? "" : Langue.T("  >> N'A PAS BOUGE") + " : " + string.Join(", ", immobiles.ConvertAll(NomAxe)))
                             + (sestArrete ? "" : Langue.T("  >> NE S'EST PAS ARRETE")));
 
                         if (!sestArrete) {
                             r.Abandon = etiquette + Langue.T(" : encore ")
                                 + (deriveApres * 3600).ToString("0", CultureInfo.InvariantCulture)
-                                + Langue.T("″/s plusieurs secondes après l'arrêt, pour un seuil de ")
+                                + Langue.T("″/s après l'ordre d'arrêt, pour un seuil de ")
                                 + (seuil * 3600).ToString("0", CultureInfo.InvariantCulture) + "″/s";
                             r.Noter(Langue.T("TEST INTERROMPU : la monture bouge encore apres l'ordre d'arret — ") + r.Abandon);
                             break;
@@ -470,6 +545,7 @@ namespace ModeDebutant.AlignementPolaire {
                     r.Mesures++;
                     r.PasArrete++;
                     r.Abandon = Langue.T("la monture bouge encore après l'interruption du test");
+                    ArreterLesAxes(r);  // un second ordre : le premier s'est peut-être perdu
                 } else {
                     r.Noter(Langue.T("Arret verifie apres l'interruption"));
                 }

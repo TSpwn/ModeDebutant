@@ -148,6 +148,8 @@ ANGLAIS = {
         "Flats: {} found but IGNORED — BIAS or DARKFLAT frames are needed to calibrate them with this camera",
     "Flats : {} ✓ (calibrés par {} bias/dark-flats)":
         "Flats: {} ✓ (calibrated with {} bias/dark-flats)",
+    "Vos flats n'ont pas servi : il faut aussi des photos « bias » ou « dark-flat » pour cette caméra, ou des flats faits avec le même filtre et le même binning que les photos.":
+        "Your flats were not used: this camera also needs “bias” or “dark-flat” frames, or flats taken with the same filter and binning as the photos.",
     "Flats : aucun → vignettage non corrigé (le retrait du gradient en rattrape une partie)":
         "Flats: none → vignetting not corrected (gradient removal makes up for part of it)",
     "Dossier de travail inattendu : {}":
@@ -2741,6 +2743,9 @@ def travail_demande(demande: dict) -> Travail:
         if demande.get("cible"):             # jamais une autre cible sans le dire
             remarques.append(tr("« {} » introuvable dans les photos de cette nuit : c'est la plus grosse série, "
                                 "« {} », qui a été assemblée.").format(demande["cible"], plan.groupe.cible))
+    if inv.photos["flats"] and not plan.avec_flat:      # jamais laisser croire qu'ils ont servi
+        remarques.append(tr("Vos flats n'ont pas servi : il faut aussi des photos « bias » ou « dark-flat » pour cette "
+                            "caméra, ou des flats faits avec le même filtre et le même binning que les photos."))
     nb = len(plan.groupe.photos)
     if nb < PHOTOS_MINIMUM:
         raise DemandeRefusee("trop_peu", tr(

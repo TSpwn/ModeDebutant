@@ -76,10 +76,9 @@ namespace ModeDebutant.Tests {
         [InlineData(double.NaN, true, false, "Impossible de vérifier")]
         public async Task L_arret_se_mesure(double pas, bool reliee, bool enMouvement, string attendu) {
             var monture = Faux.De<NINA.Equipment.Interfaces.Mediator.ITelescopeMediator>();
-            double dec = 10;
-            Faux.Derriere(monture).Repondre("GetInfo", _ => new NINA.Equipment.Equipment.MyTelescope.TelescopeInfo {
-                Connected = reliee, Slewing = enMouvement, Declination = dec += pas
-            });
+            // Comme la vraie N.I.N.A. : un seul objet, mis à jour sur place
+            var info = new NINA.Equipment.Equipment.MyTelescope.TelescopeInfo { Connected = reliee, Slewing = enMouvement, Declination = 10 };
+            Faux.Derriere(monture).Repondre("GetInfo", _ => { info.Declination += pas; return info; });
             string phrase = ArretMonture.Avertissement(await ArretMonture.ArreterEtVerifier(monture, "essai"));
             if (attendu == "") { Assert.Equal("", phrase); } else { Assert.Contains(attendu, phrase); }
             Assert.Single(Faux.Derriere(monture).Appels("StopSlew")); // un seul ordre, jamais répété

@@ -42,6 +42,15 @@ namespace ModeDebutant {
         /// <summary>Pour écrire les dates (« vendredi 4 décembre » / « Friday, 4 December »).</summary>
         public static CultureInfo Culture { get; private set; }
 
+        /// <summary>L'heure telle qu'on l'écrit dans la langue choisie : « 21h46 » ou « 21:46 ».</summary>
+        public static string FormatHeure => EnAnglais ? "HH\\:mm" : "HH\\hmm";
+
+        /// <summary>La même sans zéro devant en français : « 0h45 » ou « 00:45 ».</summary>
+        public static string FormatHeureCourte => EnAnglais ? "HH\\:mm" : "H\\hmm";
+
+        /// <summary>Ce qui suit une heure pile : « 21 h » ou « 21:00 ».</summary>
+        public static string FinHeurePile => EnAnglais ? ":00" : " h";
+
         private static string Fichier => Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NINA", "ModeDebutant.langue");
 

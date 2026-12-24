@@ -93,6 +93,7 @@ namespace ModeDebutant.Sequenceur {
                     }
                 } else if (phase == Phase.EnCours) {
                     SurveillerBlocage();
+                    SurveillerEnDirect();
                     SurveillerFichiers();
                     SurveillerFenetre();
                     ReveillerMaterielSiPret();
@@ -170,7 +171,7 @@ namespace ModeDebutant.Sequenceur {
             double lat = profileService.ActiveProfile.AstrometrySettings.Latitude;
             double lon = profileService.ActiveProfile.AstrometrySettings.Longitude;
             if (Math.Abs(lat) < 0.001 && Math.Abs(lon) < 0.001) {
-                lignes.Add(new LigneEtat(Langue.T("❌ Position non réglée (0°, 0°) — carte 📍 du panneau Alignement"), BrosseRougeClair));
+                lignes.Add(new LigneEtat(Langue.T("❌ Lieu non réglé — bouton « Me localiser » de « Ma soirée », ou carte 📍 du panneau Alignement"), BrosseRougeClair));
                 bloquant = true;
             } else {
                 lignes.Add(new LigneEtat(Langue.T("✅ Position réglée (") + Math.Abs(lat).ToString("0.#", Langue.Culture) + "° " + (lat >= 0 ? "N" : "S") + ")", BrosseVertClair));

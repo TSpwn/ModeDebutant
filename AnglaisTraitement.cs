@@ -14,7 +14,7 @@ namespace ModeDebutant {
                     "No sky photos found in ",
                 ["Ce n'est pas Siril : il manque le programme « siril-cli.exe » à côté. Il se trouve d'habitude dans le dossier « bin » de Siril."] =
                     "This is not Siril: the program “siril-cli.exe” is missing next to it. It is usually in Siril's “bin” folder.",
-                ["Dans N.I.N.A. : Options → Imagerie, le modèle de nom de fichier doit contenir $$IMAGETYPE$$\\ (N.I.N.A. crée alors les dossiers LIGHT et DARK tout seul)."] =
+                ["Dans N.I.N.A. : Options → Acquisition, le modèle de nom de fichier doit contenir $$IMAGETYPE$$\\ (N.I.N.A. crée alors les dossiers LIGHT et DARK tout seul)."] =
                     "In N.I.N.A.: Options → Imaging, the file name pattern must contain $$IMAGETYPE$$\\ (N.I.N.A. then creates the LIGHT and DARK folders by itself).",
                 ["Il manque un logiciel gratuit, Siril : c'est lui qui assemble les photos. Installez-le depuis siril.org, puis revenez cliquer ici."] =
                     "A free program is missing, Siril: it is the one that combines the photos. Install it from siril.org, then come back and click here.",

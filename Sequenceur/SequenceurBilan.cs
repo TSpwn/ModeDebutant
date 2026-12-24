@@ -143,7 +143,7 @@ namespace ModeDebutant.Sequenceur {
             }
             dossierReel = "";
             ReinitialiserSurveillance();
-            priseEnCours = null;
+            SuivrePrise(null);
             BilanFichier = "";
             MessageBilan = "";
 
@@ -205,7 +205,7 @@ namespace ModeDebutant.Sequenceur {
 
                 html.Append(Langue.T("<h1>🔭 Bilan de nuit — ") + Proprifier(nomCibleEnCours) + "</h1>");
                 html.Append("<p>" + serieDebut.ToString(Langue.T("dddd d MMMM yyyy, HH\\hmm"), Langue.EnAnglais ? Langue.Culture : new CultureInfo("fr-FR"))
-                    + " → " + DateTime.Now.ToString("HH\\hmm") + " (" + FormatDuree(duree) + ")</p>");
+                    + " → " + DateTime.Now.ToString(Langue.FormatHeure) + " (" + FormatDuree(duree) + ")</p>");
 
                 html.Append(Langue.T("<h2>📷 La récolte</h2><div class='carte'><table>"));
                 html.Append(Langue.T("<tr><td>Photos</td><td><b>") + nbLights + "</b> × " + poseSecondesEnCours.ToString("0.#", Langue.Culture) + " s = <b>"
