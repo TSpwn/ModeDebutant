@@ -105,7 +105,7 @@ namespace ModeDebutant.Tests {
             v.NbPhotosTexte = photos.ToString(); v.PoseSecondesTexte = "60"; v.FlatsActif = v.DarksActif = false; v.FlipActif = true;
         });
 
-        [Fact]
+        [FactAvecCiel]
         public async Task Une_pose_qui_n_arrive_pas_se_voit_tout_de_suite() {
             using var banc = BancSequenceur.DeNuit();
             var suite = new TaskCompletionSource();
@@ -125,7 +125,7 @@ namespace ModeDebutant.Tests {
             Assert.Equal("", banc.Lire(v => v.AlerteEnDirect));
         }
 
-        [Fact]
+        [FactAvecCiel]
         public async Task Une_photo_ratee_se_voit_puis_l_alerte_part() {
             using var banc = BancSequenceur.DeNuit();
             string pendant = null, apres = null;
@@ -143,7 +143,7 @@ namespace ModeDebutant.Tests {
             Assert.Equal("", apres);
         }
 
-        [Fact]
+        [FactAvecCiel]
         public async Task Retournement_attendu_mais_pas_fait_on_previent_sans_arreter() {
             using var banc = BancSequenceur.DeNuit();
             var suite = new TaskCompletionSource();
