@@ -50,8 +50,8 @@ The short version:
   `LocaliserParInternetCommand`) plus manual entry. It listens to `LocationChanged` and drops a computation started for the old location.
 - **First-night hardening (0.9.11)**: a silent camera is reported as soon as the frame is late (`AlerteEnDirect`,
   `PoseEnRetard`) and the time left follows the real pace of the run (`RythmeDe`). A missed meridian flip warns without
-  stopping the run (`SurveillerRetournement`). Cancelling, or closing N.I.N.A., while TPPA moves the mount stops it and checks
-  that it stopped (`ArretMonture.cs`). Double clicks run an action once (`GardeClic.cs`). Warnings share one banner that screen
+  stopping the run (`SurveillerRetournement`). Cancelling while TPPA moves the mount stops it and checks that it
+  stopped; closing N.I.N.A. then only sends the stop order (`ArretMonture.cs`). Double clicks run an action once (`GardeClic.cs`). Warnings share one banner that screen
   readers announce (`Theme/Bandeau.cs`). End times stay right across daylight-saving changes (`HeureDans`, `MinutesEntre`),
   and English times read 21:46 (`Langue.FormatHeure`). "Start a new evening" after a finished run goes back to the first step
   (`SoireeVM.NouvelleSoiree`).

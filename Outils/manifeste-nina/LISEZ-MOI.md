@@ -1,7 +1,7 @@
 # Manifeste pour le dépôt des plugins de N.I.N.A.
 
-- `manifest.json` : la fiche de la dernière version publiée pour N.I.N.A. 3.2 (0.9.10, Release GitHub
-  `v0.9.10`). L'empreinte SHA256 est celle de la DLL jointe à cette Release : ne pas la recompiler, ne
+- `manifest.json` : la fiche de la dernière version publiée pour N.I.N.A. 3.2 (0.9.11, Release GitHub
+  `v0.9.11`). L'empreinte SHA256 est celle de la DLL jointe à cette Release : ne pas la recompiler, ne
   jamais remplacer la DLL d'une Release déjà publiée — une correction = une nouvelle version.
 - `Faire-manifeste.ps1` : fabrique la fiche d'une DLL, pour N.I.N.A. 3.2 ou 3.3. Il ne publie rien.
 - `PASSER-EN-3.3.md` : tout pour l'édition N.I.N.A. 3.3 (compiler, essayer, numéroter, publier).
@@ -14,6 +14,7 @@
   s'interrompt au premier arrêt refusé ou mouvement qui continue), avec des tests automatiques.
 - https://github.com/isbeorn/nina.plugin.manifests/pull/861 (renommé « Beginner Mode ») :
   0.9.3, puis 0.9.9, puis 0.9.10 le 2026-12-23 (fin de nuit plus sûre, demandée par le mainteneur), fusionnée le jour même.
+- https://github.com/isbeorn/nina.plugin.manifests/pull/867 : 0.9.11 (correctif de bugs), ouverte le 2026-12-24.
 
 ## Pour une version suivante
 

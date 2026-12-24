@@ -449,8 +449,8 @@ Même code, deux éditions : `dotnet build` pour la 3.2, `-p:Nina33=true` pour l
 - **Caméra muette** : l'écran prévient dès que la photo a trop de retard (`AlerteEnDirect`, `PoseEnRetard`), sans attendre
   que N.I.N.A. abandonne. Le temps restant suit le rythme réel de la série (`RythmeDe`).
 - **Retournement au méridien non fait** : le plugin avertit et laisse la série continuer (`SurveillerRetournement`).
-- **Monture** : « Annuler » pendant que TPPA la déplace l'arrête et vérifie l'arrêt ; même chose à la fermeture de N.I.N.A.
-  (`ArretMonture.cs`). Le test de la monture lit la position directement sur la monture (`GetCurrentPosition`), pas la
+- **Monture** : « Annuler » pendant que TPPA la déplace l'arrête et vérifie l'arrêt ; à la fermeture de N.I.N.A., l'ordre d'arrêt part
+  avant la déconnexion, sans vérification possible ensuite (`ArretMonture.cs`). Le test de la monture lit la position directement sur la monture (`GetCurrentPosition`), pas la
   copie de `GetInfo()`, qui peut avoir deux secondes de retard.
 - **Boutons** : un double ou triple clic ne lance l'action qu'une fois (`Soiree/GardeClic.cs`).
 - **Recommencer une nouvelle soirée** : après une série finie, le bouton referme la série, oublie la cible et ramène à la
