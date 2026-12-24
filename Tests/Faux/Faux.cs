@@ -57,7 +57,15 @@ namespace ModeDebutant.Tests {
         public void Declencher(string evenement, object expediteur, object arguments) {
             Delegate d;
             lock (abonnes) { abonnes.TryGetValue(evenement, out d); }
-            d?.DynamicInvoke(expediteur, arguments);
+            if (d == null) { return; }
+            foreach (var a in d.GetInvocationList()) {
+                try {
+                    a.DynamicInvoke(expediteur, arguments);
+                } catch (TargetInvocationException ex) when (ex.InnerException is DllNotFoundException
+                    && a.Method.DeclaringType?.Namespace?.StartsWith("NINA.", StringComparison.Ordinal) == true) {
+                    // Un abonné de N.I.N.A. lui-même, sans ses calculs de ciel (sur GitHub) : ce n'est pas lui qu'on teste
+                }
+            }
         }
 
         protected override object Invoke(MethodInfo methode, object[] arguments) {
