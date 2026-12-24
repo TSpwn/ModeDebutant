@@ -102,8 +102,12 @@ namespace ModeDebutant.Sequenceur {
             RaisePropertyChanged(nameof(MessageAlerteTel));
         }
 
+        /// <summary>Le titre de la dernière alerte demandée, même téléphone éteint (pour les tests).</summary>
+        internal string DerniereAlerte { get; private set; } = "";
+
         /// <summary>Envoie une alerte si l'interrupteur est activé (échec silencieux).</summary>
-        private async void EnvoyerAlerte(string titre, string texte, bool urgente = false) {
+        internal async void EnvoyerAlerte(string titre, string texte, bool urgente = false) {
+            DerniereAlerte = titre;
             if (!AlerteTelActive) { return; }
             // async void : sans ce filet, une coupure réseau (fréquente sur un
             // site d'observation) remonterait jusqu'à N.I.N.A. et le ferait tomber.

@@ -64,7 +64,7 @@ namespace ModeDebutant.Tests {
             CanSetGain = true, GainMin = 0, GainMax = 500, CanSetOffset = true, OffsetMin = 0, OffsetMax = 500, BitDepth = 16
         };
         public readonly TelescopeInfo Monture = new TelescopeInfo {
-            Connected = false, TimeToMeridianFlip = 10, TrackingModes = new[] { TrackingMode.Sidereal, TrackingMode.Stopped },
+            Connected = false, CanPark = true, TimeToMeridianFlip = 10, TrackingModes = new[] { TrackingMode.Sidereal, TrackingMode.Stopped },
             Coordinates = new Coordinates(10, 41, Epoch.J2000, Coordinates.RAType.Degrees)
         };
         public readonly GuiderInfo Guidage = new GuiderInfo();
@@ -136,6 +136,15 @@ namespace ModeDebutant.Tests {
         /// <summary>Partagé avec les autres écrans, comme dans N.I.N.A.</summary>
         public OccupationMateriel Occupation { get; }
 
+        public readonly IProfileService FauxProfils = Faux.De<IProfileService>();
+        private IProfile autreProfil;
+
+        /// <summary>L'utilisateur choisit un autre profil dans N.I.N.A.</summary>
+        public void ChangerDeProfil(IProfile nouveau) => Ecran.Faire(() => {
+            autreProfil = nouveau;
+            Faux.Derriere(FauxProfils).Declencher("ProfileChanged", FauxProfils, EventArgs.Empty);
+        });
+
         /// <summary>false = une autre fonction de N.I.N.A. se sert de la caméra.</summary>
         public bool CameraLibre { get; set; } = true;
 
@@ -149,8 +158,8 @@ namespace ModeDebutant.Tests {
             Profil.AstrometrySettings.Latitude = latitude;
             Profil.AstrometrySettings.Longitude = longitude;
 
-            var profils = Faux.De<IProfileService>();
-            Faux.Derriere(profils).Repondre("get_ActiveProfile", _ => Profil);
+            var profils = FauxProfils;
+            Faux.Derriere(profils).Repondre("get_ActiveProfile", _ => autreProfil ?? Profil);
 
             BrancherCamera();
             BrancherMonture();

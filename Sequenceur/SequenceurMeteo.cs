@@ -106,6 +106,10 @@ namespace ModeDebutant.Sequenceur {
                     + "&hourly=cloud_cover&forecast_days=2&timezone=auto";
                 var json = await clientWeb.GetStringAsync(url);
 
+                // Le lieu a changé pendant la recherche : cette réponse est
+                // périmée, celle du nouveau lieu va arriver.
+                if (!MemeLieu(lat, lon)) { return; }
+
                 var previsions = new List<Tuple<DateTime, int>>();
                 using (var doc = System.Text.Json.JsonDocument.Parse(json)) {
                     var horaire = doc.RootElement.GetProperty("hourly");
@@ -124,11 +128,17 @@ namespace ModeDebutant.Sequenceur {
                 // Pas d'Internet ou service en panne : la carte météo
                 // disparaît simplement (jamais bloquant)
                 ErreurIgnoree.Noter("lire la météo", ex);
+                if (!MemeLieu(lat, lon)) { return; }
                 MeteoTexte = "";
                 MeteoFrise = "";
                 RaisePropertyChanged(nameof(MeteoTexte));
                 RaisePropertyChanged(nameof(MeteoFrise));
             }
+        }
+
+        private bool MemeLieu(double lat, double lon) {
+            var lieu = profileService.ActiveProfile.AstrometrySettings;
+            return lieu.Latitude == lat && lieu.Longitude == lon;
         }
 
         /// <summary>Traduit les pourcentages en une phrase et une frise lisibles.</summary>

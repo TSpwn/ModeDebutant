@@ -93,7 +93,7 @@ namespace ModeDebutant.Sequenceur {
         private void AnnulerPointage() {
             if (!pointageEnCours) { return; }
             pointageAnnule = true;
-            try { pointageArret?.Cancel(); } catch { }
+            Annulation.Arreter(pointageArret);
             // Le télescope est peut-être en plein déplacement : on l'arrête net.
             // La vérification (« est-il vraiment arrêté ? ») se fait à la fin
             // de Pointer, avant d'écrire quoi que ce soit de rassurant.

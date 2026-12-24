@@ -73,6 +73,9 @@ ou si vous avez une idée : **[dites-le-moi ici](https://github.com/TSpwn/ModeDe
 
 > **Première nuit ?** Restez près de la monture, comme avec toute nouvelle installation.
 
+> **Vous avez un observatoire ?** Le plugin est fait pour une soirée à côté du télescope. L'édition pour N.I.N.A. 3.2 ne
+> réagit **pas** aux capteurs de sécurité (pluie, vent) et ne vérifie **pas** que la coupole est ouverte. Ne l'utilisez pas sans surveillance.
+
 ## Vie privée
 
 Pas de compte, pas de pistage. Le plugin ne va sur Internet que pour : la météo (Open-Meteo), le nom de votre

@@ -39,20 +39,30 @@ namespace ModeDebutant.Tests {
         private readonly IProfileService profils = Faux.De<IProfileService>();
         private readonly IMessageBroker radio = Faux.De<IMessageBroker>();
         public readonly ITelescopeMediator FausseMonture = Faux.De<ITelescopeMediator>();
+        public readonly IImagingMediator FausseImagerie = Faux.De<IImagingMediator>();
+        public Faux Profils => Faux.Derriere(profils);
+        public Faux Radio => Faux.Derriere(radio);
+        private IProfile autreProfil;
+
+        /// <summary>L'utilisateur choisit un autre profil dans N.I.N.A.</summary>
+        public void ChangerDeProfil(IProfile nouveau) => Ecran.Faire(() => {
+            autreProfil = nouveau;
+            Profils.Declencher("ProfileChanged", profils, EventArgs.Empty);
+        });
 
         public BancAlignement(FilEcran ecran = null, OccupationMateriel occupation = null) {
             Ecran = ecran ?? new FilEcran();
             ecranPrete = ecran != null;
             Profil.TelescopeSettings.FocalLength = 480;
             Profil.CameraSettings.PixelSize = 3.76;
-            Faux.Derriere(profils).Repondre("get_ActiveProfile", _ => Profil);
+            Faux.Derriere(profils).Repondre("get_ActiveProfile", _ => autreProfil ?? Profil);
             var camera = Faux.De<ICameraMediator>();
             Faux.Derriere(camera).Repondre("GetInfo", _ => Camera).Repondre("IsFreeToCapture", _ => true);
             Faux.Derriere(FausseMonture).Repondre("GetInfo", _ => { PendantLaLecture(); return Monture; });
 
             BancSequenceur.NePasEcouterLeRaccourciDuBureau();
-            Internet.Brancher();
-            VM = Ecran.Faire(() => new AlignementPolaireDockableVM(profils, radio, Faux.De<IImagingMediator>(), camera, FausseMonture,
+            Internet.Brancher(Ecran);
+            VM = Ecran.Faire(() => new AlignementPolaireDockableVM(profils, radio, FausseImagerie, camera, FausseMonture,
                 occupation ?? new OccupationMateriel(camera, Faux.De<NINA.Sequencer.Interfaces.Mediator.ISequenceMediator>())));
         }
 
@@ -98,7 +108,6 @@ namespace ModeDebutant.Tests {
             T Champ<T>(string nom) => (T)typeof(AlignementPolaireDockableVM).GetField(nom, Prive).GetValue(VM);
             Champ<System.Timers.Timer>("chienDeGarde").Dispose();
             Champ<CancellationTokenSource>("surveillanceSuivi")?.Cancel();
-            Internet.Dispose();
             if (!ecranPrete) { Ecran.Dispose(); }
         }
     }
@@ -107,17 +116,26 @@ namespace ModeDebutant.Tests {
     /// Un faux internet pour le panneau d'alignement : il garde chaque question
     /// en suspens jusqu'à ce que le test décide d'y répondre, dans l'ordre voulu.
     /// </summary>
-    internal sealed class FauxInternet : HttpMessageHandler {
+    internal sealed class FauxInternet {
         private static readonly HttpClient Client = (HttpClient)typeof(AlignementPolaireDockableVM)
             .GetField("clientWeb", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
         private static readonly FieldInfo Prise = typeof(HttpMessageInvoker).GetField("_handler", BindingFlags.Instance | BindingFlags.NonPublic);
 
         private readonly ConcurrentQueue<(string adresse, TaskCompletionSource<HttpResponseMessage> reponse)> questions = new();
-        private object vraiInternet;
 
-        public void Brancher() {
-            vraiInternet = Prise.GetValue(Client);
-            Prise.SetValue(Client, this);
+        // Le vrai plugin n'a qu'un seul accès à Internet, mais plusieurs tests
+        // tournent en même temps : chaque question va au banc dont l'écran la pose.
+        [ThreadStatic] private static FauxInternet duFil;
+
+        private sealed class Standard : HttpMessageHandler {
+            protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage demande, CancellationToken jeton) =>
+                duFil?.Noter(demande) ?? Task.FromException<HttpResponseMessage>(new HttpRequestException("Pas d'Internet pendant les tests"));
+        }
+        private static readonly Standard LeStandard = new Standard();
+
+        public void Brancher(FilEcran ecran) {
+            Prise.SetValue(Client, LeStandard);
+            ecran.Faire(() => duFil = this);
         }
 
         public int Questions(string morceau) => questions.Count(q => q.adresse.Contains(morceau));
@@ -127,15 +145,10 @@ namespace ModeDebutant.Tests {
             questions.First(q => q.adresse.Contains(morceau)).reponse
                 .SetResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json) });
 
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage demande, CancellationToken jeton) {
+        private Task<HttpResponseMessage> Noter(HttpRequestMessage demande) {
             var reponse = new TaskCompletionSource<HttpResponseMessage>(TaskCreationOptions.RunContinuationsAsynchronously);
             questions.Enqueue((demande.RequestUri.ToString(), reponse));
             return reponse.Task;
-        }
-
-        protected override void Dispose(bool tout) {
-            if (vraiInternet != null) { Prise.SetValue(Client, vraiInternet); vraiInternet = null; }
-            base.Dispose(tout);
         }
     }
 }

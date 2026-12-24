@@ -17,7 +17,8 @@
 
 ## Pour une version suivante
 
-1. Publier la Release, puis télécharger sa DLL.
+1. Pousser l'étiquette (`v0.9.N`) : GitHub teste, compile et prépare un brouillon de Release. Le relire, le publier,
+   puis télécharger sa DLL. (Changer une description ? Le faire dans `manifest.json` ET `Properties/AssemblyInfo.cs`.)
 2. `.\Faire-manifeste.ps1 -Dll <cette DLL>` : la fiche arrive dans `bin\manifestes`.
 3. La valider dans leur dépôt (`npm install` puis `node gather.js`), ouvrir une demande de fusion.
 4. Tant que la demande est ouverte, la mettre à jour au lieu d'en ouvrir une autre. Recopier la fiche sur `manifest.json`.

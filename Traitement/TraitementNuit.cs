@@ -153,6 +153,12 @@ namespace ModeDebutant.Traitement {
             }
         }
 
+        /// <summary>N.I.N.A. se ferme : on arrête, et on n'attend plus rien.</summary>
+        public void Fermer() {
+            attendLeMateriel = false;
+            Arreter("");
+        }
+
         private void Arreter(string raison) {
             var source = arret;
             if (source == null || source.IsCancellationRequested) { return; }

@@ -1,0 +1,87 @@
+# Fabrication de la version à publier : quand une étiquette « v… » arrive sur GitHub, GitHub passe
+# les tests, compile la DLL et la joint à un BROUILLON de Release, avec son empreinte SHA256.
+# La DLL publiée vient donc toujours du code de cette étiquette, jamais de l'ordinateur de l'auteur.
+# Une personne relit le brouillon, puis le publie.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  fabriquer:
+    name: Tests et DLL (N.I.N.A. 3.2)
+    runs-on: windows-latest   # WPF n'existe que sous Windows
+    timeout-minutes: 20
+    env:
+      MODEDEBUTANT_SANS_NINA: '1'   # N.I.N.A. n'est pas installé ici
+      DOTNET_NOLOGO: 'true'
+      DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+    steps:
+      # Chaque action est figée par son empreinte, comme dans verifier.yml
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Tests
+        run: dotnet test Tests/ModeDebutant.Tests.csproj -c Release -p:DeployToNina=false
+
+      - name: Compiler la DLL
+        run: dotnet build ModeDebutant.csproj -c Release -p:DeployToNina=false -o sortie
+
+      - name: Vérifier le numéro et calculer l'empreinte
+        shell: pwsh
+        env:
+          ETIQUETTE: ${{ github.ref_name }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dll = Get-Item sortie/ModeDebutant.dll
+          $v = [version]$dll.VersionInfo.FileVersion
+          $attendu = "v$($v.Major).$($v.Minor).$($v.Build)"
+          if ($env:ETIQUETTE -cne $attendu) { throw "Étiquette $env:ETIQUETTE, mais la DLL est en $attendu." }
+          New-Item -ItemType Directory livraison | Out-Null
+          Copy-Item $dll livraison
+          $empreinte = (Get-FileHash $dll -Algorithm SHA256).Hash.ToLower()
+          "$empreinte  ModeDebutant.dll`n" | Set-Content livraison/ModeDebutant.dll.sha256 -Encoding ascii -NoNewline
+          "SHA256 ModeDebutant.dll : $empreinte" >> $env:GITHUB_STEP_SUMMARY
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: livraison
+          path: livraison/
+          if-no-files-found: error
+          retention-days: 7
+
+  brouillon:
+    name: Brouillon de Release
+    needs: fabriquer
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write   # seulement ici : créer le brouillon et y joindre les deux fichiers
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: livraison
+          path: livraison
+
+      # Une Release qui existe déjà n'est jamais modifiée : la commande échoue
+      - name: Créer le brouillon
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ETIQUETTE: ${{ github.ref_name }}
+        run: |
+          (cd livraison && sha256sum --check ModeDebutant.dll.sha256)
+          gh release create "$ETIQUETTE" livraison/ModeDebutant.dll livraison/ModeDebutant.dll.sha256 \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --draft --title "Beginner Mode ${ETIQUETTE#v}" --generate-notes

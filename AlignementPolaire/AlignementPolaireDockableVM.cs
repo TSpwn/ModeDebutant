@@ -187,7 +187,9 @@ namespace ModeDebutant.AlignementPolaire {
             // La position du lieu d'observation : affichée en clair, car tout
             // en dépend (consignes nord/sud, calculs de TPPA). Si elle change
             // (ici ou dans les options de N.I.N.A.), on se met à jour.
-            profileService.LocationChanged += (s, e) => { RafraichirPosition(); ChercherVille(); };
+            // Pareil si l'on change de profil (voir AlignementFermeture.cs).
+            profileService.LocationChanged += QuandLieuChange;
+            profileService.ProfileChanged += QuandProfilChange;
             RafraichirPosition();
             ChercherVille();
 
@@ -409,7 +411,7 @@ namespace ModeDebutant.AlignementPolaire {
                 derniereMesureLe = DateTime.MinValue;
                 derniereErreurArcmin = double.NaN;
                 // Nouvel alignement : la veille de l'alignement précédent s'arrête
-                try { surveillanceSuivi?.Cancel(); } catch { }
+                Annulation.Arreter(surveillanceSuivi);
                 demarreLe = DateTime.UtcNow;
                 dernierSigneTppa = demarreLe;
                 phase = Phase.Mesure;
@@ -511,9 +513,9 @@ namespace ModeDebutant.AlignementPolaire {
         /// suivante : le centrage et le début de la séquence le demandent.
         /// </summary>
         private async void SurveillerSuivi(string raison) {
-            try { surveillanceSuivi?.Cancel(); } catch { }
+            Annulation.Arreter(surveillanceSuivi);
             var jeton = new CancellationTokenSource();
-            surveillanceSuivi = jeton;
+            surveillanceSuivi = jeton;      // libéré en bas, quand cette veille s'efface
             Logger.Info("ModeDebutant : veille du suivi apres TPPA, sans aucun ordre a la monture (" + raison + ")");
 
             try {
@@ -535,6 +537,9 @@ namespace ModeDebutant.AlignementPolaire {
                 // nouvelle veille ou nouvel alignement : on s'efface
             } catch (Exception ex) {
                 Logger.Error(ex);
+            } finally {
+                if (ReferenceEquals(surveillanceSuivi, jeton)) { surveillanceSuivi = null; }
+                jeton.Dispose();
             }
         }
 

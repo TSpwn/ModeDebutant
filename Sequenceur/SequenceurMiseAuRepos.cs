@@ -20,6 +20,14 @@ namespace ModeDebutant.Sequenceur {
         private SequenceItem finMonture;    // parquer, ou couper le suivi
         private SequenceItem finRechauffe;  // réchauffer la caméra
 
+        // La monture n'a pas fini comme prévu : la vérification lancée aussitôt
+        // (null = tout va bien), et si le téléphone a déjà été prévenu
+        private Task<(string phrase, bool grave)> reposDeFin;
+        private bool reposDejaDit;
+
+        /// <summary>L'avertissement affiché parle de la monture, pas des photos.</summary>
+        internal bool MontureAVerifier => reposDejaDit && !blocageSignale && !fichiersSignales;
+
         // true pendant les quelques secondes où l'on vérifie que la monture est arrêtée
         private bool reposEnCours;
         private bool conclusionEnCours;
@@ -53,11 +61,10 @@ namespace ModeDebutant.Sequenceur {
                 finRechauffe = null;
                 finMonture = null;
 
-                Task<(string phrase, bool grave)> repos = null;
-                if (monturePasFinie) {
-                    reposEnCours = true;
-                    repos = MettreMontureAuRepos(arretDemande, parcageVoulu);
-                }
+                var repos = reposDeFin; // déjà commencé, pendant le réchauffement ?
+                reposDeFin = null;
+                if (repos == null && monturePasFinie) { repos = MettreMontureAuRepos(arretDemande, parcageVoulu); }
+                if (repos != null) { reposEnCours = true; }
                 try {
                     await AttendreLesFichiers();
                     ConclureSerie(erreur);
@@ -69,6 +76,49 @@ namespace ModeDebutant.Sequenceur {
             }
         }
 
+        /// <summary>
+        /// L'instruction « parquer » (ou « couper le suivi ») vient de finir. On
+        /// ne croit pas N.I.N.A. sur parole : si le pilote de la monture refuse
+        /// l'ordre, N.I.N.A. l'écrit dans son journal et répond quand même
+        /// « réussi ». On regarde donc la monture elle-même.
+        ///
+        /// Et tout de suite : N.I.N.A. attend que cette méthode soit finie pour
+        /// passer à la suite, le réchauffement de la caméra, 5 minutes pendant
+        /// lesquelles la monture suivrait le ciel sans personne.
+        /// </summary>
+        private void QuandMontureDeFin(object instruction, System.ComponentModel.PropertyChangedEventArgs e) {
+            if (e.PropertyName != nameof(SequenceItem.Status)) { return; }
+            var item = (SequenceItem)instruction;
+            bool reussi = item.Status == SequenceEntityStatus.FINISHED;
+            if (!reussi && item.Status != SequenceEntityStatus.FAILED && item.Status != SequenceEntityStatus.SKIPPED) { return; }
+            // N.I.N.A. annonce deux fois « raté » quand la monture est déconnectée : une seule alerte suffit
+            if (reposDeFin != null) { return; }
+
+            bool parcage = item is NINA.Sequencer.SequenceItem.Telescope.ParkScope;
+            if (parcage && reussi && ArretMonture.EstParquee(telescopeMediator)) { return; }
+            if (parcage && !reussi) { ArretMonture.Ordonner(telescopeMediator, "parcage de fin de serie rate"); }
+            bool coupe = ArretMonture.CouperSuivi(telescopeMediator, "fin de serie");
+            if (!parcage && coupe) { return; }
+            reposDeFin = VerifierEtPrevenir(parcage);
+        }
+
+        /// <summary>Vérifie la monture et prévient aussitôt, sans attendre que la caméra soit réchauffée.</summary>
+        private async Task<(string phrase, bool grave)> VerifierEtPrevenir(bool parcage) {
+            var (phrase, grave) = await MettreMontureAuRepos(true, parcage);
+            if (phrase == "") { return (phrase, grave); } // parquée, avec un peu de retard
+            // On voulait seulement couper le suivi : il l'est, avec un peu de retard. Rien à signaler.
+            if (!parcage && !grave) { return (phrase, grave); }
+            if (parcage) { phrase = Langue.T("⚠ La monture n'a pas confirmé son parcage. ") + phrase; }
+            if (!arretDemande) {
+                reposDejaDit = true;
+                blocageSignale = false; // plus la peine de parler des photos
+                AlerteBlocage = phrase;
+                RaisePropertyChanged(nameof(AlerteBlocage));
+                EnvoyerAlerte(Langue.T("Monture a verifier"), phrase, true);
+            }
+            return (phrase, grave);
+        }
+
         /// <summary>Arrête la monture, vérifie, coupe le suivi. Renvoie ce qu'il faut en dire.</summary>
         private async Task<(string phrase, bool grave)> MettreMontureAuRepos(bool ordreDejaDonne, bool parcageVoulu) {
             if (!ordreDejaDonne) { ArretMonture.Ordonner(telescopeMediator, "fin de serie anormale"); }
@@ -78,7 +128,10 @@ namespace ModeDebutant.Sequenceur {
                 // s'arrêtant, APRÈS notre ordre d'arrêt. Un second, le dernier.
                 etat = await ArretMonture.ArreterEtVerifier(telescopeMediator, "fin de serie, second ordre");
             }
-            if (etat != ApresArret.Arretee) { return (ArretMonture.Avertissement(etat), true); }
+            if (etat != ApresArret.Arretee) {
+                ArretMonture.CouperSuivi(telescopeMediator, "fin de serie, arret non prouve");
+                return (ArretMonture.Avertissement(etat), true);
+            }
             if (telescopeMediator.GetInfo().AtPark) { return ("", false); }
             if (!ArretMonture.CouperSuivi(telescopeMediator, "fin de serie")) {
                 return (Langue.T("⚠ La monture n'a pas confirmé la fin du suivi : elle tourne peut-être encore, très lentement. Coupez son alimentation avant de la laisser seule."), true);
@@ -103,7 +156,7 @@ namespace ModeDebutant.Sequenceur {
                     case Phase.EnCours: if (grave) { AlerteBlocage = phrase; } break;
                     default: if (grave) { Avertissement = phrase; } break;
                 }
-                if (grave) { EnvoyerAlerte(Langue.T("Monture a verifier"), phrase, true); }
+                if (grave && !reposDejaDit) { EnvoyerAlerte(Langue.T("Monture a verifier"), phrase, true); }
             } catch (Exception ex) {
                 Logger.Error(ex);
             } finally {

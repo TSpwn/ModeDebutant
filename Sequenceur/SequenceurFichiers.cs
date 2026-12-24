@@ -58,7 +58,7 @@ namespace ModeDebutant.Sequenceur {
                 EnvoyerAlerte(Langue.T("Photos non enregistrees"), AlerteBlocage, true);
             } else if (!anormal && fichiersSignales) {
                 fichiersSignales = false;
-                if (!blocageSignale) {
+                if (!blocageSignale && !reposDejaDit) {
                     AlerteBlocage = "";
                     RaisePropertyChanged(nameof(AlerteBlocage));
                 }

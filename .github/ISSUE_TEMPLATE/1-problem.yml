@@ -13,7 +13,7 @@ body:
     id: version
     attributes:
       label: "Plugin and N.I.N.A. versions / Versions du plugin et de N.I.N.A."
-      placeholder: "0.9.9, N.I.N.A. 3.2"
+      placeholder: "0.9.10, N.I.N.A. 3.2"
     validations:
       required: true
   - type: input

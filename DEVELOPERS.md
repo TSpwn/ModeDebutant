@@ -45,6 +45,20 @@ The short version:
   comes forward with it; the window re-activates itself 150 ms after losing activation unless
   a mouse button or Alt/Win is down, the cursor is over another process (taskbar), a modal
   dialog is waiting (`IsWindowEnabled` false), or the user clicked one of its "in N.I.N.A." links.
+- **Second N.I.N.A. review (0.9.10)**:
+  - *End of night*: the generated sequence parks (`ParkScope`, or `SetTracking` off when the mount cannot park) **before**
+    `WarmCamera`. N.I.N.A. reports success even when the driver refuses to park, so the plugin reads the mount itself
+    (`QuandMontureDeFin`, `ConfirmerParcage`), orders tracking off if needed and warns at once. The meridian flip trigger
+    sits on the target container, so it cannot fire during the end-of-night steps. "Pack up" parks, disconnects the mount, waits for the warm-up, then disconnects the camera (it stays connected if the warm-up is not confirmed). N.I.N.A. disconnects the equipment before `Teardown()`: anything that must still talk to the mount goes through `AvantFermeture` (WM_CLOSE of the main window).
+  - *Profile switch*: the three view-models listen to `ProfileChanged` and reload settings, location and sky window. A
+    running sequence keeps the target it started with.
+  - *Teardown*: the plugin overrides `Teardown()`; subscriptions to N.I.N.A., timers and cancellation sources are released.
+  - *Mount stress test*: tracking is not restored if a stop was refused or not confirmed, or after a command error or a
+    disconnection, and the verdict says so.
+  - *One description*: `AssemblyInfo.cs` and `Outils/manifeste-nina/manifest.json` are compared by a unit test.
+  - *Release built by GitHub*: pushing a `v*` tag runs `.github/workflows/publier.yml` (tests, build, SHA256, draft release).
+- **Not covered in the 3.2 edition**: `ISafetyMonitor` and dome shutter interlocks. The generated sequence contains no
+  safety-monitor condition and no shutter check. Documented in the README and the guide.
 - **Renamed « Beginner Mode » (0.9.3)**: the plugin entered the official N.I.N.A. catalogue as
   "Mode Debutant", so its name is now in English (same plugin, same identifier: N.I.N.A. updates it in place). New logo.
 - **Follow-up of the N.I.N.A. review (0.9.3)**: an aborted mount stress test no longer

@@ -129,17 +129,21 @@ namespace ModeDebutant.Tests {
                         .Select(t => t.Key + " = « " + t.Value + " »").ToList();
                     Assert.True(restes.Count == 0, string.Join("\n", restes));
                 });
-                Assert.Equal(avant, Photo(alignement.VM, sequenceur.VM, soiree));
+                var apres = Photo(alignement.VM, sequenceur.VM, soiree);
+                Assert.Equal("", string.Join("\n", avant.Where(t => apres[t.Key] != t.Value).Select(t => t.Key + " : « " + t.Value + " » puis « " + apres[t.Key] + " »")));
                 Assert.All(Lus(), t => Assert.Equal("Choisir la cible", t));
             });
         }
+
+        /// <summary>« fin vers 23h47 » est recalculé à chaque lecture : la minute peut changer entre deux photos.</summary>
+        private static string SansHeure(string texte) => System.Text.RegularExpressions.Regex.Replace(texte, @"\b\d{2}h\d{2}\b", "00h00");
 
         /// <summary>Tous les textes montrés par ces cerveaux (sauf l'heure, qui avance toute seule).</summary>
         private static SortedDictionary<string, string> Photo(params object[] cerveaux) {
             var textes = new SortedDictionary<string, string>(StringComparer.Ordinal);
             foreach (var c in cerveaux) {
                 foreach (var p in c.GetType().GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.DeclaredOnly)) {
-                    if (p.PropertyType == typeof(string) && p.CanRead && p.Name != nameof(SoireeVM.HeureTexte)) { textes[c.GetType().Name + "." + p.Name] = (string)p.GetValue(c) ?? ""; }
+                    if (p.PropertyType == typeof(string) && p.CanRead && p.Name != nameof(SoireeVM.HeureTexte)) { textes[c.GetType().Name + "." + p.Name] = SansHeure((string)p.GetValue(c) ?? ""); }
                 }
             }
             return textes;

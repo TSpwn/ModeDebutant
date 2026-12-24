@@ -71,6 +71,9 @@ or if you have an idea: **[tell me here](https://github.com/TSpwn/ModeDebutant/i
 
 > **First night?** Stay close to the mount, as with any new setup.
 
+> **Observatory owners:** this is made for an evening next to your telescope. The N.I.N.A. 3.2 edition does **not** act on
+> safety monitors (rain, wind) and does **not** check that a dome shutter is open. Do not use it for unattended imaging.
+
 ## Your privacy
 
 No account, no tracking. The plugin only goes online for: the weather (Open-Meteo), the name of your town

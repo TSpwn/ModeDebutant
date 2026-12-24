@@ -30,7 +30,8 @@ The *Atlas black* colours (settings icon) are gentle on the eyes too.
    cable. Stars look like short lines? Use 15 seconds, or align again.
    ![Run](Images/ecrans/series-en.png)
 6. **Pack up.** If you asked for darks, put the cap on and press **It's covered: start the darks**.
-   Then **Get my picture**, and **Park the mount and disconnect**.
+   Then **Get my picture**, and **Park the mount and disconnect**. The mount parks first; if the camera was cooled, the
+   plugin then waits for it to warm up before disconnecting it.
 
 ## If something goes wrong
 

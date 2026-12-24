@@ -103,6 +103,36 @@ namespace ModeDebutant.Tests {
         }
 
         [Fact]
+        public async Task Une_erreur_pendant_le_test_le_suivi_n_est_pas_remis() {
+            var monture = new FausseMonture { PousseesRefusees = 1 };
+            var r = await Lancer(monture);
+
+            Assert.True(r.Erreurs >= 1);
+            Assert.Equal("", r.Abandon);                // les axes, eux, se sont bien arrêtés
+            Assert.Equal(0, monture.NbReglagesSuivi);
+            Assert.True(r.SuiviNonRemis);
+            Assert.DoesNotContain(r.Journal, ligne => ligne.Contains(Langue.T("Suivi remis dans son etat initial : ")));
+        }
+
+        [Fact]
+        public async Task Une_coupure_de_liaison_le_suivi_n_est_pas_remis() {
+            var monture = new FausseMonture();
+            var options = TestCharge.Normal();
+            Brancher(options, monture);
+            var attendre = options.Attendre;
+            options.Attendre = (ms, jeton) => {
+                monture.Connectee = monture.NbMouvements != 4;  // la liaison décroche un moment, puis revient
+                return attendre(ms, jeton);
+            };
+            var r = await new TestCharge(monture).Lancer(options, _ => { }, default);
+
+            Assert.True(monture.Connectee);
+            Assert.True(r.Deconnexions >= 1);
+            Assert.Equal(0, monture.NbReglagesSuivi);
+            Assert.True(r.SuiviNonRemis);
+        }
+
+        [Fact]
         public async Task Arret_refuse_sur_le_second_axe_seulement_meme_reaction() {
             var monture = new FausseMonture();
             monture.ArretRefuse.Add(1);

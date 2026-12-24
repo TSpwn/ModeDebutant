@@ -116,6 +116,7 @@ namespace ModeDebutant.Soiree {
             toujoursAuDessus = SoireeLien.ToujoursAuDessus;
 
             Langue.Suivre(this);
+            profil.ProfileChanged += QuandProfilChange;     // voir SoireeFermeture.cs
             Rafraichir();
             minuteur = MinuteurEcran.Demarrer(Langue.T("Ma soiree"), TimeSpan.FromSeconds(1), Rafraichir);
         }
@@ -465,7 +466,7 @@ namespace ModeDebutant.Soiree {
             else if (serie || darks || flats) {
                 resume = seq.ProgressionTexte;
                 resumeDetail = seq.TempsRestantTexte;
-                if (!string.IsNullOrEmpty(seq.AlerteBlocage)) { resumeDetail = Langue.T("aucune photo récente — à vérifier"); couleur = Orange; }
+                if (!string.IsNullOrEmpty(seq.AlerteBlocage)) { resumeDetail = seq.MontureAVerifier ? SansPicto(seq.AlerteBlocage) : Langue.T("aucune photo récente — à vérifier"); couleur = Orange; }
                 else if (SecuriteInquiete) { resumeDetail = SansPicto(seq.MessageSecurite); couleur = Orange; }
                 else if (PhotoDouteuse) { resumeDetail = Langue.T("dernière photo à vérifier"); couleur = Orange; }
             } else {

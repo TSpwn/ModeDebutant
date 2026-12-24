@@ -48,6 +48,12 @@ namespace ModeDebutant.Tests {
             lock (abonnes) { return abonnes.TryGetValue(evenement, out var d) && d != null ? d.GetInvocationList().Length : 0; }
         }
 
+        /// <summary>Lesquels de NOS écrans sont abonnés ? (la classe de base de N.I.N.A., DockableVM, s'abonne
+        /// elle aussi et ne se désabonne jamais : on ne la compte pas)</summary>
+        public string Abonnes(string evenement) {
+            lock (abonnes) { return abonnes.TryGetValue(evenement, out var d) && d != null ? string.Join(", ", d.GetInvocationList().Select(a => a.Method.DeclaringType + "." + a.Method.Name).Where(n => !n.StartsWith("NINA.", StringComparison.Ordinal)).OrderBy(n => n, StringComparer.Ordinal)) : ""; }
+        }
+
         public void Declencher(string evenement, object expediteur, object arguments) {
             Delegate d;
             lock (abonnes) { abonnes.TryGetValue(evenement, out d); }

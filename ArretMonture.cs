@@ -107,6 +107,24 @@ namespace ModeDebutant {
             }
         }
 
+        /// <summary>La monture se dit-elle parquée ? (Illisible = non.)</summary>
+        public static bool EstParquee(ITelescopeMediator monture) {
+            try {
+                var etat = monture.GetInfo();
+                return etat.Connected && etat.AtPark;
+            } catch (Exception ex) {
+                Logger.Error("ModeDebutant : parcage non verifiable", ex);
+                return false;
+            }
+        }
+
+        /// <summary>Pareil, en lui laissant le temps d'une seconde lecture.</summary>
+        public static async Task<bool> ConfirmerParcage(ITelescopeMediator monture) {
+            if (EstParquee(monture)) { return true; }
+            await Attendre(EntreMesuresMs);
+            return EstParquee(monture);
+        }
+
         /// <summary>
         /// Coupe le suivi du ciel. À faire avant de déconnecter une monture :
         /// N.I.N.A. ferme la liaison sans rien couper, et la monture continue
@@ -118,7 +136,10 @@ namespace ModeDebutant {
             try {
                 var etat = monture.GetInfo();
                 if (!etat.Connected) { return false; }
-                if (etat.AtPark || !etat.TrackingEnabled) { return true; }
+                if (etat.AtPark) { return true; }
+                // On donne l'ordre même si le suivi a l'air coupé : cette
+                // information a jusqu'à 2 secondes de retard, et un déplacement
+                // interrompu peut remettre le suivi en marche.
                 // ⚠ N.I.N.A. répond « le suivi est-il en marche ? », pas « l'ordre
                 // a-t-il réussi ? » : après une coupure réussie, la réponse est false.
                 bool coupe = !monture.SetTrackingEnabled(false);

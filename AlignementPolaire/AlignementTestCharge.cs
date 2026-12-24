@@ -40,6 +40,7 @@ namespace ModeDebutant.AlignementPolaire {
         public ICommand ArreterTestChargeCommand { get; }
 
         private CancellationTokenSource arretTestCharge;
+        private bool testQuiBouge;  // false = simple mesure du suivi, rien à arrêter
 
         public bool TestChargeEnCours { get; private set; }
         public bool TestChargePasEnCours => !TestChargeEnCours;
@@ -93,6 +94,7 @@ namespace ModeDebutant.AlignementPolaire {
                 return;
             }
 
+            testQuiBouge = !options.SuiviSeulement;
             TestChargeEnCours = true;
             TestChargeVerdictVisible = false;
             TestChargeEtape = Langue.T("Démarrage…");
@@ -208,6 +210,10 @@ namespace ModeDebutant.AlignementPolaire {
                    + Langue.T("Dérive au repos (référence) : ")
                    + (r.DeriveReposDegParSec * 3600).ToString("0.0", CultureInfo.InvariantCulture) + "″/s";
                 if (r.Interrompu) { v += Environment.NewLine + Langue.T("(test interrompu avant la fin)"); }
+                if (r.SuiviNonRemis) {
+                    v += Environment.NewLine + Environment.NewLine
+                       + Langue.T("Le suivi n'a pas été remis, par prudence : vérifiez la monture, puis cliquez sur « ▶ Remettre le suivi ».");
+                }
 
                 // Journal sur le Bureau, pour pouvoir l'envoyer et le relire
                 try {

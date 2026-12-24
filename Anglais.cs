@@ -487,6 +487,8 @@ namespace ModeDebutant {
                 "Tracking restored to its initial state: ",
             ["Impossible de remettre le suivi : "] =
                 "Unable to restore tracking: ",
+            ["Suivi laisse tel quel : erreur ou coupure de liaison pendant le test"] = "Tracking left as it is: error or lost connection during the test",
+            ["Le suivi n'a pas été remis, par prudence : vérifiez la monture, puis cliquez sur « ▶ Remettre le suivi »."] = "Tracking was not switched back on, to be safe: check the mount, then click “▶ Resume tracking”.",
             ["Suivi laisse tel quel : test abandonne, plus aucun ordre a la monture"] =
                 "Tracking left as is: test aborted, no further command sent to the mount",
             ["Fin — "] =
@@ -1217,8 +1219,14 @@ namespace ModeDebutant {
                 "Your mount can't park itself: after disconnecting, put it back in its start position by hand.",
             ["Il ne reste qu'à déconnecter la caméra."] =
                 "All that's left is to disconnect the camera.",
-            [" ⚠ Le refroidissement de la caméra est encore en marche : attendez qu'elle soit revenue à température (quelques minutes) avant de ranger."] =
-                " ⚠ Camera cooling is still on: wait until it is back to ambient temperature (a few minutes) before packing up.",
+            ["⚠ La monture n'a pas confirmé la fin du suivi : coupez son alimentation maintenant. La caméra, elle, se réchauffe doucement (environ 5 minutes) avant d'être déconnectée."] =
+                "⚠ The mount did not confirm that tracking stopped: switch its power off now. The camera is warming up gently (about 5 minutes) before it is disconnected.",
+            ["La monture est arrêtée. La caméra se réchauffe doucement avant d'être déconnectée (environ 5 minutes) : vous pouvez laisser faire."] =
+                "The mount is stopped. The camera is warming up gently before it is disconnected (about 5 minutes): you can leave it to finish.",
+            ["Déconnecter sans attendre"] =
+                "Disconnect without waiting",
+            [" La caméra est encore froide : elle se réchauffera doucement (environ 5 minutes) avant d'être déconnectée."] =
+                " The camera is still cold: it will warm up gently (about 5 minutes) before it is disconnected.",
             ["Parquer la monture et déconnecter"] =
                 "Park the mount and disconnect",
             ["Déconnecter le matériel"] =

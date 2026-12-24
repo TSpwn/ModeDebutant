@@ -37,8 +37,15 @@ namespace ModeDebutant.Tests {
 
         public (double ad, double dec) Position() => (position[0], position[1]);
 
+        /// <summary>Nombre d'ordres de MOUVEMENT à refuser, à partir du troisième (le test est déjà lancé).</summary>
+        public int PousseesRefusees;
+
         public void Bouger(int axe, double v) {
             Ordres.Add((axe, v));
+            if (v != 0 && PousseesRefusees > 0 && NbMouvements > 2) {
+                PousseesRefusees--;
+                throw new InvalidOperationException("ordre perdu");
+            }
             if (v == 0 && ArretRefuse.Contains(axe)) {
                 throw new InvalidOperationException("la monture ne répond pas");
             }

@@ -34,6 +34,7 @@ namespace ModeDebutant.Soiree {
         private readonly DispatcherTimer minuteurPastille;
         private SoireePastille pastille;
         private bool fermetureReelle;
+        private DispatcherTimer rappel;         // « repasse devant » une fois, après le démarrage
         private bool pastilleRenvoyee;
         private int ticsCachee;
 
@@ -86,12 +87,21 @@ namespace ModeDebutant.Soiree {
             // N.I.N.A. se ferme : cette fois on ferme pour de bon
             var nina = Application.Current?.MainWindow;
             if (nina != null) {
-                nina.Closed += (s, e) => { fermetureReelle = true; try { Close(); } catch (Exception ex) { Logger.Debug("Mode Debutant : fermeture - " + ex.Message); } };
+                nina.Closed += QuandNinaSeFerme;
             }
 
             minuteurPastille = new DispatcherTimer(DispatcherPriority.Background, Dispatcher) { Interval = TimeSpan.FromMilliseconds(700) };
             minuteurPastille.Tick += (s, e) => RafraichirPastille();
             minuteurPastille.Start();
+        }
+
+        private void QuandNinaSeFerme(object sender, EventArgs e) => FermerPourDeBon();
+
+        /// <summary>N.I.N.A. se ferme : la croix cache la fenêtre, ceci la ferme vraiment.</summary>
+        public void FermerPourDeBon() {
+            if (fermetureReelle) { return; }
+            fermetureReelle = true;
+            try { Close(); } catch (Exception ex) { Logger.Debug("Mode Debutant : fermeture - " + ex.Message); }
         }
 
         /// <summary>
@@ -111,7 +121,8 @@ namespace ModeDebutant.Soiree {
             // Au démarrage, N.I.N.A. finit de s'installer et repasse parfois
             // devant : on se remet devant, une seule fois, un peu plus tard.
             if (insister) {
-                var rappel = new DispatcherTimer(DispatcherPriority.Background, Dispatcher) { Interval = TimeSpan.FromSeconds(2.5) };
+                rappel?.Stop();
+                rappel = new DispatcherTimer(DispatcherPriority.Background, Dispatcher) { Interval = TimeSpan.FromSeconds(2.5) };
                 rappel.Tick += (s, e) => {
                     rappel.Stop();
                     if (IsVisible && RecouverteParNina()) { Activate(); }
@@ -209,6 +220,10 @@ namespace ModeDebutant.Soiree {
             }
             minuteurPastille.Stop();
             minuteurDevant?.Stop();
+            rappel?.Stop();
+            cerveau.PropertyChanged -= QuandCerveauChange;
+            var nina = Application.Current?.MainWindow;
+            if (nina != null) { nina.Closed -= QuandNinaSeFerme; }
             try { pastille?.Close(); } catch (Exception ex) { Logger.Debug("Mode Debutant : pastille - " + ex.Message); }
             base.OnClosing(e);
         }

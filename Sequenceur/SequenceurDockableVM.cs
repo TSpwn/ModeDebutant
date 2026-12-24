@@ -127,6 +127,7 @@ namespace ModeDebutant.Sequenceur {
         // true = un réchauffement est dû à la fin de la séance.
         private bool rechauffementDiffere;
         private CancellationTokenSource rechauffementArret;
+        private Task rechauffement = Task.CompletedTask; // celui qui tourne en arrière-plan
 
         // Le carnet de notes de la nuit : une ligne par photo analysée
         // (étoiles, netteté, verdict) — la matière du bilan de fin de nuit
@@ -245,9 +246,11 @@ namespace ModeDebutant.Sequenceur {
             ActualiserMeteoCommand = new CommandeAsync(ChargerMeteo);
 
             // La météo de la nuit se charge au démarrage (en tâche de fond,
-            // échec silencieux) et se recharge si la position change
+            // échec silencieux) et se recharge si la position change, ou si
+            // l'on change de profil (voir SequenceurFermeture.cs)
             _ = ChargerMeteo();
-            profileService.LocationChanged += (s, e) => _ = ChargerMeteo();
+            profileService.LocationChanged += QuandLieuChange;
+            profileService.ProfileChanged += QuandProfilChange;
 
             // « Obtenir ma photo », une fois la série finie (SequenceurTraitement.cs)
             PreparerTraitement();

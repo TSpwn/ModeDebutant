@@ -166,6 +166,8 @@ namespace ModeDebutant.AlignementPolaire {
             public int Erreurs;
             public int PhotosPrises;
             public bool Interrompu;
+            /// <summary>Le suivi marchait avant le test, et on ne l'a pas remis (monture dont on n'est plus sûr).</summary>
+            public bool SuiviNonRemis;
             public double DeriveReposDegParSec;
             /// <summary>Faux si la mesure du suivi a été coupée ou si la liaison
             /// a décroché : la dérive vaut alors 0 sans avoir été mesurée, et
@@ -408,10 +410,11 @@ namespace ModeDebutant.AlignementPolaire {
                 //      n'a ete commande : il n'y a rien a arreter) ;
                 //   2. apres un arret, on remet le suivi dans l'etat ou on
                 //      l'avait trouve — SAUF si le test a ete abandonne (arret
-                //      refuse ou monture qui bouge encore) : une monture qui
-                //      n'obeit plus, on ne lui donne plus aucun ordre. On le
-                //      dit, et c'est a l'utilisateur de decider (0.9.3, a la
-                //      demande du mainteneur de N.I.N.A.).
+                //      refuse ou monture qui bouge encore), ou s'il y a eu la
+                //      moindre erreur ou coupure de liaison : une monture dont
+                //      on n'est plus sur, on ne lui donne plus aucun ordre. On
+                //      le dit, et c'est a l'utilisateur de decider (0.9.3 puis
+                //      0.9.10, a la demande du mainteneur de N.I.N.A.).
                 if (mouvementCommande) {
                     // Dernier arrêt, des deux axes, chacun de son côté — même
                     // (surtout) si le test vient d'être interrompu.
@@ -427,7 +430,11 @@ namespace ModeDebutant.AlignementPolaire {
                         await ControlerDernierArret(o, r, seuil, dire);
                     }
                     if (r.Abandon != "") {
+                        r.SuiviNonRemis = suiviAuDepart;
                         r.Noter(Langue.T("Suivi laisse tel quel : test abandonne, plus aucun ordre a la monture"));
+                    } else if (r.Erreurs > 0 || r.Deconnexions > 0) {
+                        r.SuiviNonRemis = suiviAuDepart;
+                        r.Noter(Langue.T("Suivi laisse tel quel : erreur ou coupure de liaison pendant le test"));
                     } else {
                         try {
                             monture.SuiviActif = suiviAuDepart;

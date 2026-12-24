@@ -36,7 +36,7 @@ namespace ModeDebutant.Tests {
             await banc.LancerEtFinir();
 
             Assert.Equal(new[] { "mode de lecture 0", "déparquer", "suivi Sidereal", "pointer", "centrer",
-                    "photo LIGHT", "photo LIGHT", "réchauffer", "parquer" },
+                    "photo LIGHT", "photo LIGHT", "parquer", "réchauffer" },
                 banc.OrdresRecus.Where(o => !o.StartsWith("refroidi")));
             Assert.Contains(banc.OrdresRecus, o => o.StartsWith("refroidir"));
 
@@ -47,7 +47,9 @@ namespace ModeDebutant.Tests {
             Assert.Equal(1, cible.GetConditionsSnapshot().OfType<LoopCondition>().Single().Iterations);
             Assert.Contains(cible.GetTriggersSnapshot(), t => t is CenterAfterDriftTrigger);
             Assert.Contains(cible.GetTriggersSnapshot(), t => t is Sequenceur.PauseCielTrigger);
-            Assert.Contains(((ITriggerable)banc.Racine).GetTriggersSnapshot(), t => t is MeridianFlipTrigger);
+            Assert.Contains(cible.GetTriggersSnapshot(), t => t is MeridianFlipTrigger);
+            // … et aucun ne veille encore pendant la fin de nuit : un retournement y remettrait le suivi
+            Assert.Empty(((ITriggerable)banc.Racine).GetTriggersSnapshot());
             Assert.Equal("✅ Série terminée !", banc.Lire(v => v.TitreBilan));
         }
 

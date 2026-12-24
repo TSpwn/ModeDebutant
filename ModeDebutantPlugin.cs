@@ -5,6 +5,7 @@ using System;
 using NINA.Plugin;
 using NINA.Plugin.Interfaces;
 using System.ComponentModel.Composition;
+using System.Threading.Tasks;
 using System.Windows.Input;
 
 namespace ModeDebutant {
@@ -39,9 +40,21 @@ namespace ModeDebutant {
         public ModeDebutantPlugin(IProfileService profil) {
             // Le même identifiant que les panneaux : les réglages sont communs
             reglages = new PluginOptionsAccessor(profil, Guid.Parse("3d87e151-d363-4708-bce9-5db3356abccc"));
-            profil.ProfileChanged += (s, e) =>
-                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(InfosDuLieuParInternet)));
+            this.profil = profil;
+            profil.ProfileChanged += QuandProfilChange;
             Langue.Suivre(this);
+        }
+
+        private readonly IProfileService profil;
+
+        private void QuandProfilChange(object sender, EventArgs e) =>
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(InfosDuLieuParInternet)));
+
+        /// <summary>N.I.N.A. se ferme : on arrête nos minuteurs et on se désabonne de tout (voir Fermeture.cs).</summary>
+        public override async Task Teardown() {
+            profil.ProfileChanged -= QuandProfilChange;
+            await FilInterface.FaireEtAttendre("fermeture", Soiree.SoireeLien.Fermer);
+            await base.Teardown();
         }
 
         // ---- La langue (le même bouton que dans la fenêtre « Ma soirée ») ----

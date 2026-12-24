@@ -192,7 +192,7 @@ bouton ⟳ pour forcer. (Sans Internet, le bandeau disparaît.)
 | Darks à la fin | OFF | Voir plus bas (15 par défaut) |
 | Flats à la fin | OFF | 20 photos d'une lumière bien unie, contre les coins sombres et les ombres de poussières. Le plugin règle la pose et dit quand mettre la lumière |
 | Refaire la mise au point toute seule | OFF | Avec un moteur de mise au point : au départ, puis quand la température change de 2 °C, toutes les 2 heures ou si les étoiles s'élargissent de 15 %. Un essai raté n'arrête pas la série |
-| Refroidir avant, réchauffer après | OFF | Descend à −10 °C (réglable), puis réchauffe doucement à la fin |
+| Refroidir avant, réchauffer après | OFF | Descend à −10 °C (réglable), puis réchauffe doucement à la fin, une fois la monture parquée |
 | Mettre en pause si les étoiles disparaissent | OFF | Nuages ou buée : après 3 photos presque vides, un essai toutes les 2 minutes, une heure au plus |
 | Arrêter quand la cible sort de ma fenêtre de ciel | ON | Sans effet tant que la fenêtre de ciel n'est pas activée |
 | Recentrer si la monture dérive | ON | Mesure l'écart sur les photos et recale la cible |
@@ -201,6 +201,16 @@ bouton ⟳ pour forcer. (Sans Internet, le bandeau disparaît.)
 La **durée totale estimée** s'affiche en direct (« environ 1 h 05, fin vers 23 h 40 »).
 La touche Entrée lance la recherche ; le bouton vert reste **fixé en bas du panneau**, toujours
 visible quelle que soit la longueur de l'écran.
+
+**En fin de nuit**, la monture est parquée d'abord (ou son suivi est coupé, si elle ne sait pas se parquer), et la caméra
+n'est réchauffée qu'ensuite. Le plugin regarde la monture elle-même : si elle ne confirme pas, il donne l'ordre de couper le suivi
+et vous prévient aussitôt, à l'écran et sur votre téléphone si les alertes sont réglées. « Parquer la monture et déconnecter »
+attend aussi la fin du réchauffement avant de débrancher la caméra, et la laisse branchée (en vous prévenant) si elle refroidit encore ; « Déconnecter sans attendre » est là si vous êtes pressé.
+
+> ⚠ **Coupoles et capteurs de sécurité.** L'édition pour N.I.N.A. 3.2 ne réagit pas à un capteur de sécurité (pluie, vent,
+> nuages) et ne vérifie pas que la coupole est ouverte avant de pointer ou de photographier. Elle est faite pour une soirée
+> à côté du télescope, pas pour un observatoire sans surveillance. Dans ce cas, utilisez le séquenceur avancé de N.I.N.A.
+> et ses instructions de sécurité.
 
 **📱 Alertes sur le téléphone** *(en option, à régler une seule fois)*
 1. Installez l'application gratuite **ntfy** (Android/iPhone).

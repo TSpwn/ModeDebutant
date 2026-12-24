@@ -241,7 +241,7 @@ namespace ModeDebutant.Sequenceur {
 
             // Un réchauffement de la séance précédente tourne peut-être
             // encore : il ne doit pas se battre avec le refroidissement
-            try { rechauffementArret?.Cancel(); } catch { }
+            AnnulerRechauffement();
 
             // ---- La séquence, telle qu'on l'aurait construite à la main ----
 
@@ -453,7 +453,10 @@ namespace ModeDebutant.Sequenceur {
 
             // Retournement au méridien : seulement si monture connectée
             if (FlipActif && monture.Connected) {
-                racine.Add(fabrique.RetournementMeridien());
+                // Avec la cible, pas avec toute la séquence : sinon il pourrait
+                // encore partir pendant la fin de nuit, et remettre le suivi
+                // d'une monture qu'on vient d'arrêter.
+                conteneurCible.Add(fabrique.RetournementMeridien());
                 notes += Langue.T("Retournement au méridien surveillé · ");
             } else if (FlipActif) {
                 notes += Langue.T("Retournement au méridien ignoré (monture non connectée) · ");
@@ -483,17 +486,29 @@ namespace ModeDebutant.Sequenceur {
             // retournement au méridien fait partie de la série, et vous dormez
             // peut-être. Si vous n'avez pas demandé de la parquer, on coupe au
             // moins son suivi, sinon elle tournerait seule jusqu'au matin, vers
-            // le trépied. En premier : le réchauffement, lui, dure 5 minutes.
+            // le trépied. Parquer ou couper le suivi vient donc TOUJOURS en
+            // premier : le réchauffement, lui, dure 5 minutes.
             // Un arrêt à la main ne passe pas par ici : SequenceurMiseAuRepos.cs
             // fait alors le même travail.
             // La prochaine série et « Pointer » remettent eux-mêmes le suivi.
             finMonture = null;   // voir SequenceurMiseAuRepos.cs
             finRechauffe = null;
-            if (!ParkFinActif && monture.Connected) {
+            reposDeFin = null;
+            reposDejaDit = false;
+            cameraFroideDite = false;
+            if (ParkFinActif && monture.Connected && monture.CanPark) {
+                // Parquer : elle se remet en position repos, à l'abri. (Une
+                // monture qui ne sait pas le faire serait envoyée vers le pôle
+                // par N.I.N.A. : on préfère l'arrêter là où elle est.)
+                finMonture = new ParkScope(telescopeMediator, guiderMediator);
+                zoneFin.Add(finMonture);
+                notes += Langue.T("Monture parquée à la fin · ");
+            } else if (monture.Connected) {
                 finMonture = new SetTracking(telescopeMediator) { TrackingMode = TrackingMode.Stopped };
                 zoneFin.Add(finMonture);
                 notes += Langue.T("Suivi de la monture coupé à la fin · ");
             }
+            if (finMonture != null) { finMonture.PropertyChanged += QuandMontureDeFin; }
 
             // Réchauffer doucement : éviter le choc thermique et la condensation.
             // Sauf si des darks (ou des flats) suivent : WarmCamera coupe le refroidissement,
@@ -514,17 +529,11 @@ namespace ModeDebutant.Sequenceur {
                         if (e.PropertyName == nameof(WarmCamera.Status) && rechauffe.Status == SequenceEntityStatus.RUNNING) {
                             ArreterRefroidissement();
                         }
+                        if (e.PropertyName == nameof(WarmCamera.Status) && rechauffe.Status == SequenceEntityStatus.FAILED) { SignalerCameraFroide(); }
                     };
                     zoneFin.Add(rechauffe);
                     finRechauffe = rechauffe;
                 }
-            }
-
-            // Parquer la monture : elle se remet en position repos, à l'abri
-            if (ParkFinActif && monture.Connected) {
-                finMonture = new ParkScope(telescopeMediator, guiderMediator);
-                zoneFin.Add(finMonture);
-                notes += Langue.T("Monture parquée à la fin · ");
             }
 
             NotesSerie = notes.TrimEnd(' ', '·');
@@ -580,13 +589,7 @@ namespace ModeDebutant.Sequenceur {
 
         private CancellationTokenSource refroidissementArret;
 
-        private void ArreterRefroidissement() {
-            try {
-                refroidissementArret?.Cancel();
-            } catch (Exception ex) {
-                Logger.Warning("Mode Débutant : arrêt du refroidissement — " + ex.Message);
-            }
-        }
+        private void ArreterRefroidissement() => Annulation.Arreter(refroidissementArret);
 
         /// <summary>
         /// Refroidit la caméra en parallèle de la série : descente progressive
@@ -597,13 +600,17 @@ namespace ModeDebutant.Sequenceur {
         /// </summary>
         private async void RefroidirEnFond(double consigne) {
             ArreterRefroidissement();
-            refroidissementArret = new CancellationTokenSource();
+            var arret = new CancellationTokenSource();
+            refroidissementArret = arret;
             try {
                 await cameraMediator.CoolCamera(consigne, TimeSpan.FromMinutes(5),
-                    new Progress<NINA.Core.Model.ApplicationStatus>(), refroidissementArret.Token);
+                    new Progress<NINA.Core.Model.ApplicationStatus>(), arret.Token);
             } catch (Exception ex) {
                 // async void : rien ne doit remonter jusqu'à N.I.N.A.
                 Logger.Error(ex);
+            } finally {
+                if (ReferenceEquals(refroidissementArret, arret)) { refroidissementArret = null; }
+                arret.Dispose();
             }
         }
 

@@ -438,6 +438,22 @@ Même code, deux éditions : `dotnet build` pour la 3.2, `-p:Nina33=true` pour l
 
 ---
 
+## Version 0.9.10 (deuxième relecture du mainteneur de N.I.N.A., décembre 2026)
+
+- **Fin de nuit** : la séquence fabriquée met la monture au repos (`ParkScope`, sinon suivi coupé) **avant**
+  `WarmCamera`. N.I.N.A. répond « réussi » même quand le pilote refuse de parquer : le plugin regarde donc la monture
+  elle-même (`QuandMontureDeFin`, `ConfirmerParcage`), donne l'ordre de couper le suivi si besoin et prévient aussitôt.
+  Le retournement au méridien est accroché à la cible : il ne peut plus partir pendant la fin de nuit. « Ranger » parque, débranche la monture, attend la fin du réchauffement, puis débranche la caméra (elle reste branchée si le réchauffement n'est pas confirmé). N.I.N.A. débranche le matériel avant `Teardown()` : ce qui doit encore parler à la monture passe par `AvantFermeture` (le message WM_CLOSE de la fenêtre principale).
+- **Changement de profil** : les trois écrans écoutent `ProfileChanged` et relisent réglages, lieu et fenêtre de ciel
+  (`QuandProfilChange`). Une série en cours garde la cible avec laquelle elle est partie.
+- **Fermeture** : `ModeDebutantPlugin.Teardown()` appelle `Fermer()` sur chaque écran (`*Fermeture.cs`) : abonnements,
+  minuteurs et annulations sont rendus. `Tests/FinDeNuitTests.cs` compte les abonnés restants.
+- **Test de la monture** : le suivi n'est pas remis si un arrêt est refusé ou non confirmé, ni après une erreur ou une coupure.
+- **Une seule description** : `Tests/FicheDuCatalogueTests.cs` compare `AssemblyInfo.cs` et la fiche du catalogue.
+- **Publication par GitHub** : pousser une étiquette `v*` lance `.github/workflows/publier.yml` (tests, DLL, empreinte,
+  brouillon de Release). On relit le brouillon, puis on le publie à la main.
+- **Pas couvert par l'édition 3.2** : les capteurs de sécurité (`ISafetyMonitor`) et l'ouverture de la coupole.
+
 ## Version 0.9.3 (suite de la relecture du mainteneur de N.I.N.A., décembre 2026)
 
 Le plugin a été accepté dans le catalogue officiel de N.I.N.A. (0.9.2). Le mainteneur a laissé

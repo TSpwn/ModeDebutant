@@ -258,6 +258,7 @@ namespace ModeDebutant.Soiree {
             // Un second clic sur le même lien referme la liste
             choixOuvert = choixOuvert == lequel ? "" : lequel;
             ListeAppareilsInfo = "";
+            cameraFroideVue = false;
             RaisePropertyChanged(nameof(ListeAppareilsInfo));
             if (choixOuvert != "") {
                 RemplirListe();
@@ -265,6 +266,17 @@ namespace ModeDebutant.Soiree {
                 if (Appareils.Count == 0) { _ = ChercherAppareils(false); }
             }
             Rafraichir();
+        }
+
+        private bool cameraFroideVue;
+
+        /// <summary>Changer de caméra débranche l'ancienne : si elle est froide, on prévient, et il faut un second clic.</summary>
+        private bool CameraEncoreFroide() {
+            if (choixOuvert != "camera" || cameraFroideVue || !Sequenceur.CameraARechauffer) { return false; }
+            cameraFroideVue = true;
+            ListeAppareilsInfo = Langue.T("⚠ La caméra connectée est encore froide : la débrancher d'un coup la brusquerait. Cliquez encore une fois pour le faire quand même.");
+            RaisePropertyChanged(nameof(ListeAppareilsInfo));
+            return true;
         }
 
         /// <summary>Remplit la liste à partir du dernier Rescan(), sans le faux appareil « aucun ».</summary>
@@ -300,6 +312,7 @@ namespace ModeDebutant.Soiree {
         /// </summary>
         private async Task ChercherAppareils(bool demandeExplicite) {
             if (rechercheEnCours || choixOuvert == "") { return; }
+            if (demandeExplicite && CameraEncoreFroide()) { return; }
             rechercheEnCours = true;
             string pour = choixOuvert;
             bool cestLaCamera = pour == "camera";
@@ -319,7 +332,7 @@ namespace ModeDebutant.Soiree {
                     if (connecte) {
                         ListeAppareilsInfo = Langue.T("Déconnexion de l'appareil précédent…");
                         RaisePropertyChanged(nameof(ListeAppareilsInfo));
-                        if (cestLaCamera) { await camera.Disconnect(); } else { await DeconnecterMonture("autre recherche"); }
+                        if (cestLaCamera) { await DeconnecterCamera(); } else { await DeconnecterMonture("autre recherche"); }
                     }
                     ListeAppareilsInfo = Langue.T("Recherche des appareils branchés… (quelques secondes)");
                     RaisePropertyChanged(nameof(ListeAppareilsInfo));
@@ -354,7 +367,7 @@ namespace ModeDebutant.Soiree {
             if (choixOuvert == "" || changementEnCours) { return; }
             bool cestLaCamera = choixOuvert == "camera";
             if (IdChoisi(cestLaCamera) == choix.Id) { choixOuvert = ""; Rafraichir(); return; }
-            if (Occupe) { RemplirListe(); return; }
+            if (Occupe || CameraEncoreFroide()) { RemplirListe(); return; }
 
             changementEnCours = true;
             try {
@@ -362,7 +375,7 @@ namespace ModeDebutant.Soiree {
                 if (connecte) {
                     ListeAppareilsInfo = Langue.T("Déconnexion de l'appareil précédent…");
                     RaisePropertyChanged(nameof(ListeAppareilsInfo));
-                    if (cestLaCamera) { await camera.Disconnect(); } else { await DeconnecterMonture("autre monture"); }
+                    if (cestLaCamera) { await DeconnecterCamera(); } else { await DeconnecterMonture("autre monture"); }
                 }
                 ListeAppareilsInfo = Langue.T("Sélection de l'appareil…");
                 RaisePropertyChanged(nameof(ListeAppareilsInfo));
@@ -403,11 +416,11 @@ namespace ModeDebutant.Soiree {
         public bool ReparquerVisible { get; private set; }
 
         private bool rangementEnCours, parcageEnCours, parcageRate, rangementFait;
-        /// <summary>true = l'étape 6 montre le rangement (en cours ou fini) : on y reste.</summary>
         // Après un parcage interrompu : on regarde si la monture est bien arrêtée
         private bool verificationArret;
         private string alerteArret = ""; // « » = arrêt vérifié
         private bool suiviPasCoupe;      // la monture n'a pas confirmé la fin du suivi
+        private bool parcageAnnule;      // c'est vous qui avez cliqué « Annuler le parcage »
 
         /// <summary>
         /// Coupe le suivi, PUIS déconnecte. N.I.N.A. ferme la liaison sans rien
@@ -419,6 +432,48 @@ namespace ModeDebutant.Soiree {
             await monture.Disconnect();
         }
 
+        /// <summary>Arrête le réchauffement en cours, PUIS déconnecte : il
+        /// parlerait sinon à une caméra qui n'est plus là.</summary>
+        private async Task DeconnecterCamera() {
+            await Sequenceur.RechaufferAvantDeconnexion(new CancellationToken(true));
+            await camera.Disconnect();
+        }
+
+        // La caméra finit de se réchauffer : le bouton permet de ne pas attendre
+        private bool rechauffementAttendu;
+        private bool rechauffementSaute; // vous avez cliqué « Déconnecter sans attendre »
+        private bool rechauffementRate;  // la caméra refroidit encore : on ne l'a pas débranchée
+
+        /// <returns>true = la caméra peut être débranchée.</returns>
+        private async Task<bool> AttendreRechauffement() {
+            if (!Sequenceur.CameraARechauffer) { return true; }
+            rechauffementSaute = false;
+            rechauffementAttendu = true;
+            Rafraichir();
+            try {
+                // N.I.N.A. réchauffe en 5 minutes, et abandonne de lui-même au
+                // bout de 20. On attend un peu plus que lui, jamais moins.
+                rangementArret = Annulation.Remplacer(rangementArret, TimeSpan.FromMinutes(22));
+                await Sequenceur.RechaufferAvantDeconnexion(rangementArret.Token);
+            } catch (Exception ex) {
+                Logger.Error(ex);
+            } finally {
+                rechauffementAttendu = false;
+            }
+            if (rechauffementSaute || !await Sequenceur.ResteFroide()) { return true; }
+            Sequenceur.SignalerCameraFroide();
+            return false;
+        }
+
+        /// <summary>Ce qu'on sait de la monture après un parcage raté : l'écran et le téléphone disent la même chose.</summary>
+        private string TexteParcageRate() =>
+            (alerteArret == "" ? "" : alerteArret + " ")
+            + Langue.T("⚠ La monture n'est pas arrivée à sa position de repos (parcage annulé, refusé ou trop long). ")
+            + (suiviPasCoupe
+                ? Langue.T("Elle n'a pas confirmé la fin du suivi du ciel : coupez son alimentation avant de la laisser seule. ")
+                : Langue.T("Son suivi du ciel est coupé. "));
+
+        /// <summary>true = l'étape 6 montre le rangement (en cours ou fini) : on y reste.</summary>
         private bool RangementAffiche => rangementEnCours || rangementFait;
         private CancellationTokenSource rangementArret;
 
@@ -429,15 +484,24 @@ namespace ModeDebutant.Soiree {
         /// </summary>
         /// <param name="reessayerParcage">true = on retente le parcage après un échec.</param>
         private async Task Ranger(bool reessayerParcage) {
-            // Pendant le parcage, le même bouton sert à l'annuler
-            if (rangementEnCours) { if (parcageEnCours) { try { rangementArret?.Cancel(); } catch { } } return; }
+            // Pendant le parcage, le même bouton sert à l'annuler ; pendant le
+            // réchauffement de la caméra, à ne pas attendre
+            if (rangementEnCours) {
+                if (parcageEnCours) { parcageAnnule = true; }
+                if (rechauffementAttendu) { rechauffementSaute = true; }
+                if (parcageEnCours || rechauffementAttendu) { Annulation.Arreter(rangementArret); }
+                return;
+            }
             if (Occupe) { return; }
 
             bool sansParquer = parcageRate && !reessayerParcage;
             rangementEnCours = true;
             parcageRate = false;
             alerteArret = "";
-            suiviPasCoupe = false;
+            bool sansRechauffer = rechauffementRate; // déjà essayé : ce clic-ci est « sans attendre »
+            if (!sansRechauffer) { suiviPasCoupe = false; }  // sinon la monture est déjà débranchée : on garde l'avertissement
+            parcageAnnule = false;
+            rechauffementRate = false;
             rangementFait = false;
             etapeChoisie = 6;
             try {
@@ -448,8 +512,10 @@ namespace ModeDebutant.Soiree {
                     bool parquee = false;
                     try {
                         // 5 minutes : largement le temps d'un demi-tour de monture
-                        rangementArret = new CancellationTokenSource(TimeSpan.FromMinutes(5));
-                        parquee = await monture.ParkTelescope(new Progress<NINA.Core.Model.ApplicationStatus>(), rangementArret.Token);
+                        rangementArret = Annulation.Remplacer(rangementArret, TimeSpan.FromMinutes(5));
+                        parquee = await monture.ParkTelescope(new Progress<NINA.Core.Model.ApplicationStatus>(), rangementArret.Token)
+                            // N.I.N.A. répond « réussi » même quand le pilote refuse : on regarde la monture
+                            && await ArretMonture.ConfirmerParcage(monture);
                     } catch (OperationCanceledException) {
                         // annulé par vous, ou trop long : traité comme un parcage raté
                     } catch (Exception ex) {
@@ -459,24 +525,37 @@ namespace ModeDebutant.Soiree {
                     }
                     if (!parquee) {
                         // Annuler n'arrête que l'attente : sans cet ordre, la
-                        // monture finirait sa course toute seule
+                        // monture finirait sa course toute seule. Et sans couper
+                        // le suivi, elle tournerait jusqu'au matin.
                         parcageRate = true;
                         ArretMonture.Ordonner(monture, "parcage interrompu");
+                        ArretMonture.CouperSuivi(monture, "parcage interrompu");
                         verificationArret = true;
                         Rafraichir();
                         try {
                             alerteArret = ArretMonture.Avertissement(await ArretMonture.Verifier(monture, "parcage interrompu"));
+                            // Une seconde fois : l'arrêt a pu remettre le suivi en marche
+                            suiviPasCoupe = !ArretMonture.CouperSuivi(monture, "parcage interrompu, controle");
                         } finally {
                             verificationArret = false;
                         }
+                        // Vous étiez peut-être déjà parti vous coucher
+                        if (!parcageAnnule) { Sequenceur.EnvoyerAlerte(Langue.T("Monture a verifier"), TexteParcageRate(), true); }
                         return;
                     }
                 }
 
                 Rafraichir();
+                // La monture d'abord : elle ne doit pas attendre, en suivant le
+                // ciel toute seule, que la caméra ait fini de se réchauffer.
                 // Une exception sur un appareil ne doit pas empêcher de déconnecter l'autre
-                try { if (camera.GetInfo().Connected) { await camera.Disconnect(); } } catch (Exception ex) { Logger.Error(ex); }
                 try { if (monture.GetInfo().Connected) { await DeconnecterMonture("rangement"); } } catch (Exception ex) { Logger.Error(ex); }
+                if (suiviPasCoupe && !sansRechauffer) {
+                    Sequenceur.EnvoyerAlerte(Langue.T("Monture a verifier"), Langue.T("⚠ La monture n'a pas confirmé la fin du suivi : elle tourne peut-être encore, très lentement. Coupez son alimentation avant de la laisser seule."), true);
+                }
+                if (!sansRechauffer && !await AttendreRechauffement()) { rechauffementRate = true; return; }
+                Rafraichir();
+                try { if (camera.GetInfo().Connected) { await DeconnecterCamera(); } } catch (Exception ex) { Logger.Error(ex); }
                 rangementFait = true;
             } finally {
                 rangementEnCours = false;
@@ -526,6 +605,7 @@ namespace ModeDebutant.Soiree {
             // Quelque chose a été rebranché depuis : le « c'est rangé » n'est plus vrai
             if (branche && !rangementEnCours) { rangementFait = false; }
             if (!mont.Connected || mont.AtPark) { parcageRate = false; }
+            if (!cam.Connected || !cam.CoolerOn) { rechauffementRate = false; }
 
             string texte, bouton = "";
             Brush couleur = Gris;
@@ -537,6 +617,12 @@ namespace ModeDebutant.Soiree {
                 } else if (parcageEnCours) {
                     texte = Langue.T("La monture rejoint sa position de repos… Ne la touchez pas.");
                     bouton = Langue.T("Annuler le parcage");
+                } else if (rechauffementAttendu) {
+                    texte = suiviPasCoupe
+                        ? Langue.T("⚠ La monture n'a pas confirmé la fin du suivi : coupez son alimentation maintenant. La caméra, elle, se réchauffe doucement (environ 5 minutes) avant d'être déconnectée.")
+                        : Langue.T("La monture est arrêtée. La caméra se réchauffe doucement avant d'être déconnectée (environ 5 minutes) : vous pouvez laisser faire.");
+                    if (suiviPasCoupe) { couleur = Orange; }
+                    bouton = Langue.T("Déconnecter sans attendre");
                 } else {
                     texte = Langue.T("Déconnexion de la caméra et de la monture…");
                 }
@@ -547,10 +633,14 @@ namespace ModeDebutant.Soiree {
                     : Langue.T("✓ Matériel déconnecté. Remettez le bouchon, puis coupez les alimentations. Bonne nuit !");
             } else if (parcageRate) {
                 couleur = Orange;
-                texte = (alerteArret == "" ? "" : alerteArret + " ") + Langue.T("⚠ La monture n'est pas arrivée à sa position de repos (parcage annulé, refusé ou trop long). ")
+                texte = TexteParcageRate()
                     + Langue.T("Rien n'a été déconnecté. Vous pouvez réessayer, ou déconnecter quand même et la remettre en place à la main.");
                 bouton = Langue.T("Déconnecter sans parquer");
                 reparquer = true;
+            } else if (rechauffementRate) {
+                couleur = Orange;
+                texte = Sequenceur.TexteCameraFroide + (suiviPasCoupe ? " " + Langue.T("⚠ La monture n'a pas confirmé la fin du suivi : elle tourne peut-être encore, très lentement. Coupez son alimentation avant de la laisser seule.") : "");
+                bouton = Langue.T("Déconnecter sans attendre");
             } else {
                 bool aParquer = mont.Connected && mont.CanPark && !mont.AtPark;
                 texte = aParquer
@@ -558,10 +648,9 @@ namespace ModeDebutant.Soiree {
                     : mont.Connected && mont.AtPark ? Langue.T("La monture est déjà parquée : il ne reste qu'à déconnecter.")
                     : mont.Connected ? Langue.T("Votre monture ne sait pas se parquer toute seule : après la déconnexion, remettez-la à la main en position de départ.")
                     : Langue.T("Il ne reste qu'à déconnecter la caméra.");
-                // Couper d'un coup une caméra encore froide la brusque : mieux vaut attendre la fin du réchauffement
-                if (cam.Connected && cam.CoolerOn) {
-                    couleur = Orange;
-                    texte += Langue.T(" ⚠ Le refroidissement de la caméra est encore en marche : attendez qu'elle soit revenue à température (quelques minutes) avant de ranger.");
+                // Couper d'un coup une caméra encore froide la brusque : on la réchauffe d'abord
+                if (seq.CameraARechauffer) {
+                    texte += Langue.T(" La caméra est encore froide : elle se réchauffera doucement (environ 5 minutes) avant d'être déconnectée.");
                 }
                 bouton = aParquer ? Langue.T("Parquer la monture et déconnecter") : Langue.T("Déconnecter le matériel");
             }

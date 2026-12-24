@@ -170,6 +170,7 @@ namespace ModeDebutant.Soiree {
         private (string texte, Brush couleur) Sante() {
             var seq = Sequenceur;
             string securite = seq.MessageSecurite ?? "";
+            if (!string.IsNullOrEmpty(seq.AlerteBlocage) && seq.MontureAVerifier) { return (Langue.T("À vérifier : le message est ci-dessous"), Orange); }
             if (!string.IsNullOrEmpty(seq.AlerteBlocage)) { return (Langue.T("Aucune photo récente : à vérifier"), Orange); }
             if (securite.StartsWith("\u23f8")) { return (Langue.T("En pause : la série repartira toute seule"), Orange); }
             if (SecuriteInquiete) { return (Langue.T("À vérifier : le message est ci-dessous"), Orange); }

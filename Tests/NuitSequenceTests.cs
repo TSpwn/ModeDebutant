@@ -61,7 +61,7 @@ namespace ModeDebutant.Tests {
 
             Assert.Equal(9, Photos(banc)); // une dernière, puis on range
             Assert.InRange(banc.TempsDePause.TotalMinutes, 29, 32);
-            Assert.Equal(new[] { "réchauffer", "parquer" }, banc.OrdresRecus.Where(o => o == "réchauffer" || o == "parquer"));
+            Assert.Equal(new[] { "parquer", "réchauffer" }, banc.OrdresRecus.Where(o => o == "réchauffer" || o == "parquer"));
             Assert.Contains("pas revenues", banc.Lire(v => v.ResumeBilan + v.TitreBilan));
         }
 

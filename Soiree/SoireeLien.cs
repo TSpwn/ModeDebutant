@@ -40,6 +40,28 @@ namespace ModeDebutant.Soiree {
         private static SoireeVM cerveau;
         private static SoireeFenetre fenetre;
 
+        /// <summary>
+        /// N.I.N.A. se ferme (appelé par ModeDebutantPlugin.Teardown, sur le
+        /// fil d'interface) : la fenêtre d'abord, puis ce qu'elle regardait.
+        /// Chaque étape est tentée même si la précédente a raté.
+        /// </summary>
+        public static void Fermer() {
+            ferme = true;
+            FilInterface.Essayer("fermeture de la fenêtre", () => fenetre?.FermerPourDeBon());
+            FilInterface.Essayer("fermeture de Ma soirée", () => cerveau?.Fermer());
+            FilInterface.Essayer("fermeture du séquenceur", () => Sequenceur?.Fermer());
+            FilInterface.Essayer("fermeture de l'alignement", () => Alignement?.Fermer());
+            FilInterface.Essayer("fermeture du raccourci", () => {
+                ecoute?.Unregister(null);
+                ecoute = null;
+                sonnette?.Dispose();
+                sonnette = null;
+            });
+            fenetre = null;
+            cerveau = null;
+        }
+        private static bool ferme;      // true = on ne rouvre plus rien
+
         public static void Enregistrer(AlignementPolaireDockableVM panneau) {
             Alignement = panneau;
         }
@@ -95,7 +117,7 @@ namespace ModeDebutant.Soiree {
 
         private static void Ouvrir(bool auDemarrage, bool pleinEcran = false) {
             var fil = Application.Current?.Dispatcher;
-            if (fil == null) { return; }
+            if (fil == null || ferme) { return; }
             if (!fil.CheckAccess()) { fil.BeginInvoke(new Action(() => Ouvrir(auDemarrage, pleinEcran))); return; }
 
             try {
@@ -116,6 +138,7 @@ namespace ModeDebutant.Soiree {
         // principale de N.I.N.A. est vraiment à l'écran (pas pendant
         // l'écran de démarrage : notre fenêtre deviendrait la sienne).
         private static bool demarrageTraite;
+        private static bool fermetureSurveillee;
         private static int ticsFenetrePrete;
         private static string dernierePlaceNina = "";
 
@@ -125,6 +148,7 @@ namespace ModeDebutant.Soiree {
             var principale = Application.Current?.MainWindow;
             if (principale == null || principale.GetType().Name != "MainWindow"
                 || !principale.IsLoaded || !principale.IsVisible) { return; }
+            if (!fermetureSurveillee) { fermetureSurveillee = AvantFermeture.Prevenir(principale, () => Alignement?.ArreterAvantFermeture()); }
             // On laisse N.I.N.A. finir de s'installer : tant que sa fenêtre
             // change de place ou de taille (elle s'agrandit en démarrant), on attend.
             string place = principale.WindowState + ";" + principale.Left + ";" + principale.Top + ";"

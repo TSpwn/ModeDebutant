@@ -221,18 +221,92 @@ namespace ModeDebutant.Sequenceur {
         /// en toute fin de séance — darks faits, sautés, ou série interrompue.
         /// Même instruction que la zone de fin d'une série sans darks.
         /// </summary>
-        private async void RechaufferSiDiffere() {
+        private void RechaufferSiDiffere() {
             if (!rechauffementDiffere) { return; }
             rechauffementDiffere = false;
+            LancerRechauffement();
+        }
+
+        private void LancerRechauffement() {
             ArreterRefroidissement();
+            AnnulerRechauffement();
+            cameraFroideDite = false;
+            rechauffementArret = new CancellationTokenSource();
+            rechauffement = Rechauffer(rechauffementArret);
+        }
+
+        private async Task Rechauffer(CancellationTokenSource arret) {
             try {
                 if (!cameraMediator.GetInfo().Connected) { return; }
-                rechauffementArret = new CancellationTokenSource();
-                await new WarmCamera(cameraMediator) { Duration = 5 }
-                    .Run(new Progress<NINA.Core.Model.ApplicationStatus>(), rechauffementArret.Token);
+                var rechauffe = new WarmCamera(cameraMediator) { Duration = 5 };
+                await rechauffe.Run(new Progress<NINA.Core.Model.ApplicationStatus>(), arret.Token);
+                // N.I.N.A. ne lève pas d'erreur : l'échec est seulement noté sur l'instruction
+                if (rechauffe.Status == SequenceEntityStatus.FAILED) { SignalerCameraFroide(); }
+            } catch (OperationCanceledException) {
+                // une nouvelle série, ou « Déconnecter sans attendre »
             } catch (Exception ex) {
-                // async void : rien ne doit remonter jusqu'à N.I.N.A.
+                // Personne n'attend forcément cette tâche : rien ne doit en sortir
                 ErreurIgnoree.Noter("réchauffer la caméra en fin de séance", ex);
+            } finally {
+                if (ReferenceEquals(rechauffementArret, arret)) { rechauffementArret = null; }
+                arret.Dispose();
+            }
+        }
+
+        private bool cameraFroideDite;
+
+        internal string TexteCameraFroide => Langue.T("⚠ La caméra n'a pas confirmé la fin de son réchauffement : elle est peut-être encore froide. Regardez-la dans N.I.N.A. (Équipement > Caméra) avant de la débrancher.");
+
+        /// <summary>Le réchauffement a raté : une alerte sur le téléphone, une seule.</summary>
+        internal void SignalerCameraFroide() {
+            if (cameraFroideDite) { return; }
+            cameraFroideDite = true;
+            Logger.Warning("ModeDebutant : rechauffement de la camera non confirme");
+            EnvoyerAlerte(Langue.T("Camera a verifier"), TexteCameraFroide, true);
+        }
+
+        /// <summary>
+        /// Après un réchauffement : le refroidissement marche-t-il encore ? Ce
+        /// que N.I.N.A. sait de la caméra a quelques secondes de retard, on
+        /// regarde donc plusieurs fois avant de conclure.
+        /// </summary>
+        internal async Task<bool> ResteFroide() {
+            for (int i = 0; i < 3 && CameraARechauffer; i++) { await ArretMonture.Attendre(2000); }
+            return CameraARechauffer;
+        }
+
+        /// <summary>Arrête le réchauffement en cours, s'il y en a un.</summary>
+        private void AnnulerRechauffement() => Annulation.Arreter(rechauffementArret);
+
+        /// <summary>true = la caméra se réchauffe, ou elle est encore froide :
+        /// la débrancher maintenant la brusquerait.</summary>
+        public bool CameraARechauffer {
+            get {
+                var cam = cameraMediator.GetInfo();
+                return cam.Connected && (!rechauffement.IsCompleted || (cam.CanSetTemperature && cam.CoolerOn));
+            }
+        }
+
+        /// <summary>
+        /// À appeler avant de déconnecter la caméra. Laisse finir le
+        /// réchauffement en cours, ou en lance un si la caméra est encore froide.
+        /// Le jeton sert à ne pas attendre : le réchauffement est alors arrêté
+        /// AVANT de rendre la main, il ne parlera pas à une caméra débranchée.
+        /// </summary>
+        public async Task RechaufferAvantDeconnexion(CancellationToken sansAttendre) {
+            if (!sansAttendre.IsCancellationRequested && rechauffement.IsCompleted && CameraARechauffer) {
+                rechauffementDiffere = false;
+                LancerRechauffement();
+            }
+            ArreterRefroidissement();
+            using (sansAttendre.Register(AnnulerRechauffement)) {
+                // Une caméra qui ne rend pas la main ne doit pas bloquer le
+                // rangement : 10 secondes après l'ordre d'arrêt, on continue.
+                var enCours = rechauffement;
+                var patience = Task.Delay(Timeout.Infinite, sansAttendre);
+                if (await Task.WhenAny(enCours, patience) != enCours) {
+                    await Task.WhenAny(enCours, Task.Delay(TimeSpan.FromSeconds(10)));
+                }
             }
         }
     }

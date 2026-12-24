@@ -1,3 +1,4 @@
+using NINA.Core.Enum;
 using NINA.Core.Utility;
 using NINA.Sequencer.Conditions;
 using NINA.Sequencer.SequenceItem.Imaging;
@@ -133,6 +134,11 @@ namespace ModeDebutant.Sequenceur {
         // Le chien de garde
         // ------------------------------------------------------------------
 
+        /// <summary>Parcage ou réchauffement commencés : plus aucune photo à attendre.</summary>
+        private bool FinCommencee =>
+            (finMonture != null && finMonture.Status != SequenceEntityStatus.CREATED)
+            || (finRechauffe != null && finRechauffe.Status != SequenceEntityStatus.CREATED);
+
         /// <summary>
         /// Appelé toutes les 2 secondes pendant une série. Sans nouvelle
         /// depuis trop longtemps : message à l'écran + alerte téléphone, UNE
@@ -142,7 +148,7 @@ namespace ModeDebutant.Sequenceur {
         /// ne doit pas sonner pour rien.
         /// </summary>
         private void SurveillerBlocage() {
-            if (derniereActivite == default || arretEnCours) { return; }
+            if (derniereActivite == default || arretEnCours || FinCommencee) { return; }
             double seuilMinutes = Math.Max(15.0, (4 * poseSecondesEnCours + 300) / 60.0);
             double silence = (DateTime.UtcNow - derniereActivite).TotalMinutes;
 

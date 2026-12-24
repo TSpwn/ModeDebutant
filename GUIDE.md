@@ -155,7 +155,7 @@ disappears.)
 | Darks at the end | OFF | See below (15 by default) |
 | Flats at the end | OFF | 20 photos of an even light, against dark corners and dust shadows. The plugin sets the exposure and tells you when to put the light in place |
 | Refocus automatically | OFF | With a motorised focuser: at the start, then on a 2 °C change, every 2 hours, or when stars grow by 15 %. A failed attempt does not stop the run |
-| Cool down before, warm up after | OFF | Goes down to −10 °C (adjustable), then warms up gently at the end |
+| Cool down before, warm up after | OFF | Goes down to −10 °C (adjustable), then warms up gently at the end, once the mount is parked |
 | Pause if the stars disappear | OFF | Clouds or dew: after 3 almost empty photos, one try every 2 minutes, for one hour at most |
 | Stop when the target leaves my sky window | ON | No effect until the sky window is turned on |
 | Recentre if the mount drifts | ON | Measures the offset on your photos and puts the target back |
@@ -164,6 +164,15 @@ disappears.)
 The **estimated total duration** updates live ("about 1 h 05, ends around 23 h 40"). Enter
 launches the search; the green button stays **pinned at the bottom of the panel**, always
 visible however long the screen gets.
+
+**At the end of the night**, the mount is parked first (or its tracking is stopped, if it cannot park), and only then
+is the camera warmed up. The plugin checks the mount itself: if it does not confirm, its tracking is ordered off and you are
+warned right away, on screen and on your phone if alerts are set up. "Park the mount and disconnect" also
+waits for the warm-up to finish before it disconnects the camera, and leaves it connected (with a warning) if it is still cooling; "Disconnect without waiting" is there if you are in a hurry.
+
+> ⚠ **Domes and safety monitors.** The N.I.N.A. 3.2 edition does not act on a safety monitor (rain, wind, clouds) and
+> does not check that a dome shutter is open before slewing or taking photos. It is made for an evening next to the
+> telescope, not for an unattended observatory. There, use the N.I.N.A. advanced sequencer with its own safety instructions.
 
 **📱 Phone notifications** *(optional, set up once)*
 1. Install the free **ntfy** app (Android/iPhone).
